@@ -21,7 +21,7 @@
     {% endif %}{% endcall %}
 {% call(slot) component("shop::layouts", {}, slots=["title"]) %}{% if slot == "title" %}
         {{ (channel.home_seo["meta_title"] if channel is defined and channel is not none and channel.home_seo is defined and channel.home_seo is not none and channel.home_seo["meta_title"] is defined and channel.home_seo["meta_title"] is not none else "") }}
-    {% else %}
+    {% else %}{% include "shop.blog.cards" %}
     <!-- Page Title -->
     
 

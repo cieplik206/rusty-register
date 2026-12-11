@@ -461,6 +461,15 @@
       "_dist-D2sMR-pc.js"
     ]
   },
+  "_ProductSearch-DGmZYevF.js": {
+    "file": "assets/ProductSearch-DGmZYevF.js",
+    "name": "ProductSearch",
+    "imports": [
+      "_vue.runtime.esm-bundler-Vo_RXHPz.js",
+      "_SectionOutlet-IWyle6K2.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ]
+  },
   "_SectionOutlet-IWyle6K2.js": {
     "file": "assets/SectionOutlet-IWyle6K2.js",
     "name": "SectionOutlet",
@@ -929,7 +938,7 @@
     "isDynamicEntry": true
   },
   "resources/js/admin/app.ts": {
-    "file": "assets/app-BWzhawv5.js",
+    "file": "assets/app-CSDqPZRU.js",
     "name": "app",
     "src": "resources/js/admin/app.ts",
     "isEntry": true,
@@ -937,6 +946,7 @@
       "_dist-D2sMR-pc.js",
       "_vue.runtime.esm-bundler-Vo_RXHPz.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
+      "_ProductSearch-DGmZYevF.js",
       "_SectionOutlet-IWyle6K2.js",
       "_vee-validate-CetDmPMU.js",
       "_VMediaImages-DdoA6Bh4.js",
@@ -994,6 +1004,7 @@
       "resources/js/pages/Admin/Account/Verify.vue",
       "resources/js/pages/Admin/Appearance/Sections/Index.vue",
       "resources/js/pages/Admin/Appearance/Themes/Index.vue",
+      "resources/js/pages/Admin/Blog/Index.vue",
       "resources/js/pages/Admin/Catalog/Attributes/Create.vue",
       "resources/js/pages/Admin/Catalog/Attributes/Edit.vue",
       "resources/js/pages/Admin/Catalog/Attributes/Index.vue",
@@ -1093,7 +1104,7 @@
       "resources/js/admin/plugins/echo.js"
     ],
     "css": [
-      "assets/app-BlWRQWeY.css"
+      "assets/app-BM6Eb01T.css"
     ],
     "assets": [
       "assets/bagisto-admin-BzOkv6lg.woff"
@@ -1400,6 +1411,22 @@
       "_dist-D2sMR-pc.js",
       "_SectionOutlet-IWyle6K2.js",
       "__plugin-vue_export-helper-BDNMzG2s.js"
+    ]
+  },
+  "resources/js/pages/Admin/Blog/Index.vue": {
+    "file": "assets/Index-CS0SY8FX.js",
+    "name": "Index",
+    "src": "resources/js/pages/Admin/Blog/Index.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.runtime.esm-bundler-Vo_RXHPz.js",
+      "_dist-D2sMR-pc.js",
+      "_ProductSearch-DGmZYevF.js",
+      "_SectionOutlet-IWyle6K2.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/Index-DshbiKLw.css"
     ]
   },
   "resources/js/pages/Admin/Catalog/Attributes/Create.vue": {

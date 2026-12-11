@@ -1,0 +1,16 @@
+{% if absolute is defined %}{% call push("meta") %}
+<meta name="description" content="{{ post.meta_description or post.excerpt }}">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ post.meta_title|default('') or post.title }}">
+<meta property="og:url" content="{{ post.canonical or absolute }}">
+{% if post.image|default(false) %}<meta property="og:image" content="{{ post.image }}">{% endif %}
+<link rel="canonical" href="{{ post.canonical or absolute }}">
+{% for version in translations|default([]) %}<link rel="alternate" hreflang="{{ version.locale }}" href="{{ version.url }}">{% endfor %}
+{% if structured is defined and structured %}<script type="application/ld+json">{{ structured|safe }}</script>{% endif %}
+{% endcall %}{% endif %}
+{% call(slot) component("shop::layouts", {}, slots=["title"]) %}
+{% if slot == "title" %}{{ post.meta_title|default('') or post.title }}{% else %}
+<article class="container"><h1>{{ post.title }}</h1><p>{{ post.author }} <time>{{ post.starts_on|default('') }}</time></p>
+{% if post.image|default(false) %}<figure><img src="{{ post.image }}" alt="{{ post.image_alt }}">{% if post.caption %}<figcaption>{{ post.caption }}</figcaption>{% endif %}</figure>{% endif %}
+<p>{{ post.excerpt }}</p>{{ post.content|safe }}{% if products is defined and products %}<ul>{% for product in products %}<li><a href="{{ product.url }}">{{ product.name }}</a></li>{% endfor %}</ul>{% endif %}</article>
+{% endif %}{% endcall %}

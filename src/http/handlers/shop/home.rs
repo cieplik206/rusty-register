@@ -50,6 +50,7 @@ pub async fn index() -> laravel::Result<Response> {
     let mut response = view(
         "shop.home.index",
         serde_json::json!({
+            "blogCards":crate::blog::cards(&channel.code,&crate::support::translator::locale(),None).await?,
             "sections": sections,
             "categories": categories,
             PLACEHOLDER_URLS: placeholder_urls(&["small"]).await?,

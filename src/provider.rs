@@ -57,6 +57,7 @@ impl ServiceProvider for RustyRegisterServiceProvider {
             routes.get("/extensions/{key}", crate::admin_ui::pages::show);
         });
         app.migrations().add(migrations());
+        crate::blog::register(app);
 
         app.mail().extend(smtp::DRIVER, async |_app, mailer| {
             Ok(SmtpTransport {

@@ -10,6 +10,7 @@ mod support;
 
 mod api;
 mod blade_echo;
+mod blog;
 mod carousel;
 mod category_image_template;
 mod checkout;

@@ -1,5 +1,6 @@
 {
     "app": {
+        "blog": {"blog": "Blog", "news": "News"},
         "customers": {
             "forgot-password": {
                 "already-sent": "Already Password Reset Mail Sent.",

@@ -95,7 +95,8 @@ pub async fn product_view_data(product: &Product) -> laravel::Result<Value> {
         _ => None,
     };
     let mut page = json!({
-        "cardFamily": family,
+        "blogCards":match core.current_channel(){Some(c)=>crate::blog::cards(&c.code,&locale,Some(&product.sku)).await?,None=>Vec::new()},
+            "cardFamily": family,
         "singleSize": size,
         "sizeChart": size_chart,
         "stockQuantity": types::total_quantity(&data),

@@ -42,6 +42,7 @@ fn store_front_routes(route: &mut Router) {
     route.get("/page/{slug}", pages::cms_page).middleware(cache_response);
 
     route.get("/sitemap.xml", sitemap::index);
+    route.get("/sitemap-blog.xml", sitemap::blog);
     route.get("/robots.txt", sitemap::robots);
 
     route.get("/", home::index).middleware(cache_response);

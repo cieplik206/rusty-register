@@ -1,0 +1,15 @@
+{% if category is defined and category %}{% call push("meta") %}<meta name="description" content="{{ category.meta_description or category.description }}">{% endcall %}{% endif %}
+{% call(slot) component("shop::layouts", {}, slots=["title"]) %}
+{% if slot == "title" %}{{ (category.meta_title or category.name) if category is defined and category else trans("shop::app.blog." ~ surface) }}{% else %}
+<main class="container">
+<h1>{{ category.name if category is defined and category else trans("shop::app.blog." ~ surface) }}</h1>
+{% if category is defined and category and category.description %}<p>{{ category.description }}</p>{% endif %}
+{% if categories is defined and categories %}<nav>{% for item in categories %}<a href="{{ item.url }}">{{ item.name }}</a> {% endfor %}</nav>{% endif %}
+{% for post in posts %}
+<article>
+{% if post.image %}<img src="{{ post.image }}" alt="{{ post.image_alt }}" loading="lazy">{% endif %}
+<h2>{% if post.link_mode != "static" %}<a href="{{ post.url|default(post.external_url if post.link_mode == 'external' else base ~ '/posts/' ~ post.slug) }}">{{ post.title }}</a>{% else %}{{ post.title }}{% endif %}</h2>
+<p>{{ post.excerpt }}</p>
+</article>
+{% endfor %}
+</main>{% endif %}{% endcall %}

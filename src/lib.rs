@@ -1,6 +1,7 @@
 pub mod admin;
 pub mod admin_ui;
 pub mod attribute;
+pub mod blog;
 pub mod booking_product;
 pub mod cart_rule;
 pub mod catalog_rule;

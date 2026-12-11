@@ -1017,6 +1017,45 @@
         "sort": 3
     },
     {
+        "key": "blog",
+        "name": "admin::app.blog.blog",
+        "route": "admin.blog.index",
+        "sort": 1
+    },
+    {
+        "key": "blog.create",
+        "name": "admin::app.blog.create",
+        "route": "admin.blog.store",
+        "sort": 2
+    },
+    {
+        "key": "blog.edit",
+        "name": "admin::app.blog.edit",
+        "route": "admin.blog.update",
+        "sort": 3
+    },
+    {
+        "key": "blog.delete",
+        "name": "admin::app.blog.delete",
+        "route": "admin.blog.destroy",
+        "sort": 4
+    },
+    {
+        "key": "blog.publish",
+        "name": "admin::app.blog.publish",
+        "sort": 5
+    },
+    {
+        "key": "blog.categories",
+        "name": "admin::app.blog.categories",
+        "sort": 6
+    },
+    {
+        "key": "blog.media",
+        "name": "admin::app.blog.media",
+        "sort": 7
+    },
+    {
         "key": "cms",
         "name": "admin::app.acl.cms",
         "route": "admin.cms.index",

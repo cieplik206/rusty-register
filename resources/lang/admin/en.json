@@ -1,5 +1,6 @@
 {
     "app": {
+        "blog": {"create": "Create", "edit": "Edit", "delete": "Delete", "publish": "Publish", "categories": "Categories", "media": "Media", "blog": "Blog", "news": "News"},
         "users": {
             "sessions": {
                 "email": "Email Address",

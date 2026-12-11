@@ -6,6 +6,7 @@ import { $route } from '@admin/runtime'
 export default defineComponent({
     name: 'VProductSearch',
     props: {
+        endpoint: { type: String, default: null },
         addedProductIds: {
             type: Array,
             default: []                    
@@ -45,7 +46,7 @@ export default defineComponent({
         },
 
         search() {
-            if (this.searchTerm.length <= 1) {
+            if (this.searchTerm.length <= 1 && !(this.endpoint && /^\d$/.test(this.searchTerm))) {
                 this.searchedProducts = [];
 
                 return;
@@ -55,7 +56,7 @@ export default defineComponent({
 
             let self = this;
 
-            this.$axios.get(`${$route('admin.catalog.products.search')}`, {
+            this.$axios.get(this.endpoint || $route('admin.catalog.products.search'), {
                     params: {
                         ...{query: this.searchTerm},
                         ...this.queryParams
@@ -187,7 +188,7 @@ export default defineComponent({
                             </div>
 
                             <!-- Actions -->
-                            <div class="grid place-content-start gap-1 text-right">
+                            <div v-if="!endpoint" class="grid place-content-start gap-1 text-right">
                                 <p class="font-semibold text-gray-800 dark:text-white">
                                     {{ product.formatted_price }}
                                 </p>

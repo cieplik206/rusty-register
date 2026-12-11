@@ -59,7 +59,9 @@ pub fn viter(namespace: Option<&str>) -> laravel::Result<Viter> {
 pub fn current_theme() -> (&'static str, String) {
     let current = core::try_current();
 
-    if current.as_ref().is_some_and(|core| core.is_admin_request()) {
+    if current.as_ref().is_some_and(|core| core.is_admin_request())
+        && laravel::context::get_hidden::<bool>("blog.storefront_preview") != Some(true)
+    {
         let theme = config::get("themes.admin-default")
             .and_then(Value::as_str)
             .unwrap_or("default");

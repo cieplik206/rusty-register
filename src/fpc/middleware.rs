@@ -107,6 +107,21 @@ async fn handle(
         return Ok(debug_headers(response, false, &cache_key, None));
     }
 
+    let mut response = response;
+    if matches!(route_name, Some("shop.home.index" | "shop.product_or_category.index"))
+        && let Some(channel) = core::current().current_channel().map(|c| c.code.clone())
+        && let Some(boundary) = crate::blog::next_boundary(&channel)
+            .await?
+            .and_then(|seconds| laravel::time::Timestamp::from_second(seconds).ok())
+    {
+        let earliest = response
+            .extensions()
+            .get::<crate::theme::slide_schedule::CacheUntil>()
+            .map_or(boundary, |current| current.0.min(boundary));
+        response
+            .extensions_mut()
+            .insert(crate::theme::slide_schedule::CacheUntil(earliest));
+    }
     let (parts, body) = response.into_http().into_parts();
     let bytes = to_bytes(body, usize::MAX).await?;
 

@@ -176,6 +176,13 @@
             "icon": ""
         },
         {
+            "key": "blog",
+            "name": "admin::app.blog.blog",
+            "route": "admin.blog.index",
+            "sort": 5,
+            "icon": "icon-cms"
+        },
+        {
             "key": "cms",
             "name": "admin::app.components.layouts.sidebar.cms",
             "route": "admin.cms.index",

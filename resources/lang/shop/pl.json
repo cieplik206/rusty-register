@@ -1,5 +1,6 @@
 {
     "app": {
+        "blog": {"blog": "Blog", "news": "Aktualności"},
         "customers": {
             "forgot-password": {
                 "already-sent": "Już zresetuj hasło. Wiadomość została wysłana.",

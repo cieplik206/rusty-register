@@ -99,9 +99,48 @@ pub async fn index() -> laravel::Result<Response> {
         }
     }
 
+    if let Some(channel) = channel {
+        let code = &channel.code;
+        if laravel::db::query!(
+            "SELECT EXISTS(SELECT 1 FROM blog_public_posts WHERE channel={code} AND link_mode='article')"
+        )
+        .scalar::<bool>()
+        .await?
+            == Some(true)
+        {
+            urls.push(format!("{base_url}/sitemap-blog.xml"));
+        }
+    }
     Ok(render_sitemap_index(&urls)
         .into_response()
         .with_headers([("content-type", "text/xml; charset=UTF-8".to_owned())]))
+}
+
+pub async fn blog() -> laravel::Result<Response> {
+    let core = core::load().await?;
+    let channel = core.current_channel().ok_or_else(|| laravel::abort(404))?;
+    let base = channel_base_url(Some(channel));
+    let code = &channel.code;
+    let rows=laravel::db::query!("SELECT locale,slug,canonical FROM blog_public_posts WHERE channel={code} AND link_mode='article' ORDER BY locale,id").select().await?;
+    let mut xml = String::from(
+        r#"<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">"#,
+    );
+    for row in rows {
+        let canonical: String = row.try_get("canonical")?;
+        let url = if canonical.is_empty() {
+            format!(
+                "{base}{}",
+                crate::blog::article_path(&row.try_get::<String>("locale")?, &row.try_get::<String>("slug")?)
+            )
+        } else {
+            canonical
+        };
+        xml.push_str(&format!("<url><loc>{}</loc></url>", php::e(&url)));
+    }
+    xml.push_str("</urlset>");
+    Ok(xml
+        .into_response()
+        .with_header("content-type", "application/xml; charset=utf-8"))
 }
 
 fn php_string(value: &serde_json::Value) -> String {

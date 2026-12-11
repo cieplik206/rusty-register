@@ -40,7 +40,7 @@
 <!-- Page Layout -->
 {% call(slot) component("shop::layouts", {}, slots=["title"]) %}{% if slot == "title" %}
         {{ (product.meta_title if (product.meta_title)|trim != "" else product.name) }}
-    {% else %}
+    {% else %}{% include "shop.blog.cards" %}
     <!-- Page Title -->
     
 
