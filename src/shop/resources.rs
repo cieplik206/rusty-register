@@ -238,7 +238,7 @@ async fn loaded_fields(
         String::from("on_sale"),
         json!(prices::have_discount_for(data, channel_id, group_id).await?),
     );
-    fields.insert(String::from("is_saleable"), json!(types::is_saleable(&data)));
+    fields.insert(String::from("is_saleable"), json!(types::is_saleable(data)));
     fields.insert(String::from("is_wishlist"), json!(is_wishlist));
     fields.insert(String::from("min_price"), json!(core.format_price(Some(minimal), None)));
 
