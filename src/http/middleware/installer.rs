@@ -99,10 +99,10 @@ pub async fn is_already_installed() -> laravel::Result<bool> {
     Ok(false)
 }
 
-/// `DatabaseManager::isInstalled()`: the environment file exists, and the database it points at
+/// `DatabaseManager::isInstalled()`: the environment is configured, and the database it points at
 /// has an `admins` table with at least one admin.
 pub async fn is_installed() -> bool {
-    if !environment_file_path().exists() {
+    if !is_configured(environment_file_path().exists(), std::env::var_os("APP_KEY")) {
         return false;
     }
 
@@ -115,6 +115,13 @@ pub async fn is_installed() -> bool {
     }
 
     laravel::db::table("admins").count().await.is_ok_and(|count| count > 0)
+}
+
+/// Bagisto takes a missing `.env` for a fresh copy. A host such as Laravel Cloud configures the
+/// application through process environment variables and writes no `.env`, so an application key
+/// set there counts as configured too.
+fn is_configured(has_environment_file: bool, app_key: Option<std::ffi::OsString>) -> bool {
+    has_environment_file || app_key.is_some_and(|key| !key.is_empty())
 }
 
 /// `base_path('.env')`, as the framework reads it: under `APP_ENV=testing` the application is
@@ -150,4 +157,17 @@ fn is_installer_request(request: &Request) -> bool {
     let path = path.trim_matches('/');
 
     path == "install" || path.starts_with("install/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_configured;
+
+    #[test]
+    fn an_environment_file_or_an_application_key_configures_the_application() {
+        assert!(is_configured(true, None));
+        assert!(is_configured(false, Some("base64:key".into())));
+        assert!(!is_configured(false, Some("".into())));
+        assert!(!is_configured(false, None));
+    }
 }
