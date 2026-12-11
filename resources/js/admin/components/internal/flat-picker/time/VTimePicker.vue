@@ -6,7 +6,9 @@ export default defineComponent({
     name: 'VTimePicker',
     data () {
         return {
-            timepicker: null
+            timepicker: null,
+
+            announcedValue: null,
         };
     },
 
@@ -28,6 +30,22 @@ export default defineComponent({
                 enableTime: true,
                 time_24hr: true,
 
+                /**
+                 * flatpickr announces a time typed into its spinners with a `change` event
+                 * debounced by 300 ms, so a form submitted sooner validated the field's
+                 * previous value. Announce the new value as soon as the input holds it.
+                 */
+                onValueUpdate: function(selectedDates, timeStr, instance) {
+                    if (instance.input.value === self.announcedValue) {
+                        return;
+                    }
+
+                    self.announcedValue = instance.input.value;
+
+                    instance.input.dispatchEvent(new Event('change', { bubbles: true }));
+                    instance.input.dispatchEvent(new Event('input', { bubbles: true }));
+                },
+
                 onChange: function(selectedDates, timeStr, instance) {
                     self.$emit("onChange", timeStr);
                 }
@@ -38,6 +56,8 @@ export default defineComponent({
             let element = this.$el.getElementsByTagName("input")[0];
 
             this.timepicker = new Flatpickr(element, options);
+
+            this.announcedValue = element.value;
         },
     }
 })
