@@ -1,0 +1,26 @@
+{
+  "view": "admin.sales.bookings.index",
+  "page": "Admin/Sales/Bookings/Index",
+  "file": "resources/js/pages/Admin/Sales/Bookings/Index.vue",
+  "components": [
+    "resources/js/admin/screens/sales/bookings/index/VBookingProducts.vue",
+    "resources/js/admin/screens/sales/bookings/index/VCalendar.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export",
+    "admin::modal"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.bookings.calendar",
+      "line": 0
+    }
+  ]
+}

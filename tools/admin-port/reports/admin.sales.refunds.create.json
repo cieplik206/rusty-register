@@ -1,0 +1,40 @@
+{
+  "view": "admin.sales.refunds.create",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/refunds/create/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/refunds/create/VCreateRefund.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "formatBasePrice"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "break",
+      "detail": "",
+      "line": 45
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": "v-model=('concat', [('const', 'refund.items['), ('attr', ('name', 'item'), 'id'), ('const', ']')])",
+      "line": 131
+    },
+    {
+      "kind": "for-outside-markup",
+      "detail": "('filter', 'php_values', ('attr', ('name', 'order'), 'items'), [], {})",
+      "line": 267
+    }
+  ]
+}

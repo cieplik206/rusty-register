@@ -1,0 +1,50 @@
+{
+  "view": "admin.sales.orders.create.cart.address.form",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/cart/address/form/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/cart/address/form/VCheckoutAddressForm.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.cart.address.form.company_name.after",
+    "bagisto.admin.sales.order.create.cart.address.form.vat_id.after",
+    "bagisto.admin.sales.order.create.cart.address.form.first_name.after",
+    "bagisto.admin.sales.order.create.cart.address.form.last_name.after",
+    "bagisto.admin.sales.order.create.cart.address.form.email.after",
+    "bagisto.admin.sales.order.create.cart.address.form.address.after",
+    "bagisto.admin.sales.order.create.cart.address.form.country.after",
+    "bagisto.admin.sales.order.create.cart.address.form.state.after",
+    "bagisto.admin.sales.order.create.cart.address.form.city.after",
+    "bagisto.admin.sales.order.create.cart.address.form.postcode.after",
+    "bagisto.admin.sales.order.create.cart.address.form.phone.after"
+  ],
+  "core_methods": [
+    "getConfigData",
+    "isCountryRequired",
+    "isPostCodeRequired",
+    "isStateRequired"
+  ],
+  "config_keys": [
+    "customer.address.information.street_lines"
+  ],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "component-code-attr",
+      "detail": ":name=('concat', [('const', \"controlName + '.address.[\"), ('name', 'i'), ('const', \"]'\")])",
+      "line": 53
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":name=('concat', [('const', \"controlName + '.address.[\"), ('name', 'i'), ('const', \"]'\")])",
+      "line": 54
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "view": "admin.marketing.promotions.cart-rules.index",
+  "page": "Admin/Marketing/Promotions/CartRules/Index",
+  "file": "resources/js/pages/Admin/Marketing/Promotions/CartRules/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.promotions.cart-rules.list.before",
+    "bagisto.admin.marketing.promotions.cart-rules.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

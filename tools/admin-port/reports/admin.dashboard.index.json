@@ -1,0 +1,43 @@
+{
+  "view": "admin.dashboard.index",
+  "page": "Admin/Dashboard/Index",
+  "file": "resources/js/pages/Admin/Dashboard/Index.vue",
+  "components": [
+    "resources/js/admin/screens/dashboard/index/VDashboardFilters.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.dashboard.over-all-details",
+    "admin.dashboard.todays-details",
+    "admin.dashboard.stock-threshold-products",
+    "admin.dashboard.total-sales",
+    "admin.dashboard.top-selling-products",
+    "admin.dashboard.top-customers"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.dashboard.overall_details.before",
+    "bagisto.admin.dashboard.overall_details.after",
+    "bagisto.admin.dashboard.todays_details.before",
+    "bagisto.admin.dashboard.todays_details.after",
+    "bagisto.admin.dashboard.stock_threshold.before",
+    "bagisto.admin.dashboard.stock_threshold.after",
+    "bagisto.admin.dashboard.store_stats.before",
+    "bagisto.admin.dashboard.store_stats.after"
+  ],
+  "core_methods": [
+    "getAllChannels"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::date-range-picker",
+    "admin::dropdown",
+    "admin::dropdown.menu.item"
+  ],
+  "notes": [
+    {
+      "kind": "external-script",
+      "detail": "\n            type=\"module\"\n            :src=\"$asset('js/chart.js')\"\n        ",
+      "line": 0
+    }
+  ]
+}

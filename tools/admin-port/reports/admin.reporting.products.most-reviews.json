@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.products.most-reviews",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/products/most-reviews/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/products/most-reviews/VReportingProductsWithMostReviews.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.products.most-reviews"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "view": "admin.settings.taxes.rates.create",
+  "page": "Admin/Settings/Taxes/Rates/Create",
+  "file": "resources/js/pages/Admin/Settings/Taxes/Rates/Create.vue",
+  "components": [
+    "resources/js/admin/screens/settings/taxes/rates/create/VCreateTaxrate.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.taxes.rates.create.before",
+    "bagisto.admin.settings.taxes.rates.create.after",
+    "bagisto.admin.settings.taxes.rates.create.create_form_controls.before",
+    "bagisto.admin.settings.taxes.rates.create.create_form_controls.after"
+  ],
+  "core_methods": [
+    "countries",
+    "groupedStatesByCountries"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.settings.taxes.rates"
+  ],
+  "notes": []
+}

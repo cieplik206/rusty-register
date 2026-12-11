@@ -1,0 +1,181 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/checkout/cart/summary/estimate-shipping.blade.php #}<!-- Estimate Tax and Shipping -->
+{{ view_render_event("bagisto.shop.checkout.cart.summary.estimate_shipping.before")|safe }}
+
+{% call(slot) component("shop::accordion", {"class": "overflow-hidden rounded-xl border max-md:rounded-lg max-md:border-none! max-md:bg-gray-100!", "is-active": false}, slots=["header", "content"], slot_attrs={"header": {"class": "font-semibold max-md:py-3 max-md:font-medium max-sm:p-2 max-sm:text-sm"}, "content": {"class": "p-4 pt-0 max-md:rounded-t-none max-md:border max-md:border-t-0 max-md:pt-4"}}) %}{% if slot == "header" %}
+        {{ trans("shop::app.checkout.cart.summary.estimate-shipping.title")|safe }}    {% elif slot == "content" %}
+        <v-estimate-tax-shipping
+            :cart="cart"
+            @processed="setCart"
+        ></v-estimate-tax-shipping>
+    {% else %}
+    
+
+    
+{% endif %}{% endcall %}
+{{ view_render_event("bagisto.shop.checkout.cart.summary.estimate_shipping.after")|safe }}
+
+{% call push_once("scripts", "shop::checkout.cart.summary.estimate-shipping#1") %}    <script type="text/x-template" id="v-estimate-tax-shipping-template">
+        <!-- Destination Location Form -->
+        {% call(slot) component("shop::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div"}) %}
+            <form @change="handleSubmit($event, estimateShipping)">
+                <p class="mb-4 max-sm:text-sm">
+                    {{ trans("shop::app.checkout.cart.summary.estimate-shipping.info")|safe }}                </p>
+                
+                <!-- Country -->
+                {% call(slot) component("shop::form.control-group", {"class": "mb-2.5!"}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isCountryRequired()) is truthy else ""))}) %}
+                        {{ trans("shop::app.checkout.cart.summary.estimate-shipping.country")|safe }}                    {% endcall %}
+                    {% call(slot) component("shop::form.control-group.control", {"type": "select", "name": "country", "v-model": "selectedCountry", "rules": (("required" if (core().isCountryRequired()) is truthy else "")), "label": trans("shop::app.checkout.cart.summary.estimate-shipping.country"), "placeholder": trans("shop::app.checkout.cart.summary.estimate-shipping.country"), "@change": "selectedState = ''"}) %}
+                        <option value="">
+                            {{ trans("shop::app.checkout.cart.summary.estimate-shipping.select-country")|safe }}                        </option>
+
+                        <option
+                            v-for="country in countries"
+                            :value="country.code"
+                            v-text="country.name"
+                        >
+                        </option>
+                    {% endcall %}
+                    {{ component("shop::form.control-group.error", {"name": "country"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.country.after")|safe }}
+
+                <!-- State -->
+                {% call(slot) component("shop::form.control-group", {}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isStateRequired()) is truthy else ""))}) %}
+                        {{ trans("shop::app.checkout.cart.summary.estimate-shipping.state")|safe }}                    {% endcall %}
+                    <template v-if="states">
+                        <template v-if="haveStates">
+                            {% call(slot) component("shop::form.control-group.control", {"type": "select", "name": "state", "v-model": "selectedState", "rules": (("required" if (core().isStateRequired()) is truthy else "")), "label": trans("shop::app.checkout.cart.summary.estimate-shipping.state"), "placeholder": trans("shop::app.checkout.cart.summary.estimate-shipping.state")}) %}
+                                <option value="">
+                                    {{ trans("shop::app.checkout.cart.summary.estimate-shipping.select-state")|safe }}                                </option>
+
+                                <option
+                                    v-for='(state, index) in states[selectedCountry]'
+                                    :value="state.code"
+                                >
+                                    {{ "{{" }} state.default_name }}
+                                </option>
+                            {% endcall %}                        </template>
+
+                        <template v-else>
+                            {{ component("shop::form.control-group.control", {"type": "text", "name": "state", "v-model": "selectedState", "rules": (("required" if (core().isStateRequired()) is truthy else "")), "label": trans("shop::app.checkout.cart.summary.estimate-shipping.state"), "placeholder": trans("shop::app.checkout.cart.summary.estimate-shipping.state")}) }}                        </template>
+                    </template>
+
+                    {{ component("shop::form.control-group.error", {"name": "state"}) }}                {% endcall %}
+                <!-- Postcode -->
+                {% call(slot) component("shop::form.control-group", {"class": "mb-0!"}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isPostCodeRequired()) is truthy else ""))}) %}
+                        {{ trans("shop::app.checkout.cart.summary.estimate-shipping.postcode")|safe }}                    {% endcall %}
+                    {{ component("shop::form.control-group.control", {"type": "text", "name": "postcode", "rules": (("required" if (core().isPostCodeRequired()) is truthy else "")) ~ "|postcode", "label": trans("shop::app.checkout.cart.summary.estimate-shipping.postcode"), "placeholder": trans("shop::app.checkout.cart.summary.estimate-shipping.postcode")}) }}
+                    {{ component("shop::form.control-group.error", {"control-name": "postcode"}) }}                {% endcall %}
+                <!-- Estimated Shipping Methods -->
+                <div
+                    class="mt-4 grid rounded-xl border border-zinc-200"
+                    v-if="methods.length"
+                >
+                    <template v-for="method in methods">
+                        {{ view_render_event("bagisto.shop.checkout.cart.summary.estimate_shipping.shipping_method.before")|safe }}
+
+                        <div
+                            class="relative select-none border-b border-zinc-200 last:border-b-0 max-md:max-w-full max-md:flex-auto"
+                            v-for="rate in method.rates"
+                        >
+                            <div class="absolute top-5 ltr:left-4 rtl:right-4">
+                                {{ component("shop::form.control-group.control", {"type": "radio", "name": "shipping_method", ":for": "rate.method", ":id": "rate.method", ":value": "rate.method", ":label": "rate.method"}) }}                            </div>
+
+                            <label 
+                                class="block cursor-pointer p-4 pl-12"
+                                :for="rate.method"
+                            >
+                                <p class="text-2xl font-semibold max-md:text-lg">
+                                    {{ "{{" }} rate.base_formatted_price }}
+                                </p>
+                                
+                                <p class="mt-2.5 text-xs font-medium max-md:mt-0">
+                                    <span class="font-medium">{{ "{{" }} rate.method_title }}</span> - {{ "{{" }} rate.method_description }}
+                                </p>
+                            </label>
+                        </div>
+
+                        {{ view_render_event("bagisto.shop.checkout.cart.summary.estimate_shipping.shipping_method.after")|safe }}
+                    </template>
+                </div>
+            </form>                    
+        {% endcall %}    </script>
+
+    <script type="module">
+        app.component('v-estimate-tax-shipping', {
+            template: '#v-estimate-tax-shipping-template',
+            
+            props: ['cart'],
+
+            data() {
+                return {
+                    selectedCountry: '',
+
+                    selectedState: '',
+
+                    countries: [],
+
+                    states: null,
+
+                    methods: [],
+
+                    isStoring: false,
+                }
+            },
+
+            computed: {
+                haveStates() {
+                    return !! this.states[this.selectedCountry]?.length;
+                },
+            },
+
+            mounted() {
+                this.getCountries();
+
+                this.getStates();
+            },
+
+            methods: {
+                getCountries() {
+                    this.$axios.get("{{ route("shop.api.core.countries") }}")
+                        .then(response => {
+                            this.countries = response.data.data;
+                        })
+                        .catch(() => {});
+                },
+
+                getStates() {
+                    this.$axios.get("{{ route("shop.api.core.states") }}")
+                        .then(response => {
+                            this.states = response.data.data;
+                        })
+                        .catch(() => {});
+                },
+
+                estimateShipping(params, { setErrors }) {
+                    this.isStoring = true;
+
+                    Object.keys(params).forEach(key => params[key] == null && delete params[key]);
+                    
+                    this.$axios.post('{{ route("shop.api.checkout.cart.estimate_shipping") }}', params)
+                        .then((response) => {
+                            this.isStoring = false;
+
+                            this.methods = response.data.data.shipping_methods;
+
+                            this.$emit('processed', response.data.data.cart);
+                        })
+                        .catch(error => {
+                            this.isStoring = false;
+
+                            if (error.response.status == 422) {
+                                setErrors(error.response.data.errors);
+                            }
+                        });
+                },
+            },
+        });
+    </script>
+{% endcall %}

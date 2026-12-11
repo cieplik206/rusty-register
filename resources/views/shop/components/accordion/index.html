@@ -1,0 +1,81 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/accordion/index.blade.php #}
+<div {{ attributes(attrs).merge({"class": "border-b border-zinc-200"}) }}>
+    <v-accordion
+        {{ attributes(attrs).except("class") }}
+        is-active="{{ isActive }}"
+    >
+        {% if (header) is defined and (header) is not none %}            <template v-slot:header="{ toggle, isOpen }">
+                <div
+                    {{ attributes(slot_attrs.header).merge({"class": "flex cursor-pointer select-none items-center justify-between p-4"}) }}
+                    role="button"
+                    tabindex="0"
+                    @click="toggle"
+                    @keydown.enter="toggle"
+                    @keydown.space.prevent="toggle"
+                >
+                    {{ header }}
+
+                    <span
+                        v-bind:class="isOpen ? 'icon-arrow-up text-2xl' : 'icon-arrow-down text-2xl'"
+                        role="button"
+                        aria-label="Toggle accordion"
+                        tabindex="0"
+                    ></span>
+                </div>
+            </template>
+        {% endif %}
+        {% if (content) is defined and (content) is not none %}            <template v-slot:content="{ isOpen }">
+                <div
+                    {{ attributes(slot_attrs.content).merge({"class": "z-10 rounded-lg bg-white p-1.5"}) }}
+                    v-show="isOpen"
+                >
+                    {{ content }}
+                </div>
+            </template>
+        {% endif %}    </v-accordion>
+</div>
+
+{% call push_once("scripts", "shop::components.accordion.index#1") %}    <script
+        type="text/x-template"
+        id="v-accordion-template"
+    >
+        <div>
+            <slot
+                name="header"
+                :toggle="toggle"
+                :isOpen="isOpen"
+            >
+                {{ trans("shop::app.components.accordion.default-content")|safe }}            </slot>
+
+            <slot
+                name="content"
+                :isOpen="isOpen"
+            >
+                {{ trans("shop::app.components.accordion.default-content")|safe }}            </slot>
+        </div>
+    </script>
+
+    <script type="module">
+        app.component('v-accordion', {
+            template: '#v-accordion-template',
+
+            props: [
+                'isActive',
+            ],
+
+            data() {
+                return {
+                    isOpen: this.isActive,
+                };
+            },
+
+            methods: {
+                toggle() {
+                    this.isOpen = ! this.isOpen;
+
+                    this.$emit('toggle', { isActive: this.isOpen });
+                },
+            },
+        });
+    </script>
+{% endcall %}

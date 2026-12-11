@@ -1,0 +1,9 @@
+{
+    "criteria": {
+        "fields_not_accepted": "Columns :field are not accepted in the research"
+    },
+    "packages": {
+        "prettus_laravel_validation_required": "Package required. Please install: 'composer require prettus/laravel-validation'",
+        "league_fractal_required": "Package required. Please install: 'composer require league/fractal' (0.12.*)"
+    }
+}

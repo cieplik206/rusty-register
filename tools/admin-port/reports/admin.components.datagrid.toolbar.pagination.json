@@ -1,0 +1,19 @@
+{
+  "view": "admin.components.datagrid.toolbar.pagination",
+  "page": null,
+  "file": "resources/js/admin/screens/components/datagrid/toolbar/pagination/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/datagrid/toolbar/pagination/VDatagridPagination.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::dropdown",
+    "admin::dropdown.menu.item",
+    "admin::shimmer.datagrid.toolbar.pagination"
+  ],
+  "notes": []
+}

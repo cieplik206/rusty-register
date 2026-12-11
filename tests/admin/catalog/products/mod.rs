@@ -1,0 +1,9 @@
+mod channel_without_admin_locale;
+mod configurable_unique_sku;
+mod empty_rma_rule;
+mod file_attribute_update;
+mod product;
+mod product_flat_derived_columns;
+mod product_image_seo;
+mod product_video_seo;
+mod types;

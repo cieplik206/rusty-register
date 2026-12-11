@@ -1,0 +1,35 @@
+{
+  "view": "admin.sales.rma.custom-fields.edit",
+  "page": "Admin/Sales/Rma/CustomFields/Edit",
+  "file": "resources/js/pages/Admin/Sales/Rma/CustomFields/Edit.vue",
+  "components": [
+    "resources/js/admin/screens/sales/rma/custom-fields/edit/VRmaCustomField.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.rma.custom-field.list.before",
+    "bagisto.admin.catalog.rma.custom-field.list.after"
+  ],
+  "core_methods": [
+    "getAllChannels",
+    "getRequestedChannel",
+    "getRequestedLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::dropdown",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "locales()",
+      "line": 0
+    }
+  ]
+}

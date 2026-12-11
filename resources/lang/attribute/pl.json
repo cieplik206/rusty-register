@@ -1,0 +1,10 @@
+{
+    "app": {
+        "boolean": {
+            "options": {
+                "no": "Nie",
+                "yes": "Tak"
+            }
+        }
+    }
+}

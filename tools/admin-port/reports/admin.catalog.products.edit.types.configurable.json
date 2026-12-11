@@ -1,0 +1,50 @@
+{
+  "view": "admin.catalog.products.edit.types.configurable",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/configurable/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/configurable/VProductVariationItem.vue",
+    "resources/js/admin/screens/catalog/products/edit/types/configurable/VProductVariations.vue",
+    "resources/js/admin/screens/catalog/products/edit/types/configurable/VProductVariationsMassAction.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.types.configurable.before",
+    "bagisto.admin.catalog.product.edit.form.types.configurable.after"
+  ],
+  "core_methods": [
+    "currencySymbol",
+    "getBaseCurrencyCode"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::drawer",
+    "admin::dropdown",
+    "admin::dropdown.menu.item",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "error",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "error",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "error",
+      "line": 0
+    }
+  ]
+}

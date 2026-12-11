@@ -1,0 +1,18 @@
+{
+  "view": "admin.reporting.sales.average-order-value",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/sales/average-order-value/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/sales/average-order-value/VReportingSalesAverageOrderValue.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::charts.line",
+    "admin::shimmer.reporting.sales.average-order-value"
+  ],
+  "notes": []
+}

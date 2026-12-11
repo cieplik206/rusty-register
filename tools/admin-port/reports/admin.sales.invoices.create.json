@@ -1,0 +1,24 @@
+{
+  "view": "admin.sales.invoices.create",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/invoices/create/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/invoices/create/VCreateInvoices.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "formatBasePrice"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

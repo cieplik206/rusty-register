@@ -1,0 +1,53 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/home/index.blade.php #}{% set channel = core().getCurrentChannel() %}
+<!-- SEO Meta Content -->
+{% call push("meta") %}    <meta
+        name="title"
+        content="{{ (channel.home_seo["meta_title"] if channel is defined and channel is not none and channel.home_seo is defined and channel.home_seo is not none and channel.home_seo["meta_title"] is defined and channel.home_seo["meta_title"] is not none else "") }}"
+    />
+
+    <meta
+        name="description"
+        content="{{ (channel.home_seo["meta_description"] if channel is defined and channel is not none and channel.home_seo is defined and channel.home_seo is not none and channel.home_seo["meta_description"] is defined and channel.home_seo["meta_description"] is not none else "") }}"
+    />
+
+    <meta
+        name="keywords"
+        content="{{ (channel.home_seo["meta_keywords"] if channel is defined and channel is not none and channel.home_seo is defined and channel.home_seo is not none and channel.home_seo["meta_keywords"] is defined and channel.home_seo["meta_keywords"] is not none else "") }}"
+    />
+{% endcall %}
+{% call push("scripts") %}    {% if categories is defined and categories is not none %}        <script>
+            localStorage.setItem('categories:{{ channel.code }}:{{ app_locale() }}', JSON.stringify({{ (categories)|json_encode|safe }}));
+        </script>
+    {% endif %}{% endcall %}
+{% call(slot) component("shop::layouts", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ (channel.home_seo["meta_title"] if channel is defined and channel is not none and channel.home_seo is defined and channel.home_seo is not none and channel.home_seo["meta_title"] is defined and channel.home_seo["meta_title"] is not none else "") }}
+    {% else %}
+    <!-- Page Title -->
+    
+
+    <!-- Storefront Sections -->
+    {% for section in section_objects(sections) %}        {% set data = section.options %}{% set marks = (((preview if preview is defined and preview is not none else false)) is truthy) and not ((section.getTypeInstance() is not none and section.getTypeInstance().rendersInLayout()) is truthy) %}
+        {% if (marks) is truthy %}            <div
+                data-section-id="{{ section.id }}"
+                data-section-name="{{ section.name }}"
+            >
+        {% endif %}
+        <!-- Static Content -->
+                    {% if section.type == "image_carousel" %}                <!-- Image Carousel -->
+                {{ component("shop::carousel", {"options": ((section.getTypeInstance().sanitize((data)|php_array))|if_null(data) if section.getTypeInstance() is not none else data), "aria-label": (trans("shop::app.home.index.image-carousel"))}) }}
+                            {% elif section.type == "static_content" %}                <!-- Push Style -->
+                {% if not (not (data["css"]) is truthy) %}                    {% call push("styles") %}                        <style>
+                            {{ bagisto_theme_storage().resolveMarkup(data["css"])|safe }}
+                        </style>
+                    {% endcall %}                {% endif %}
+                <!-- Render HTML -->
+                {% if not (not (data["html"]) is truthy) %}                    {{ bagisto_theme_storage().resolveMarkup(data["html"])|safe }}
+                {% endif %}
+                            {% elif section.type == "category_carousel" %}                <!-- Categories Carousel -->
+                {{ component("shop::categories.carousel", {"title": (data["title"] if data is defined and data is not none and data["title"] is defined and data["title"] is not none else ""), "src": route("shop.api.categories.index", array_merge((((data["filters"] if data is defined and data is not none and data["filters"] is defined and data["filters"] is not none else [])))|php_array, (catalogQuery if catalogQuery is defined and catalogQuery is not none else []))), "navigation-link": route("shop.home.index"), "aria-label": (trans("shop::app.home.index.categories-carousel"))}) }}
+                            {% elif section.type == "product_carousel" %}                <!-- Product Carousel -->
+                {{ component("shop::products.carousel", {"title": (data["title"] if data is defined and data is not none and data["title"] is defined and data["title"] is not none else ""), "src": route("shop.api.products.index", array_merge((((data["filters"] if data is defined and data is not none and data["filters"] is defined and data["filters"] is not none else [])))|php_array, (catalogQuery if catalogQuery is defined and catalogQuery is not none else []))), "navigation-link": route("shop.search.index", (data["filters"] if data is defined and data is not none and data["filters"] is defined and data["filters"] is not none else [])), "aria-label": (trans("shop::app.home.index.product-carousel"))}) }}
+                        {% endif %}
+        {% if (marks) is truthy %}            </div>
+        {% endif %}    {% endfor %}
+    {% if ((preview if preview is defined and preview is not none else false)) is truthy %}        {% include "shop.home.preview-bridge" %}    {% endif %}{% endif %}{% endcall %}

@@ -1,0 +1,32 @@
+[package]
+name = "rusty-register-rma"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Rusty Register's return requests (RMA): models, statuses, events and return rules, a Rust port of Bagisto's RMA package."
+license = "MIT"
+repository = "https://github.com/cieplik206/rusty-register"
+documentation = "https://docs.rs/rusty-register-rma"
+readme = "README.md"
+keywords = ["ecommerce", "bagisto", "laravel", "rma", "returns"]
+categories = ["web-programming"]
+# The tests build the store's schema from the workspace's migrations, so they stay in the repository.
+include = ["/Cargo.toml", "/src/**", "/README.md", "/LICENSE", "/LICENSE-BAGISTO.md"]
+
+# The crate's tests are the one binary under tests/rma, so an edit links a single test binary.
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false, features = ["database-postgres"] }
+serde_json = "1"
+
+# Path only: the schema crate isn't published, and `cargo publish` drops a dev-dependency without
+# a version.
+[dev-dependencies]
+rusty-register-schema = { path = "../rusty-register-schema" }
+
+[[test]]
+name = "rma"
+path = "tests/rma/main.rs"

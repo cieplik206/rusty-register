@@ -1,0 +1,20 @@
+{
+  "view": "admin.components.datagrid.toolbar",
+  "page": null,
+  "file": "resources/js/admin/screens/components/datagrid/toolbar/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid.toolbar.filter",
+    "admin::datagrid.toolbar.mass-action",
+    "admin::datagrid.toolbar.pagination",
+    "admin::datagrid.toolbar.search",
+    "admin::drawer",
+    "admin::shimmer.datagrid.toolbar"
+  ],
+  "notes": []
+}

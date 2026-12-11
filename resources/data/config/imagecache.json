@@ -1,0 +1,13 @@
+{
+    "route": "cache",
+    "paths": [
+        "storage/app/public",
+        "public/storage"
+    ],
+    "templates": {
+        "small": "Webkul\\Shop\\CacheFilters\\Small",
+        "medium": "Webkul\\Shop\\CacheFilters\\Medium",
+        "large": "Webkul\\Shop\\CacheFilters\\Large"
+    },
+    "lifetime": 43200
+}

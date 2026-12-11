@@ -1,0 +1,35 @@
+{
+  "view": "admin.reporting.products.index",
+  "page": "Admin/Reporting/Products/Index",
+  "file": "resources/js/pages/Admin/Reporting/Products/Index.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/products/index/VReportingFilters.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.reporting.products.sold-quantities",
+    "admin.reporting.products.wishlist-products",
+    "admin.reporting.products.top-selling-by-revenue",
+    "admin.reporting.products.top-selling-by-quantity",
+    "admin.reporting.products.most-reviews",
+    "admin.reporting.products.last-search-terms",
+    "admin.reporting.products.top-search-terms"
+  ],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getAllChannels"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::date-range-picker",
+    "admin::dropdown",
+    "admin::dropdown.menu.item"
+  ],
+  "notes": [
+    {
+      "kind": "external-script",
+      "detail": "\n            type=\"module\"\n            :src=\"$asset('js/chart.js')\"\n        ",
+      "line": 0
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "view": "admin.catalog.products.edit.types.virtual",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/virtual/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [
+    "admin.catalog.products.edit.customizable-options"
+  ],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

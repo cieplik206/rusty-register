@@ -1,0 +1,20 @@
+# Rust
+/target
+
+# Node and Vite
+node_modules/
+/.vite
+
+# Local environment
+.env
+/.cargo/config.local.toml
+
+# The installer's marker of an installed store
+/storage/installed
+
+# The starter application tools/starter/check.sh installs the package into
+/storage/starter
+__pycache__/
+
+# The admin views tools/admin-port reads, extracted from git
+/storage/admin-port

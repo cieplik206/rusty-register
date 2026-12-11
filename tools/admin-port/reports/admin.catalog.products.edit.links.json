@@ -1,0 +1,20 @@
+{
+  "view": "admin.catalog.products.edit.links",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/links/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/links/VProductLinks.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.links.before",
+    "bagisto.admin.catalog.product.edit.form.links.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::products.search"
+  ],
+  "notes": []
+}

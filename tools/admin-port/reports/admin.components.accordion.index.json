@@ -1,0 +1,53 @@
+{
+  "view": "admin.components.accordion.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/accordion/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/accordion/VAccordion.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.accordion"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

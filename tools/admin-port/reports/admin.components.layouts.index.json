@@ -1,0 +1,96 @@
+{
+  "view": "admin.components.layouts.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/layouts/index/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.layout.head.before",
+    "bagisto.admin.layout.head.after",
+    "bagisto.admin.layout.body.before",
+    "bagisto.admin.layout.content.before",
+    "bagisto.admin.layout.content.after",
+    "bagisto.admin.layout.body.after",
+    "bagisto.admin.layout.vue-app-mount.before",
+    "bagisto.admin.layout.vue-app-mount.after"
+  ],
+  "core_methods": [
+    "getBaseCurrency",
+    "getConfigData",
+    "getCurrentLocale"
+  ],
+  "config_keys": [
+    "general.content.custom_scripts.custom_css",
+    "general.design.admin_logo.favicon"
+  ],
+  "blade_components": [
+    "admin::command-palette",
+    "admin::flash-group",
+    "admin::layouts.header",
+    "admin::layouts.sidebar",
+    "admin::modal.confirm"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "broadcasting_client_config",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "broadcasting_client_config",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "stack",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "bagisto_vite",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "stack",
+      "line": 0
+    },
+    {
+      "kind": "style-output",
+      "detail": "\n        \ue00012\ue001\n    ",
+      "line": 0
+    },
+    {
+      "kind": "component",
+      "detail": "admin::command-palette",
+      "line": 103
+    },
+    {
+      "kind": "component",
+      "detail": "admin::layouts.header",
+      "line": 107
+    },
+    {
+      "kind": "component",
+      "detail": "admin::layouts.sidebar",
+      "line": 114
+    },
+    {
+      "kind": "function",
+      "detail": "stack",
+      "line": 0
+    },
+    {
+      "kind": "external-script",
+      "detail": "\n            type=\"module\"\n            :src=\"$asset('js/echo.js')\"\n        ",
+      "line": 0
+    },
+    {
+      "kind": "module-code",
+      "detail": "/**\n * Mount the app on load, once every component the views push has registered.\n */\nwindow.addEventListener(\"load\", function(event) {\n    app.mount(\"#app\");\n});",
+      "line": 0
+    }
+  ]
+}

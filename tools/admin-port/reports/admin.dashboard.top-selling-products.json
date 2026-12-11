@@ -1,0 +1,17 @@
+{
+  "view": "admin.dashboard.top-selling-products",
+  "page": null,
+  "file": "resources/js/admin/screens/dashboard/top-selling-products/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/dashboard/top-selling-products/VDashboardTopSellingProducts.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.dashboard.top-selling-products"
+  ],
+  "notes": []
+}

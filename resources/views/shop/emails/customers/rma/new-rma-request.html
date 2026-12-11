@@ -1,0 +1,87 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/emails/customers/rma/new-rma-request.blade.php #}{% call(slot) component("shop::emails.layout", {}) %}{% if slot == "" %}    <!-- Header Section -->
+    <div style="margin-bottom: 40px;">
+        <h1 style="font-size: 28px; font-weight: 700; color: #121A26; margin: 0 0 20px 0;">
+            {{ trans("shop::app.rma.mail.customer-rma-create.heading")|safe }}        </h1>
+        
+        <p style="font-size: 16px; color: #5E5E5E; line-height: 26px; margin: 0 0 16px 0;">
+            {{ trans("shop::app.rma.mail.customer-rma-create.hello", {"name": rma.order.customer.name})|safe }}, 👋
+        </p>
+
+        <p style="font-size: 16px; color: #5E5E5E; line-height: 26px; margin: 0;">
+            {{ trans("shop::app.rma.mail.customer-rma-create.greeting", {"order_id": "<a href=\"" ~ route("shop.customers.account.orders.view", rma.order_id) ~ "\" style=\"font-weight: 600; color: #2563eb; text-decoration: none;\">#" ~ rma.order_id ~ "</a>"})|safe }}        </p>
+    </div>
+
+    <!-- Summary Section -->
+    <div style="margin-bottom: 32px; padding: 24px; background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #2563eb;">
+        <h2 style="font-size: 18px; font-weight: 700; color: #121A26; margin: 0 0 20px 0;">
+            {{ trans("shop::app.rma.mail.customer-rma-create.summary")|safe }}        </h2>
+
+        <!-- Info Grid -->
+        <div style="display: flex; gap: 32px; flex-wrap: wrap;">
+            <!-- RMA ID -->
+            <div style="flex: 1; min-width: 200px;">
+                <p style="font-size: 13px; font-weight: 600; color: #718096; text-transform: uppercase; margin: 0 0 8px 0; letter-spacing: 0.5px;">
+                    {{ trans("shop::app.rma.mail.customer-rma-create.rma-id")|safe }}                </p>
+                <p style="font-size: 18px; font-weight: 700; color: #2563eb; margin: 0;">
+                    {{ rma.id }}
+                </p>
+            </div>
+
+            <!-- Order ID -->
+            <div style="flex: 1; min-width: 200px;">
+                <p style="font-size: 13px; font-weight: 600; color: #718096; text-transform: uppercase; margin: 0 0 8px 0; letter-spacing: 0.5px;">
+                    {{ trans("shop::app.rma.mail.customer-rma-create.order-id")|safe }}                </p>
+                <p style="font-size: 18px; font-weight: 700; color: #121A26; margin: 0;">
+                    #{{ rma.order_id }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Information Section -->
+    <div style="margin-bottom: 32px; padding: 20px; background-color: #fff5f5; border-radius: 8px;">
+        <h3 style="font-size: 16px; font-weight: 700; color: #121A26; margin: 0 0 12px 0;">
+            {{ trans("shop::app.rma.mail.customer-rma-create.additional-information")|safe }}        </h3>
+        <div style="font-size: 15px; color: #5E5E5E; line-height: 26px; margin: 0;">
+            {{ rma.information }}
+        </div>
+    </div>
+
+    <!-- Products Section -->
+    <div style="margin-bottom: 40px;">
+        <h2 style="font-size: 18px; font-weight: 700; color: #121A26; margin: 0 0 20px 0;">
+            {{ trans("shop::app.rma.mail.customer-rma-create.requested-rma-product")|safe }}        </h2>
+
+        <div style="width: 100%; overflow-x: auto;">
+            <table style="margin-top: 8px; width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr>
+                        {% set lang = lang_get("shop::app.rma.mail.customer-data-table-heading") %}                        {% for tableHeading in (lang)|php_values %}                            <th style="background-color: #f7fafc; padding: 12px 16px; font-weight: 600; color: #4a5568; border-bottom: 1px solid #e2e8f0;">
+                                {{ tableHeading }}
+                            </th>
+                        {% endfor %}                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for key, item in (rma.items)|php_items %}                        <tr>
+                            <td style="border-bottom: 1px solid #e2e8f0; padding: 12px 16px; color: #4a5568;">
+                                {{ item.orderItem.name }}
+                            </td>
+
+                            <td style="border-bottom: 1px solid #e2e8f0; padding: 12px 16px; color: #4a5568;">
+                                {{ item.quantity }}
+                            </td>
+
+                            <td style="border-bottom: 1px solid #e2e8f0; padding: 12px 16px; color: #4a5568;">
+                                {{ item.reason.title }}
+                            </td>
+
+                            <td style="border-bottom: 1px solid #e2e8f0; padding: 12px 16px; color: #4a5568;">
+                                {{ item.orderItem.sku }}
+                            </td>
+                        </tr>
+                    {% endfor %}                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}{% endcall %}

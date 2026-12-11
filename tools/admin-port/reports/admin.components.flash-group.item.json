@@ -1,0 +1,15 @@
+{
+  "view": "admin.components.flash-group.item",
+  "page": null,
+  "file": "resources/js/admin/screens/components/flash-group/item/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/flash-group/item/VFlashItem.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

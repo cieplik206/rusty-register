@@ -1,0 +1,225 @@
+{
+  "view": "admin.sales.orders.create",
+  "page": "Admin/Sales/Orders/Create",
+  "file": "resources/js/pages/Admin/Sales/Orders/Create.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/VBookingProductOptions.vue",
+    "resources/js/admin/screens/sales/orders/create/VCartAddresses.vue",
+    "resources/js/admin/screens/sales/orders/create/VCartItems.vue",
+    "resources/js/admin/screens/sales/orders/create/VCartPaymentMethods.vue",
+    "resources/js/admin/screens/sales/orders/create/VCartShippingMethods.vue",
+    "resources/js/admin/screens/sales/orders/create/VCartSummary.vue",
+    "resources/js/admin/screens/sales/orders/create/VCheckoutAddressForm.vue",
+    "resources/js/admin/screens/sales/orders/create/VCompareItems.vue",
+    "resources/js/admin/screens/sales/orders/create/VCreateOrder.vue",
+    "resources/js/admin/screens/sales/orders/create/VPreviousCartItems.vue",
+    "resources/js/admin/screens/sales/orders/create/VProductBundleOptionItem.vue",
+    "resources/js/admin/screens/sales/orders/create/VProductBundleOptions.vue",
+    "resources/js/admin/screens/sales/orders/create/VProductConfigurableOptions.vue",
+    "resources/js/admin/screens/sales/orders/create/VProductDownloadableOptions.vue",
+    "resources/js/admin/screens/sales/orders/create/VProductGroupedOptions.vue",
+    "resources/js/admin/screens/sales/orders/create/VRecentOrderItems.vue",
+    "resources/js/admin/screens/sales/orders/create/VSimpleProductCustomizableOptionItem.vue",
+    "resources/js/admin/screens/sales/orders/create/VSimpleProductCustomizableOptions.vue",
+    "resources/js/admin/screens/sales/orders/create/VVirtualProductCustomizableOptionItem.vue",
+    "resources/js/admin/screens/sales/orders/create/VVirtualProductCustomizableOptions.vue",
+    "resources/js/admin/screens/sales/orders/create/VWishlistItems.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.left_component.before",
+    "bagisto.admin.sales.order.create.cart.items.before",
+    "bagisto.admin.sales.order.create.cart.items.after",
+    "bagisto.admin.sales.order.create.cart.address.before",
+    "bagisto.admin.sales.order.create.cart.address.after",
+    "bagisto.admin.sales.order.create.cart.shipping.before",
+    "bagisto.admin.sales.order.create.cart.shipping.after",
+    "bagisto.admin.sales.order.create.cart.payment.before",
+    "bagisto.admin.sales.order.create.cart.payment.after",
+    "bagisto.admin.sales.order.create.cart.summary.before",
+    "bagisto.admin.sales.order.create.cart.summary.after",
+    "bagisto.admin.sales.order.create.product_options.before",
+    "bagisto.admin.sales.order.create.types.simple.before",
+    "bagisto.admin.sales.order.create.types.simple.after",
+    "bagisto.admin.sales.order.create.types.configurable.before",
+    "bagisto.admin.sales.order.create.types.configurable.after",
+    "bagisto.admin.sales.order.create.types.bundle.before",
+    "bagisto.admin.sales.order.create.types.bundle.after",
+    "bagisto.admin.sales.order.create.types.grouped.before",
+    "bagisto.admin.sales.order.create.types.grouped.after",
+    "bagisto.admin.sales.order.create.types.grouped.before",
+    "bagisto.admin.sales.order.create.types.grouped.after",
+    "bagisto.admin.sales.order.create.types.virtual.before",
+    "bagisto.admin.sales.order.create.types.virtual.after",
+    "bagisto.admin.sales.order.create.types.booking.before",
+    "bagisto.admin.sales.order.create.types.booking.after",
+    "bagisto.admin.sales.order.create.product_options.after",
+    "bagisto.admin.sales.order.create.left_component.after",
+    "bagisto.admin.sales.order.right_component.before",
+    "bagisto.admin.sales.order.create.cart_items.before",
+    "bagisto.admin.sales.order.create.cart_items.after",
+    "bagisto.admin.sales.order.create.wishlist_items.before",
+    "bagisto.admin.sales.order.create.wishlist_items.after",
+    "bagisto.admin.sales.order.create.compare_items.before",
+    "bagisto.admin.sales.order.create.compare_items.after",
+    "bagisto.admin.sales.order.create.recent_order_items.before",
+    "bagisto.admin.sales.order.create.recent_order_items.after",
+    "bagisto.admin.sales.order.create.right_component.after",
+    "bagisto.admin.sales.order.create.cart.address.form.company_name.after",
+    "bagisto.admin.sales.order.create.cart.address.form.vat_id.after",
+    "bagisto.admin.sales.order.create.cart.address.form.first_name.after",
+    "bagisto.admin.sales.order.create.cart.address.form.last_name.after",
+    "bagisto.admin.sales.order.create.cart.address.form.email.after",
+    "bagisto.admin.sales.order.create.cart.address.form.address.after",
+    "bagisto.admin.sales.order.create.cart.address.form.country.after",
+    "bagisto.admin.sales.order.create.cart.address.form.state.after",
+    "bagisto.admin.sales.order.create.cart.address.form.city.after",
+    "bagisto.admin.sales.order.create.cart.address.form.postcode.after",
+    "bagisto.admin.sales.order.create.cart.address.form.phone.after",
+    "bagisto.admin.sales.order.create.cart.shipping.before",
+    "bagisto.admin.sales.order.create.cart.shipping.after",
+    "bagisto.admin.sales.order.create.cart.payment.before",
+    "bagisto.admin.sales.order.create.cart.payment.after",
+    "bagisto.admin.sales.order.create.left_component.summary.sub_total.before",
+    "bagisto.admin.sales.order.create.left_component.summary.sub_total.after",
+    "bagisto.admin.sales.order.create.left_component.summary.tax.before",
+    "bagisto.admin.sales.order.create.left_component.summary.tax.after",
+    "bagisto.admin.sales.order.create.left_component.summary.delivery_charges.before",
+    "bagisto.admin.sales.order.create.left_component.summary.delivery_charges.after",
+    "bagisto.admin.sales.order.create.left_component.summary.discount_amount.before",
+    "bagisto.admin.sales.order.create.left_component.summary.discount_amount.after",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon.before",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon.after",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon.after",
+    "bagisto.admin.sales.order.create.left_component.summary.grand_total.before",
+    "bagisto.admin.sales.order.create.left_component.summary.grand_total.after",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon_form_controls.before",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon_form_controls.after"
+  ],
+  "core_methods": [
+    "getConfigData",
+    "isCountryRequired",
+    "isPostCodeRequired",
+    "isStateRequired"
+  ],
+  "config_keys": [
+    "customer.address.information.street_lines",
+    "sales.taxes.shopping_cart.display_prices",
+    "sales.taxes.shopping_cart.display_shipping_amount",
+    "sales.taxes.shopping_cart.display_subtotal"
+  ],
+  "blade_components": [
+    "admin::button",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::quantity-changer",
+    "admin::shimmer.sales.orders.create",
+    "admin::shimmer.sales.orders.create.cart.items",
+    "admin::shimmer.sales.orders.create.cart.payment",
+    "admin::shimmer.sales.orders.create.cart.shipping",
+    "admin::shimmer.sales.orders.create.items"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.cart.items",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.cart.address",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.cart.address.form",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.cart.shipping",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.cart.payment",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.cart.summary",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.types.simple",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.types.configurable",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.types.bundle",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.types.grouped",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.types.downloadable",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.types.virtual",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.types.booking",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.cart-items",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.wishlist-items",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.compare-items",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.sales.orders.create.recent-order-items",
+      "line": 0
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":name=('concat', [('const', \"controlName + '.address.[\"), ('name', 'i'), ('const', \"]'\")])",
+      "line": 53
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":name=('concat', [('const', \"controlName + '.address.[\"), ('name', 'i'), ('const', \"]'\")])",
+      "line": 54
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "view": "admin.components.command-palette.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/command-palette/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/command-palette/VCommandPalette.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

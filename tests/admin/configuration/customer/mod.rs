@@ -1,0 +1,1 @@
+mod captcha_configuration;

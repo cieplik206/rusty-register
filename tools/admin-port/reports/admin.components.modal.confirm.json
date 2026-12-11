@@ -1,0 +1,15 @@
+{
+  "view": "admin.components.modal.confirm",
+  "page": null,
+  "file": "resources/js/admin/screens/components/modal/confirm/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/modal/confirm/VModalConfirm.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

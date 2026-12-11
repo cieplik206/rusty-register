@@ -1,0 +1,11 @@
+{# Converted from packages/Webkul/Installer/src/Resources/views/components/form/control-group/error.blade.php #}
+{% if not (not (controlName) is truthy) %}    <v-error-message
+        name="{{ controlName }}"
+        {{ attributes(attrs) }}
+        v-slot="{ message }"
+    >
+        <p {{ attributes(attrs).merge({"class": "mt-1 text-red-600 text-xs italic"}) }}>
+            {{ "{{" }} message }}
+        </p>
+    </v-error-message>
+{% endif %}

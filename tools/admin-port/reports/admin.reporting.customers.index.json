@@ -1,0 +1,33 @@
+{
+  "view": "admin.reporting.customers.index",
+  "page": "Admin/Reporting/Customers/Index",
+  "file": "resources/js/pages/Admin/Reporting/Customers/Index.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/customers/index/VReportingFilters.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.reporting.customers.total-customers",
+    "admin.reporting.customers.most-sales",
+    "admin.reporting.customers.most-orders",
+    "admin.reporting.customers.top-customer-groups",
+    "admin.reporting.customers.most-reviews"
+  ],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getAllChannels"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::date-range-picker",
+    "admin::dropdown",
+    "admin::dropdown.menu.item"
+  ],
+  "notes": [
+    {
+      "kind": "external-script",
+      "detail": "\n            type=\"module\"\n            :src=\"$asset('js/chart.js')\"\n        ",
+      "line": 0
+    }
+  ]
+}

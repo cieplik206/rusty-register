@@ -1,0 +1,29 @@
+{
+  "view": "admin.components.form.control-group.error",
+  "page": null,
+  "file": "resources/js/admin/screens/components/form/control-group/error/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

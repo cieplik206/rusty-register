@@ -1,0 +1,149 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/customers/account/profile/index.blade.php #}{% call(slot) component("shop::layouts.account", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.customers.account.profile.index.title")|safe }}    {% else %}
+    <!-- Page Title -->
+    
+
+    <!-- Breadcrumbs -->
+    {% if (core().getConfigData("general.general.breadcrumbs.shop")) is truthy %}        {% call section("breadcrumbs") %}            {{ component("shop::breadcrumbs", {"name": "profile"}) }}        {% endcall %}    {% endif %}
+    <div class="max-md:hidden">
+        {{ component("shop::layouts.account.navigation", {}) }}    </div>
+
+    <div class="flex-auto mx-4 max-md:mx-6 max-sm:mx-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center">
+                <!-- Back Button -->
+                <a
+                    class="grid md:hidden"
+                    href="{{ route("shop.customers.account.index") }}"
+                >
+                    <span class="text-2xl icon-arrow-left rtl:icon-arrow-right"></span>
+                </a>
+
+                <h2 class="text-2xl font-medium max-md:text-xl max-sm:text-base ltr:ml-2.5 md:ltr:ml-0 rtl:mr-2.5 md:rtl:mr-0">
+                    {{ trans("shop::app.customers.account.profile.index.title")|safe }}                </h2>
+            </div>
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.edit_button.before")|safe }}
+
+            <a
+                href="{{ route("shop.customers.account.profile.edit") }}"
+                class="secondary-button border-zinc-200 px-5 py-3 font-normal max-md:rounded-lg max-md:py-2 max-sm:py-1.5 max-sm:text-sm"
+            >
+                {{ trans("shop::app.customers.account.profile.index.edit")|safe }}            </a>
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.edit_button.after")|safe }}
+        </div>
+
+        <!-- Profile Information -->
+        <div class="grid grid-cols-1 mt-8 gap-y-6 max-md:mt-5 max-sm:gap-y-4">
+            {{ view_render_event("bagisto.shop.customers.account.profile.first_name.before")|safe }}
+
+            <div class="grid w-full grid-cols-[2fr_3fr] border-b border-zinc-200 px-8 py-3 max-md:px-0">
+                <p class="text-sm font-medium">
+                    {{ trans("shop::app.customers.account.profile.index.first-name")|safe }}                </p>
+
+                <p class="text-sm font-medium text-zinc-500 wrap-anywhere" v-pre>
+                    {{ customer.first_name }}
+                </p>
+            </div>
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.first_name.after")|safe }}
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.last_name.before")|safe }}
+
+            <div class="grid w-full grid-cols-[2fr_3fr] border-b border-zinc-200 px-8 py-3 max-md:px-0">
+                <p class="text-sm font-medium">
+                    {{ trans("shop::app.customers.account.profile.index.last-name")|safe }}                </p>
+
+                <p class="text-sm font-medium text-zinc-500 wrap-anywhere" v-pre>
+                    {{ customer.last_name }}
+                </p>
+            </div>
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.last_name.after")|safe }}
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.gender.before")|safe }}
+
+            <div class="grid w-full grid-cols-[2fr_3fr] border-b border-zinc-200 px-8 py-3 max-md:px-0">
+                <p class="text-sm font-medium">
+                    {{ trans("shop::app.customers.account.profile.index.gender")|safe }}                </p>
+
+                <p
+                    class="text-sm font-medium text-zinc-500 wrap-anywhere"
+                    v-pre
+                >
+                    {{ (customer.gender if customer is defined and customer is not none and customer.gender is defined and customer.gender is not none else "-") }}
+                </p>
+            </div>
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.gender.after")|safe }}
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.date_of_birth.before")|safe }}
+
+            <div class="grid w-full grid-cols-[2fr_3fr] border-b border-zinc-200 px-8 py-3 max-md:px-0">
+                <p class="text-sm font-medium">
+                    {{ trans("shop::app.customers.account.profile.index.dob")|safe }}                </p>
+
+                <p
+                    class="text-sm font-medium text-zinc-500 wrap-anywhere"
+                    v-pre
+                >
+                    {{ (((carbon_parse(customer.date_of_birth).format("Y-m-d") if customer.date_of_birth else none))|if_null("-") if customer is defined and customer is not none and customer.date_of_birth is defined and customer.date_of_birth is not none else "-") }}
+                </p>
+            </div>
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.date_of_birth.after")|safe }}
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.email.before")|safe }}
+
+            <div class="grid w-full grid-cols-[2fr_3fr] border-b border-zinc-200 px-8 py-3 max-md:px-0">
+                <p class="text-sm font-medium">
+                    {{ trans("shop::app.customers.account.profile.index.email")|safe }}                </p>
+
+                <p
+                    class="text-sm font-medium no-underline text-zinc-500"
+                    v-pre
+                >
+                    {{ customer.email }}
+                </p>
+            </div>
+            
+            {{ view_render_event("bagisto.shop.customers.account.profile.email.after")|safe }}
+
+            {{ view_render_event("bagisto.shop.customers.account.profile.delete.before")|safe }}
+
+            <!-- Profile Delete modal -->
+            {% call(slot) component("shop::form", {"action": (route("shop.customers.account.profile.destroy"))}) %}
+                {% call(slot) component("shop::modal", {}, slots=["toggle", "header", "content", "footer"]) %}{% if slot == "toggle" %}
+                        <div class="py-3 primary-button rounded-2xl px-11 max-md:hidden max-md:rounded-lg">
+                            {{ trans("shop::app.customers.account.profile.index.delete-profile")|safe }}                        </div>
+
+                        <div class="rounded-2xl py-3 text-center font-medium text-red-500 max-md:w-full max-md:max-w-full max-md:py-1.5 md:hidden">
+                            {{ trans("shop::app.customers.account.profile.index.delete-profile")|safe }}                        </div>
+                    {% elif slot == "header" %}
+                        <h2 class="text-2xl font-medium max-md:text-base">
+                            {{ trans("shop::app.customers.account.profile.index.enter-password")|safe }}                        </h2>
+                    {% elif slot == "content" %}
+                        {% call(slot) component("shop::form.control-group", {"class": "mb-0!"}) %}
+                            {{ component("shop::form.control-group.control", {"type": "password", "name": "password", "class": "px-6 py-4", "rules": "required", "placeholder": "Enter your password"}) }}
+                            {{ component("shop::form.control-group.error", {"class": "text-left", "control-name": "password"}) }}                        {% endcall %}                    {% elif slot == "footer" %}
+                        <button
+                            type="submit"
+                            class="flex py-3 primary-button rounded-2xl px-11 max-md:rounded-lg max-md:px-6 max-md:text-sm"
+                        >
+                            {{ trans("shop::app.customers.account.profile.index.delete")|safe }}                        </button>
+                    {% else %}
+                    
+
+                    
+
+                    
+
+                    <!-- Modal Footer -->
+                    
+                {% endif %}{% endcall %}            {% endcall %}
+            {{ view_render_event("bagisto.shop.customers.account.profile.delete.after")|safe }}
+
+        </div>
+    </div>
+{% endif %}{% endcall %}

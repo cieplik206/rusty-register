@@ -1,0 +1,27 @@
+{
+    "connection": "default",
+    "connections": {
+        "default": {
+            "hosts": [
+                "http://localhost:9200"
+            ],
+            "user": null,
+            "pass": null
+        },
+        "api": {
+            "hosts": [
+                null
+            ],
+            "key": null
+        },
+        "cloud": {
+            "id": null,
+            "api_key": null,
+            "user": null,
+            "pass": null
+        }
+    },
+    "index_prefix": "",
+    "caBundle": null,
+    "retries": null
+}

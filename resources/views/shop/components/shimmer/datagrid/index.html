@@ -1,0 +1,12 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/shimmer/datagrid/index.blade.php #}
+<div>
+    {{ component("shop::shimmer.datagrid.toolbar", {}) }}
+    <div class="mt-8 flex overflow-x-auto rounded-xl border">
+        <div class="w-full">
+            <div class="table-responsive box-shadow grid w-full overflow-hidden rounded-sm bg-white">
+                {{ component("shop::shimmer.datagrid.table.head", {"isMultiRow": isMultiRow}) }}
+                {{ component("shop::shimmer.datagrid.table.body", {"isMultiRow": isMultiRow}) }}
+                {{ component("shop::shimmer.datagrid.table.footer", {}) }}            </div>
+        </div>
+    </div>
+</div>

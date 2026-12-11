@@ -1,0 +1,13 @@
+{
+  "view": "admin.help.card",
+  "page": null,
+  "file": "resources/js/admin/screens/help/card/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

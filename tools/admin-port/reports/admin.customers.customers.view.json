@@ -1,0 +1,114 @@
+{
+  "view": "admin.customers.customers.view",
+  "page": "Admin/Customers/Customers/View",
+  "file": "resources/js/pages/Admin/Customers/Customers/View.vue",
+  "components": [
+    "resources/js/admin/screens/customers/customers/view/VCreateCustomerAddress.vue",
+    "resources/js/admin/screens/customers/customers/view/VCustomerEdit.vue",
+    "resources/js/admin/screens/customers/customers/view/VCustomerView.vue",
+    "resources/js/admin/screens/customers/customers/view/VEditCustomerAddress.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.customers.customers.view.filters.before",
+    "bagisto.admin.customers.customers.view.filters.after",
+    "bagisto.admin.customers.customers.view.card.orders.before",
+    "bagisto.admin.customers.customers.view.card.orders.after",
+    "bagisto.admin.customers.customers.view.card.invoices.before",
+    "bagisto.admin.customers.customers.view.card.invoices.after",
+    "bagisto.admin.customers.customers.view.card.reviews.before",
+    "bagisto.admin.customers.customers.view.card.reviews.after",
+    "bagisto.admin.customers.customers.view.card.notes.before",
+    "bagisto.admin.customers.customers.view.card.notes.after",
+    "bagisto.admin.customers.customers.view.card.accordion.customer.before",
+    "bagisto.admin.customers.customers.view.card.accordion.customer.after",
+    "bagisto.admin.customers.customers.view.card.accordion.address.before",
+    "bagisto.admin.customers.customers.view.card.accordion.address.after",
+    "bagisto.admin.customers.customers.view.edit.edit_form_controls.before",
+    "bagisto.admin.customers.customers.view.edit.before",
+    "bagisto.admin.customers.customers.view.edit.after",
+    "bagisto.admin.customers.customers.view.edit.edit_form_controls.after",
+    "bagisto.admin.customers.addresses.create.before",
+    "bagisto.admin.customers.addresses.create.create_form_controls.before",
+    "bagisto.admin.customers.addresses.create.before",
+    "bagisto.admin.customers.create.after",
+    "bagisto.admin.customers.addresses.create.create_form_controls.after",
+    "bagisto.admin.customers.addresses.create.after",
+    "bagisto.admin.customers.addresses.edit.before",
+    "bagisto.admin.customers.addresses.edit.edit_form_controls.before",
+    "bagisto.admin.customer.addresses.edit.before",
+    "bagisto.admin.customers.edit.after",
+    "bagisto.admin.customers.addresses.edit.edit_form_controls.after",
+    "bagisto.admin.customers.addresses.edit.after"
+  ],
+  "core_methods": [
+    "countries",
+    "formatBasePrice",
+    "formatDate",
+    "getConfigData",
+    "groupedStatesByCountries"
+  ],
+  "config_keys": [
+    "customer.address.information.street_lines"
+  ],
+  "blade_components": [
+    "admin::accordion",
+    "admin::button",
+    "admin::datagrid",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.accordion",
+    "admin::shimmer.customers.view",
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head",
+    "admin::star-rating"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.customers.customers.view.orders",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.customers.customers.view.invoices",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.customers.customers.view.reviews",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.customers.customers.view.notes",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.customers.customers.view.edit",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.customers.customers.view.address.create",
+      "line": 0
+    },
+    {
+      "kind": "inlined-include",
+      "detail": "admin.customers.customers.view.address.edit",
+      "line": 0
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":value=('concat', [('const', \"address.address.split('\\\\n')[\"), ('name', 'i'), ('const', ']')])",
+      "line": 81
+    }
+  ]
+}

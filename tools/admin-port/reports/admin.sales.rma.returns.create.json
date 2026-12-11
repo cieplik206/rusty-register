@@ -1,0 +1,35 @@
+{
+  "view": "admin.sales.rma.returns.create",
+  "page": "Admin/Sales/Rma/Returns/Create",
+  "file": "resources/js/pages/Admin/Sales/Rma/Returns/Create.vue",
+  "components": [
+    "resources/js/admin/screens/sales/rma/returns/create/VAdminNewRma.vue",
+    "resources/js/admin/screens/sales/rma/returns/create/VOrderItemsList.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.rma.create.list.before",
+    "bagisto.admin.rma.create.list.after"
+  ],
+  "core_methods": [
+    "getConfigData"
+  ],
+  "config_keys": [
+    "sales.rma.setting.allowed_file_extension",
+    "sales.rma.setting.default_allow_days"
+  ],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head",
+    "admin::shimmer.sales.rma.order-items"
+  ],
+  "notes": []
+}

@@ -1,0 +1,84 @@
+{
+  "view": "admin.catalog.attributes.create",
+  "page": "Admin/Catalog/Attributes/Create",
+  "file": "resources/js/pages/Admin/Catalog/Attributes/Create.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/attributes/create/VCreateAttributes.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.attributes.create.before",
+    "bagisto.admin.catalog.attributes.create.create_form_controls.before",
+    "bagisto.admin.catalog.attributes.create_form_controls.after",
+    "bagisto.admin.catalog.attributes.create.after",
+    "bagisto.admin.catalog.attributes.create.card.label.before",
+    "bagisto.admin.catalog.attributes.create.card.label.after",
+    "bagisto.admin.catalog.attributes.create.card.general.before",
+    "bagisto.admin.catalog.attributes.create.card.general.after"
+  ],
+  "core_methods": [
+    "getDefaultLocaleCodeFromDefaultChannel"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::button",
+    "admin::catalog.attributes.flag-info",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::modal",
+    "admin::shimmer.catalog.attributes",
+    "admin::table",
+    "admin::table.td",
+    "admin::table.th",
+    "admin::table.thead",
+    "admin::table.thead.tr"
+  ],
+  "notes": [
+    {
+      "kind": "component-code-attr",
+      "detail": "v-pre=('const', True)",
+      "line": 66
+    },
+    {
+      "kind": "function",
+      "detail": "error",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "error",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "error",
+      "line": 0
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": "v-pre=('const', True)",
+      "line": 158
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":class=('concat', [('const', \"{ '\"), ('cond', ('cmp', '==', ('call', ('attr', ('call', ('name', 'core'), [], {}), 'getDefaultLocaleCodeFromDefaultChannel'), [], {}), ('attr', ('name', 'locale'), 'code",
+      "line": 522
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": "v-pre=('const', True)",
+      "line": 522
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('concat', [('const', \"{ '\"), ('cond', ('cmp', '==', ('call', ('attr', ('call', ('name', 'core'), [], {}), 'getDefaultLocaleCodeFromDefaultChannel'), [], {}), ('attr', ('name', 'locale'), 'code",
+      "line": 525
+    }
+  ]
+}

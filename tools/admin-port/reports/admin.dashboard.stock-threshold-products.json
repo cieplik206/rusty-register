@@ -1,0 +1,21 @@
+{
+  "view": "admin.dashboard.stock-threshold-products",
+  "page": null,
+  "file": "resources/js/admin/screens/dashboard/stock-threshold-products/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/dashboard/stock-threshold-products/VDashboardStockThresholdProducts.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getConfigData"
+  ],
+  "config_keys": [
+    "catalog.inventory.stock_options.out_of_stock_threshold"
+  ],
+  "blade_components": [
+    "admin::shimmer.dashboard.stock-threshold-products"
+  ],
+  "notes": []
+}

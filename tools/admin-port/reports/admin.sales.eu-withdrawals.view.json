@@ -1,0 +1,64 @@
+{
+  "view": "admin.sales.eu-withdrawals.view",
+  "page": "Admin/Sales/EuWithdrawals/View",
+  "file": "resources/js/pages/Admin/Sales/EuWithdrawals/View.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'done')), [], {})",
+      "line": 134
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'done')), [], {})",
+      "line": 150
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'warning')), [], {})",
+      "line": 151
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'pending')), [], {})",
+      "line": 152
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'declined')), [], {})",
+      "line": 176
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'done')), [], {})",
+      "line": 196
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'pending')), [], {})",
+      "line": 216
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'done')), [], {})",
+      "line": 228
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('item', ('name', 'timelineDot'), ('const', 'pending')), [], {})",
+      "line": 229
+    },
+    {
+      "kind": "module-code",
+      "detail": "document.addEventListener('click', async function (event) {\n    const button = event.target.closest('[data-eu-clipboard]');\n\n    if (! button) {\n        return;\n    }\n\n    event.preventDefault();\n\n   ",
+      "line": 0
+    }
+  ]
+}

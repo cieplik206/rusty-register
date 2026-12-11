@@ -1,0 +1,17 @@
+{
+  "view": "admin.components.datagrid.toolbar.mass-action",
+  "page": null,
+  "file": "resources/js/admin/screens/components/datagrid/toolbar/mass-action/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/datagrid/toolbar/mass-action/VDatagridMassAction.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::dropdown"
+  ],
+  "notes": []
+}

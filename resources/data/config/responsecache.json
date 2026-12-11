@@ -1,0 +1,36 @@
+{
+    "enabled": true,
+    "cache": {
+        "store": "file",
+        "lifetime_in_seconds": 604800,
+        "tag": ""
+    },
+    "bypass": {
+        "header_name": null,
+        "header_value": null
+    },
+    "debug": {
+        "enabled": true,
+        "cache_time_header_name": "Bagisto-FPC",
+        "cache_status_header_name": "Bagisto-FPC-Status",
+        "cache_age_header_name": "Bagisto-FPC-Age",
+        "cache_key_header_name": "Bagisto-FPC-Key"
+    },
+    "ignored_query_parameters": [
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "utm_term",
+        "utm_content",
+        "gclid",
+        "fbclid"
+    ],
+    "cache_profile": "Webkul\\FPC\\CacheProfiles\\FullPageCacheProfile",
+    "hasher": "Webkul\\FPC\\Hasher\\DefaultHasher",
+    "serializer": "Spatie\\ResponseCache\\Serializers\\JsonSerializer",
+    "replacers": [
+        "Spatie\\ResponseCache\\Replacers\\CsrfTokenReplacer",
+        "Webkul\\FPC\\Replacers\\FlashMessagesReplacer",
+        "Webkul\\FPC\\Replacers\\MiniCartReplacer"
+    ]
+}

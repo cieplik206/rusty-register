@@ -1,0 +1,26 @@
+{
+  "view": "admin.catalog.products.edit.types.downloadable",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/downloadable/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/downloadable/VDownloadableLinks.vue",
+    "resources/js/admin/screens/catalog/products/edit/types/downloadable/VDownloadableSamples.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.types.downloadable.before",
+    "bagisto.admin.catalog.product.edit.form.types.downloadable.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

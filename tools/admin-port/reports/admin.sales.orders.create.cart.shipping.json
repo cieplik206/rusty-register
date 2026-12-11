@@ -1,0 +1,23 @@
+{
+  "view": "admin.sales.orders.create.cart.shipping",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/cart/shipping/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/cart/shipping/VCartShippingMethods.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.cart.shipping.before",
+    "bagisto.admin.sales.order.create.cart.shipping.after",
+    "bagisto.admin.sales.order.create.cart.shipping.before",
+    "bagisto.admin.sales.order.create.cart.shipping.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group.control",
+    "admin::shimmer.sales.orders.create.cart.shipping"
+  ],
+  "notes": []
+}

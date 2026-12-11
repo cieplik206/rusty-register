@@ -1,0 +1,29 @@
+{
+  "view": "admin.users.sessions.create",
+  "page": "Admin/Users/Sessions/Create",
+  "file": "resources/js/pages/Admin/Users/Sessions/Create.vue",
+  "components": [],
+  "layout": "GuestLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getConfigData"
+  ],
+  "config_keys": [
+    "general.design.admin_logo.logo_image"
+  ],
+  "blade_components": [
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "module-code",
+      "detail": "function switchVisibility() {\n    let passwordField = document.getElementById(\"password\");\n    let visibilityIcon = document.getElementById(\"visibilityIcon\");\n\n    passwordField.type = passwordField.t",
+      "line": 0
+    }
+  ]
+}

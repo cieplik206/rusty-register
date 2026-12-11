@@ -1,0 +1,114 @@
+{
+  "view": "admin.components.media.images",
+  "page": null,
+  "file": "resources/js/admin/screens/components/media/images/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/media/images/VMediaImageItem.vue",
+    "resources/js/admin/components/internal/media/images/VMediaImages.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getConfigData",
+    "getMaxUploadSize"
+  ],
+  "config_keys": [
+    "magic_ai.admin_features.image_generation.enabled",
+    "magic_ai.admin_features.image_generation.providers",
+    "magic_ai.general.settings.enabled"
+  ],
+  "blade_components": [
+    "admin::button",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.image"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    }
+  ]
+}

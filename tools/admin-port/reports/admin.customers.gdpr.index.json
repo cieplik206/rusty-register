@@ -1,0 +1,29 @@
+{
+  "view": "admin.customers.gdpr.index",
+  "page": "Admin/Customers/Gdpr/Index",
+  "file": "resources/js/pages/Admin/Customers/Gdpr/Index.vue",
+  "components": [
+    "resources/js/admin/screens/customers/gdpr/index/VCreateGdpr.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.customers.gdpr.list.before",
+    "bagisto.admin.customers.gdpr.list.after",
+    "bagisto.admin.customers.groups.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

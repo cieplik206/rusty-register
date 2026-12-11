@@ -1,0 +1,139 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/products/view/types/booking/slots.blade.php #}{% set calendarAvailability = bookingHelper.calendar_availability %}
+<v-book-slots
+    :booking-product="{{ bookingProduct|json_encode }}"
+    :availability="{{ (calendarAvailability)|json_encode }}"
+/>
+
+{% call push_once("scripts", "shop::products.view.types.booking.slots#1") %}    <script
+        type="text/x-template"
+        id="v-book-slots-template"
+    >
+        <div>
+            {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                {{ (title if title is defined and title is not none else trans("shop::app.products.view.type.booking.slots.book-an-appointment")) }}
+            {% endcall %}
+            <div class="grid grid-cols-2 gap-x-4">
+                <!-- Select Date -->
+                {% call(slot) component("shop::form.control-group", {"class": "mb-0!"}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": "hidden"}) %}
+                        {{ trans("shop::app.products.view.type.booking.slots.date")|safe }}                    {% endcall %}                    
+                    {{ component("shop::form.control-group.control", {"type": "date", "class": "py-4", "name": "booking[date]", "rules": "required", "label": trans("shop::app.products.view.type.booking.slots.date"), "placeholder": trans("YYYY-MM-DD"), ":min-date": "minDate", ":max-date": "maxDate", ":disable": "disabledDates", "@change": "getAvailableSlots"}) }}
+                    {{ component("shop::form.control-group.error", {"control-name": "booking[date]"}) }}                {% endcall %}
+                <!-- Select Slots -->
+                {% call(slot) component("shop::form.control-group", {"class": "mb-0!"}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": "hidden"}) %}
+                        {{ trans("shop::app.products.view.type.booking.slots.title")|safe }}                    {% endcall %}
+                    {% call(slot) component("shop::form.control-group.control", {"type": "select", "class": "py-4", "name": "booking[slot]", "rules": "required", "v-model": "selectedSlot", "label": trans("shop::app.products.view.type.booking.slots.title"), "placeholder": trans("shop::app.products.view.type.booking.slots.title")}) %}
+                        <option value="">
+                            {{ trans("shop::app.products.view.type.booking.slots.select-slot")|safe }}                        </option>
+                        
+                        <option v-if="! slots?.length">
+                            {{ trans("shop::app.products.view.type.booking.slots.no-slots-available")|safe }}                        </option>
+
+                        <option
+                            v-for="slot in slots"
+                            :value="slot.timestamp"
+                            v-text="slot.from + ' - ' + slot.to"
+                        >
+                        </option>
+                    {% endcall %}
+                    {{ component("shop::form.control-group.error", {"control-name": "booking[slot]"}) }}                {% endcall %}            </div>
+        </div>
+    </script>
+
+    <script type="module">
+        app.component('v-book-slots', {
+            template: '#v-book-slots-template',
+
+            props: ['bookingProduct', 'availability', 'title'],
+
+            data() {
+                return {
+                    slots: [],
+
+                    selectedSlot: '',
+                }
+            },
+
+            computed: {
+                preventDays() {
+                    return parseInt(this.availability?.prevent_scheduling_before) || 0;
+                },
+
+                minDate() {
+                    const today = new Date();
+
+                    const minAllowed = new Date(today);
+                    minAllowed.setDate(today.getDate() + this.preventDays);
+
+                    const availableFrom = this.availability?.available_from
+                        ? new Date(this.availability.available_from + 'T00:00:00')
+                        : null;
+
+                    const effective = availableFrom && availableFrom > minAllowed
+                        ? availableFrom
+                        : minAllowed;
+
+                    return this.formatDate(effective);
+                },
+
+                maxDate() {
+                    if (this.availability?.available_every_week) {
+                        return '';
+                    }
+
+                    if (! this.availability?.available_to) {
+                        return '';
+                    }
+
+                    return this.availability.available_to;
+                },
+
+                disabledDates() {
+                    const validWeekdays = this.availability?.valid_weekdays ?? [0, 1, 2, 3, 4, 5, 6];
+                    const disabledDates = this.availability?.disabled_dates ?? [];
+
+                    const predicates = [];
+
+                    if (validWeekdays.length < 7) {
+                        predicates.push((date) => ! validWeekdays.includes(date.getDay()));
+                    }
+
+                    if (disabledDates.length) {
+                        predicates.push(...disabledDates);
+                    }
+
+                    return predicates;
+                },
+            },
+
+            methods: {
+                formatDate(d) {
+                    const year = d.getFullYear();
+                    const month = String(d.getMonth() + 1).padStart(2, '0');
+                    const day = String(d.getDate()).padStart(2, '0');
+
+                    return `${year}-${month}-${day}`;
+                },
+
+                getAvailableSlots(params) {
+                    let date = params.target.value;
+
+                    this.$axios.get('{{ route("shop.booking_product.slots.index", ":id") }}'.replace(':id', this.bookingProduct.id), {
+                        params: { date }
+                    })
+                        .then((response) => {
+                            this.slots = response.data.data;
+
+                            this.selectedSlot = '';
+                        })
+                        .catch(error => {
+                            if (error.response.status == 422) {
+                                setErrors(error.response.data.errors);
+                            }
+                        });
+                },
+            }
+        });
+    </script>
+{% endcall %}

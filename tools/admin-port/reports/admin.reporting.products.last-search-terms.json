@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.products.last-search-terms",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/products/last-search-terms/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/products/last-search-terms/VReportingProductsLastSearchTerms.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.products.last-search-terms"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

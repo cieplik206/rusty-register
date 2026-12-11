@@ -1,0 +1,1062 @@
+{# Converted from packages/Webkul/Installer/src/Resources/views/installer/index.blade.php #}<!DOCTYPE html>
+<html
+    lang="{{ app_locale() }}"
+    dir="{{ direction }}"
+>
+    <head>
+        <title>
+            {{ trans("installer::app.installer.index.title")|safe }}        </title>
+
+        <meta charset="UTF-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="base-url" content="{{ url("/") }}">
+
+        {{ stack("meta") }}
+        {{ bagisto_vite(["src/Resources/assets/css/app.css", "src/Resources/assets/js/app.js"], "installer") }}
+        <link
+            href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+
+        <link
+            href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap"
+            rel="stylesheet"
+        />
+
+        <link
+            type="image/x-icon"
+            href="{{ bagisto_asset("images/installer/favicon.ico", "installer") }}"
+            rel="shortcut icon"
+            sizes="16x16"
+        />
+
+        {{ stack("styles") }}    </head>
+
+    
+    <body>
+        <div
+            id="app"
+            class="container-fluide fixed w-full"
+        >
+            <div class="flex gap-12.5 justify-center items-center">
+                <!-- Vue Component -->
+                <v-server-requirements></v-server-requirements>
+            </div>
+        </div>
+
+        {% call push_once("scripts", "installer::installer.index#1") %}            <script
+                type="text/x-template"
+                id="v-server-requirements-template"
+            >
+                <!-- Left Side Welcome to Installation -->
+                <div class="flex flex-col justify-center">
+                    <div class="m-auto grid h-screen max-w-90.5 items-end">
+                        <div class="grid gap-4">
+                            <img
+                                src="{{ bagisto_asset("images/installer/bagisto-logo.svg", "installer") }}"
+                                alt="{{ trans("installer::app.installer.index.bagisto-logo")|safe }}"
+                            >
+
+                            <div class="grid gap-1.5">
+                                <p class="text-xl font-bold text-gray-800">
+                                    {{ trans("installer::app.installer.index.installation-title")|safe }}                                </p>
+
+                                <p class="text-sm text-gray-600">
+                                    {{ trans("installer::app.installer.index.installation-info")|safe }}                                </p>
+                            </div>
+
+                            <div class="[&>*]:flex [&>*]:items-center [&>*]:gap-1 grid gap-3 text-sm text-gray-600">
+                                <!-- Start -->
+                                <div :class="[stepStates.start == 'active' ? 'font-bold' : '']">
+                                    <template v-if="stepStates.start !== 'complete'">
+                                        <span
+                                            class="text-xl"
+                                            :class="stepStates.start === 'pending' ? 'icon-checkbox-normal' : 'icon-right'"
+                                        >
+                                        </span>
+                                    </template>
+
+                                    <template v-else>
+                                        <span class="icon-tick text-green-500"></span>
+                                    </template>
+
+                                    <p>{{ trans("installer::app.installer.index.start.main")|safe }}</p>
+                                </div>
+
+                                <!-- Server Environment -->
+                                <div :class="[stepStates.systemRequirements == 'active' ? 'font-bold' : '']">
+                                    <template v-if="stepStates.systemRequirements !== 'complete'">
+                                        <span
+                                            class="text-xl"
+                                            :class="stepStates.systemRequirements === 'pending' ? 'icon-checkbox-normal' : 'icon-right'"
+                                        >
+                                        </span>
+                                    </template>
+
+                                    <template v-else>
+                                        <span class="icon-tick text-green-500"></span>
+                                    </template>
+
+                                    <p>{{ trans("installer::app.installer.index.server-requirements.title")|safe }}</p>
+                                </div>
+
+                                <!-- ENV Database Configuration -->
+                                <div :class="[stepStates.envDatabase == 'active' ? 'font-bold' : '']">
+                                    <template v-if="stepStates.envDatabase !== 'complete'">
+                                        <span
+                                            class="text-xl"
+                                            :class="stepStates.envDatabase === 'pending' ? 'icon-checkbox-normal' : 'icon-right'"
+                                        >
+                                        </span>
+                                    </template>
+
+                                    <template v-else>
+                                        <span class="icon-tick text-green-500"></span>
+                                    </template>
+
+                                    <p>
+                                        {{ trans("installer::app.installer.index.environment-configuration.title")|safe }}                                    </p>
+                                </div>
+
+                                <!-- Ready For Installation -->
+                                <div :class="[stepStates.readyForInstallation == 'active' ? 'font-bold' : '']">
+                                    <template v-if="stepStates.readyForInstallation !== 'complete'">
+                                        <span
+                                            class="text-xl"
+                                            :class="stepStates.readyForInstallation === 'pending' ? 'icon-checkbox-normal' : 'icon-right'"
+                                        >
+                                        </span>
+                                    </template>
+
+                                    <template v-else>
+                                        <span class="icon-tick text-green-500"></span>
+                                    </template>
+
+                                    <p>{{ trans("installer::app.installer.index.ready-for-installation.title")|safe }}</p>
+                                </div>
+
+                                <!-- Create Sample Product -->
+                                <div :class="[stepStates.createSampleProducts == 'active' ? 'font-bold' : '']">
+                                    <template v-if="stepStates.createSampleProducts !== 'complete'">
+                                        <span
+                                            class="text-xl"
+                                            :class="stepStates.createSampleProducts === 'pending' ? 'icon-checkbox-normal' : 'icon-right'"
+                                        >
+                                        </span>
+                                    </template>
+
+                                    <template v-else>
+                                        <span class="icon-tick text-green-500"></span>
+                                    </template>
+
+                                    <p>{{ trans("installer::app.installer.index.sample-products.title")|safe }}</p>
+                                </div>
+
+                                <!-- Create Admin Configuration -->
+                                <div :class="[stepStates.createAdmin == 'active' ? 'font-bold' : '']">
+                                    <template v-if="stepStates.createAdmin !== 'complete'">
+                                        <span
+                                            class="text-xl"
+                                            :class="stepStates.createAdmin === 'pending' ? 'icon-checkbox-normal' : 'icon-right'"
+                                        >
+                                        </span>
+                                    </template>
+
+                                    <template v-else>
+                                        <span class="icon-tick text-green-500"></span>
+                                    </template>
+
+                                    <p>{{ trans("installer::app.installer.index.create-administrator.title")|safe }}</p>
+                                </div>
+
+                                <!-- Installation Completed -->
+                                <div :class="[stepStates.installationCompleted == 'active' ? 'font-bold' : '']">
+                                    <template v-if="stepStates.installationCompleted !== 'complete'">
+                                        <span
+                                            class="text-xl"
+                                            :class="stepStates.installationCompleted === 'pending' ? 'icon-checkbox-normal' : 'icon-right'"
+                                        >
+                                        </span>
+                                    </template>
+
+                                    <template v-else>
+                                        <span class="icon-tick text-green-500"></span>
+                                    </template>
+
+                                    <p>{{ trans("installer::app.installer.index.installation-completed.title")|safe }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="mb-6 w-full place-self-end text-left">
+                            <a
+                                class="bg-white text-blue-600 underline"
+                                href="https://bagisto.com/en/"
+                            >
+                                {{ trans("installer::app.installer.index.bagisto")|safe }}                            </a>
+
+                            <span>{{ trans("installer::app.installer.index.bagisto-info")|safe }}</span>
+
+                            <a
+                                class="bg-white text-blue-600 underline"
+                                href="https://webkul.com/"
+                            >
+                                {{ trans("installer::app.installer.index.webkul")|safe }}                            </a>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Side Components -->
+                <!-- Start -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'start'"
+                >
+                    {% call(slot) component("installer::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div", "ref": "start"}) %}
+                        <form
+                            @submit.prevent="handleSubmit($event, setLocale)"
+                            enctype="multipart/form-data"
+                            ref="multiLocaleForm"
+                        >
+                            <div class="border-b border-gray-300 px-4 py-3">
+                                <p class="text-xl font-bold text-gray-800">
+                                    {{ trans("installer::app.installer.index.start.welcome-title")|safe }}                                </p>
+                            </div>
+
+                            <div class="flex h-97 flex-col items-center gap-3 overflow-y-auto px-7 py-4">
+                                <div class="container overflow-hidden">
+                                    <div class="flex h-25 flex-col justify-end gap-3">
+                                        <p class="text-center text-sm text-gray-600">
+                                            {{ trans("installer::app.installer.index.installation-description")|safe }}                                        </p>
+                                    </div>
+
+                                    <div class="flex h-72 flex-col justify-center gap-3 overflow-y-auto px-7 py-4">
+                                        <!-- Installer Language -->
+                                        {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                            {% call(slot) component("installer::form.control-group.label", {}) %}
+                                                {{ trans("installer::app.installer.index.start.language")|safe }}                                            {% endcall %}
+                                            {% call(slot) component("installer::form.control-group.control", {"type": "select", "name": "locale", "rules": "required", "value": app_locale(), "label": trans("installer::app.installer.index.start.locale"), "@change": "$refs.multiLocaleForm.submit();"}) %}
+                                                <option
+                                                    value=""
+                                                    disabled
+                                                >
+                                                    {{ trans("installer::app.installer.index.start.select-locale")|safe }}                                                </option>
+
+                                                {% for value, label in (locales)|php_items %}                                                    <option value="{{ value }}">
+                                                        {{ (label)|ucfirst }}
+                                                    </option>
+                                                {% endfor %}                                            {% endcall %}
+                                            {{ component("installer::form.control-group.error", {"control-name": "locale"}) }}                                        {% endcall %}                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-end px-4 py-3">
+                                <button
+                                    type="button"
+                                    class="primary-button"
+                                    tabindex="0"
+                                    @click="nextForm"
+                                >
+                                    {{ trans("installer::app.installer.index.continue")|safe }}                                </button>
+                            </div>
+                        </form>
+                    {% endcall %}                </div>
+
+                <!-- System Requirements -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'systemRequirements'"
+                >
+                    <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                        <p class="text-xl font-bold text-gray-800">
+                            {{ trans("installer::app.installer.index.server-requirements.title")|safe }}                        </p>
+                    </div>
+
+                    <div class="flex h-121.5 flex-col gap-4 overflow-y-auto border-b border-gray-300 px-7 py-4">
+                        <div class="flex items-center gap-1">
+                            <span class="{{ ("icon-tick text-xl text-green-500" if (phpVersion["supported"]) is truthy else "") }}"></span>
+
+                            <p class="text-sm font-semibold text-gray-600">
+                                {{ trans("installer::app.installer.index.server-requirements.php")|safe }} <span class="font-normal">({{ trans("installer::app.installer.index.server-requirements.php-version", {"version": phpVersion["minimum"]})|safe }})</span>
+                            </p>
+                        </div>
+
+                        {% for requirement in (requirements["requirements"])|php_values %}                            {% for key, item in (requirement)|php_items %}                                <div class="flex items-center gap-1">
+                                    <span class="{{ ("icon-tick text-green-500" if (item) is truthy else "icon-cross text-red-500") }} text-xl"></span>
+
+                                    <p class="text-sm font-semibold text-gray-600">
+                                        {{ trans("installer::app.installer.index.server-requirements." ~ key)|safe }}                                    </p>
+                                </div>
+                            {% endfor %}                        {% endfor %}                    </div>
+
+                    {% set hasRequirement = (requirements["requirements"]["php"])|php_values|reject|list|length > 0 %}
+                    <div class="flex items-center justify-between px-4 py-2.5">
+                        <div
+                            class="cursor-pointer text-base font-semibold text-blue-600"
+                            role="button"
+                            aria-label="{{ trans("installer::app.installer.index.back")|safe }}"
+                            tabindex="0"
+                            @click="back"
+                        >
+                            {{ trans("installer::app.installer.index.back")|safe }}                        </div>
+
+                        <div
+                            class="{{ ("opacity-50 cursor-not-allowed" if (hasRequirement) is truthy else "") }} px-3 py-1.5 bg-blue-600 border border-blue-700 rounded-md text-gray-50 font-semibold cursor-pointer {{ (hasRequirement if (hasRequirement) is truthy else "hover:opacity-90") }}"
+                            @click="nextForm"
+                            tabindex="0"
+                        >
+                            {{ trans("installer::app.installer.index.continue")|safe }}                        </div>
+                    </div>
+                </div>
+
+                <!-- Environment Configuration Database -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'envDatabase'"
+                >
+                    {% call(slot) component("installer::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div", "ref": "envDatabase"}) %}
+                        <form
+                            @submit.prevent="handleSubmit($event, formSubmit)"
+                            enctype="multipart/form-data"
+                        >
+                            <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                                <p class="text-xl font-bold text-gray-800">
+                                    {{ trans("installer::app.installer.index.environment-configuration.title")|safe }}                                </p>
+                            </div>
+
+                            <div class="flex h-121 flex-col gap-3 overflow-y-auto border-b border-gray-300 px-7 py-4">
+                                <!-- Database Connection-->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-connection")|safe }}                                    {% endcall %}
+                                    {% call(slot) component("installer::form.control-group.control", {"type": "select", "name": "db_connection", ":value": "envData.db_connection ?? 'pgsql'", "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.database-connection"), "placeholder": trans("installer::app.installer.index.environment-configuration.database-connection")}) %}
+                                        <option
+                                            value="pgsql"
+                                            selected
+                                        >
+                                            {{ trans("installer::app.installer.index.environment-configuration.postgresql")|safe }}                                        </option>
+                                    {% endcall %}
+                                    {{ component("installer::form.control-group.error", {"control-name": "db_connection"}) }}                                {% endcall %}
+                                <!-- Database Hostname-->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-hostname")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "db_hostname", ":value": "envData.db_hostname ?? '127.0.0.1'", "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.database-hostname"), "placeholder": trans("installer::app.installer.index.environment-configuration.database-hostname")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "db_hostname"}) }}                                {% endcall %}
+                                <!-- Database Port-->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-port")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "db_port", ":value": "envData.db_port ?? '5432'", "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.database-port"), "placeholder": trans("installer::app.installer.index.environment-configuration.database-port")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "db_port"}) }}                                {% endcall %}
+                                <!-- Database name-->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-name")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "db_name", ":value": "envData.db_name", "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.database-name"), "placeholder": trans("installer::app.installer.index.environment-configuration.database-name")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "db_name"}) }}                                {% endcall %}
+                                <!-- Database Prefix-->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-prefix")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "db_prefix", ":value": "envData.db_prefix", ":rules": "{\n                                            max: 4,\n                                            regex: /^[a-zA-Z0-9_]*$/\n                                        }", "label": trans("installer::app.installer.index.environment-configuration.database-prefix"), "placeholder": trans("installer::app.installer.index.environment-configuration.database-prefix")}) }}
+                                    <p class="mt-1 text-sm text-gray-500">
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-prefix-help")|safe }}                                    </p>
+
+                                    {{ component("installer::form.control-group.error", {"control-name": "db_prefix"}) }}                                {% endcall %}
+                                <!-- Database Username-->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-username")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "db_username", ":value": "envData.db_username", "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.database-username"), "placeholder": trans("installer::app.installer.index.environment-configuration.database-username")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "db_username"}) }}                                {% endcall %}
+                                <!-- Database Password-->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.database-password")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "password", "name": "db_password", ":value": "envData.db_password", "label": trans("installer::app.installer.index.environment-configuration.database-password"), "placeholder": trans("installer::app.installer.index.environment-configuration.database-password")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "db_password"}) }}                                {% endcall %}                            </div>
+
+                            <div class="flex items-center justify-between px-4 py-2.5">
+                                <div
+                                    class="cursor-pointer text-base font-semibold text-blue-600"
+                                    role="button"
+                                    :aria-label="{{ trans("installer::app.installer.index.back")|safe }}"
+                                    tabindex="0"
+                                    @click="back"
+                                >
+                                    {{ trans("installer::app.installer.index.back")|safe }}                                </div>
+
+                                <button
+                                    type="submit"
+                                    class="primary-button"
+                                    tabindex="0"
+                                >
+                                    {{ trans("installer::app.installer.index.continue")|safe }}                                </button>
+                            </div>
+                        </form>
+                    {% endcall %}                </div>
+
+                <!-- Ready For Installation -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'readyForInstallation'"
+                >
+                    {% call(slot) component("installer::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div", "ref": "envDatabase"}) %}
+                        <form
+                            @submit.prevent="handleSubmit($event, formSubmit)"
+                            enctype="multipart/form-data"
+                        >
+                            <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                                <p class="text-xl font-bold text-gray-800">
+                                    {{ trans("installer::app.installer.index.ready-for-installation.install")|safe }}                                </p>
+                            </div>
+
+                            <div class="flex h-121 flex-col justify-center gap-4 overflow-y-auto border-b border-gray-300 px-7 py-4">
+                                <div class="grid gap-1">
+                                    <p class="text-lg font-semibold text-gray-800">
+                                        {{ trans("installer::app.installer.index.ready-for-installation.install-info")|safe }}                                    </p>
+
+                                    <div class="grid gap-4">
+                                        <label class="text-sm text-gray-600">
+                                            {{ trans("installer::app.installer.index.ready-for-installation.install-info-button")|safe }}                                        </label>
+
+                                        <div class="grid gap-3">
+                                            <div class="flex items-center gap-1 text-sm text-gray-600">
+                                                <span class="icon-right text-xl"></span>
+
+                                                <p>{{ trans("installer::app.installer.index.ready-for-installation.drop-existing-tables")|safe }}</p>
+                                            </div>
+
+                                            <div class="flex items-center gap-1 text-sm text-gray-600">
+                                                <span class="icon-right text-xl"></span>
+
+                                                <p>{{ trans("installer::app.installer.index.ready-for-installation.create-database-tables")|safe }}</p>
+                                            </div>
+
+                                            <div class="flex items-center gap-1 text-sm text-gray-600">
+                                                <span class="icon-right text-xl"></span>
+
+                                                <p>{{ trans("installer::app.installer.index.ready-for-installation.populate-database-tables")|safe }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between px-4 py-2.5">
+                                <div
+                                    class="cursor-pointer text-base font-semibold text-blue-600"
+                                    role="button"
+                                    :aria-label="{{ trans("installer::app.installer.index.back")|safe }}"
+                                    tabindex="0"
+                                    @click="back"
+                                >
+                                    {{ trans("installer::app.installer.index.back")|safe }}                                </div>
+
+                                <button
+                                    type="submit"
+                                    class="cursor-pointer rounded-md border border-blue-700 bg-blue-600 px-3 py-1.5 font-semibold text-gray-50 hover:opacity-90"
+                                >
+                                    {{ trans("installer::app.installer.index.ready-for-installation.start-installation")|safe }}                                </button>
+                            </div>
+                        </form>
+                    {% endcall %}                </div>
+
+                <!-- Installation Processing -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'installProgress'"
+                >
+                    <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                        <p class="text-xl font-bold text-gray-800">
+                            {{ trans("installer::app.installer.index.installation-processing.title")|safe }}                        </p>
+                    </div>
+
+                    <div class="flex h-121 flex-col justify-center gap-4 overflow-y-auto px-7 py-4">
+                        <div class="flex flex-col gap-4">
+                            <p class="text-lg font-bold text-gray-800">
+                                {{ trans("installer::app.installer.index.installation-processing.bagisto")|safe }}                            </p>
+
+                            <div class="grid gap-2.5">
+                                <!-- Spinner -->
+                                <img
+                                    class="text-navyBlue h-5 w-5 animate-spin"
+                                    src="{{ bagisto_asset("images/installer/spinner.svg", "installer") }}"
+                                    alt="Loading"
+                                />
+
+                                <p class="text-sm text-gray-600">
+                                    {{ trans("installer::app.installer.index.installation-processing.bagisto-info")|safe }}                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Environment Configuration .ENV -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'envConfiguration'"
+                >
+                    {% call(slot) component("installer::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div", "ref": "envSetup"}) %}
+                        <form
+                            @submit.prevent="handleSubmit($event, nextForm)"
+                            enctype="multipart/form-data"
+                        >
+                            <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                                <p class="text-xl font-bold text-gray-800">
+                                    {{ trans("installer::app.installer.index.environment-configuration.title")|safe }}                                </p>
+                            </div>
+
+                            <div class="flex h-121 flex-col gap-3 overflow-y-auto border-b border-gray-300 px-7 py-4">
+                                <!-- Application Name -->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.application-name")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "app_name", ":value": "envData.app_name ?? 'Bagisto'", "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.application-name"), "placeholder": trans("installer::app.installer.index.environment-configuration.bagisto")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "app_name"}) }}                                {% endcall %}
+                                <!-- Application Default URL -->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.default-url")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "app_url", ":value": "envData.app_url ?? '" ~ (url("/")) ~ "'", "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.default-url"), "placeholder": trans("installer::app.installer.index.environment-configuration.default-url-link")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "app_url"}) }}                                {% endcall %}
+                                <!-- Application Default Timezone -->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.environment-configuration.default-timezone")|safe }}                                    {% endcall %}
+                                    
+                                    {% call(slot) component("installer::form.control-group.control", {"type": "select", "name": "app_timezone", ":value": "envData.app_timezone ?? '" ~ (currentTimezone) ~ "'", "rules": "required", "aria-label": trans("installer::app.installer.index.environment-configuration.default-timezone"), "label": trans("installer::app.installer.index.environment-configuration.default-timezone")}) %}
+                                        <option
+                                            value=""
+                                            disabled
+                                        >
+                                            {{ trans("installer::app.installer.index.environment-configuration.select-timezone")|safe }}                                        </option>
+
+                                        {% for timezone in (timezones)|php_values %}                                            <option
+                                                value="{{ timezone }}"
+                                                {{ ("selected" if timezone == currentTimezone else "") }}
+                                            >
+                                                {{ timezone }}
+                                            </option>
+                                        {% endfor %}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.error", {"control-name": "app_timezone"}) }}                                {% endcall %}
+                                <div
+                                    class="p-1.5"
+                                    :style="warning['container'], warning['message']"
+                                >
+                                    <i class="icon-limited text-black!"></i>
+
+                                    {{ trans("installer::app.installer.index.environment-configuration.warning-message")|safe }}                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <!-- Application Default Locale -->
+                                    {% call(slot) component("installer::form.control-group", {"class": "w-full"}) %}
+                                        {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                            {{ trans("installer::app.installer.index.environment-configuration.default-locale")|safe }}                                        {% endcall %}
+                                        {% call(slot) component("installer::form.control-group.control", {"type": "select", "name": "app_locale", "value": (app_locale()), "rules": "required", "aria-label": trans("installer::app.installer.index.environment-configuration.default-locale"), "label": trans("installer::app.installer.index.environment-configuration.default-locale")}) %}
+                                            {% for value, label in (locales)|php_items %}                                                <option value="{{ value }}">
+                                                    {{ trans(("installer::app.installer.index." ~ label))|safe }}                                                </option>
+                                            {% endfor %}                                        {% endcall %}
+                                        {{ component("installer::form.control-group.error", {"control-name": "app_locale"}) }}                                    {% endcall %}
+                                    <!-- Application Default Currency -->
+                                    {% call(slot) component("installer::form.control-group", {"class": "w-full"}) %}
+                                        {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                            {{ trans("installer::app.installer.index.environment-configuration.default-currency")|safe }}                                        {% endcall %}
+                                        {% call(slot) component("installer::form.control-group.control", {"type": "select", "name": "app_currency", ":value": "envData.app_currency ?? 'USD'", "aria-label": trans("installer::app.installer.index.environment-configuration.default-currency"), "rules": "required", "label": trans("installer::app.installer.index.environment-configuration.default-currency")}) %}
+                                            <option value="" disabled>Select Currencies</option>
+
+                                            {% for value, label in (currencies)|php_items %}                                                <option value="{{ value }}" {% if value == "USD" %} selected {% endif %}>
+                                                    {{ trans(("installer::app.installer.index.environment-configuration." ~ label))|safe }}                                                </option>
+                                            {% endfor %}                                        {% endcall %}
+                                        {{ component("installer::form.control-group.error", {"control-name": "app_currency"}) }}                                    {% endcall %}                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <!-- Allowed Locales -->
+                                    {% call(slot) component("installer::form.control-group", {"class": "w-full"}) %}
+                                        {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                            {{ trans("installer::app.installer.index.environment-configuration.allowed-locales")|safe }}                                        {% endcall %}
+                                        {% for key, locale in (locales)|php_items %}                                            {% call(slot) component("installer::form.control-group", {"class": "mb-0! flex w-max cursor-pointer select-none items-center gap-1"}) %}
+                                                {% set selectedOption = (key == app_locale()) %}
+                                                {{ component("installer::form.control-group.control", {"type": "hidden", "name": key, "value": (selectedOption)|truthy}) }}
+                                                {{ component("installer::form.control-group.control", {"type": "checkbox", "id": "allowed_locale[" ~ key ~ "]", "name": key, "for": "allowed_locale[" ~ key ~ "]", "value": "1", "checked": (selectedOption)|truthy, "disabled": (selectedOption)|truthy, "@change": "pushAllowedLocales"}) }}
+                                                {% call(slot) component("installer::form.control-group.label", {"for": "allowed_locale[" ~ (key) ~ "]", "class": "cursor-pointer text-sm! font-semibold!"}) %}
+                                                    {{ trans(("installer::app.installer.index." ~ locale))|safe }}                                                {% endcall %}                                            {% endcall %}                                        {% endfor %}                                    {% endcall %}
+                                    <!-- Allowed Currencies -->
+                                    {% call(slot) component("installer::form.control-group", {"class": "w-full"}) %}
+                                        {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                            {{ trans("installer::app.installer.index.environment-configuration.allowed-currencies")|safe }}                                        {% endcall %}
+                                        {% for key, currency in (currencies)|php_items %}                                            {% call(slot) component("installer::form.control-group", {"class": "mb-0! flex w-max cursor-pointer select-none items-center gap-1"}) %}
+                                                {% set selectedOption = key == config("app.currency") %}
+                                                {{ component("installer::form.control-group.control", {"type": "hidden", "name": key, "value": selectedOption}) }}
+                                                {{ component("installer::form.control-group.control", {"type": "checkbox", "id": "currency[" ~ key ~ "]", "name": key, "value": "1", "for": "currency[" ~ key ~ "]", "checked": selectedOption, "disabled": selectedOption, "@change": "pushAllowedCurrency"}) }}
+                                                {% call(slot) component("installer::form.control-group.label", {"for": "currency[" ~ (key) ~ "]", "class": "cursor-pointer text-sm! font-semibold!"}) %}
+                                                    {{ trans(("installer::app.installer.index.environment-configuration." ~ currency))|safe }}                                                {% endcall %}                                            {% endcall %}                                        {% endfor %}                                    {% endcall %}                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-end px-4 py-2.5">
+                                {{ component("installer::button", {"button-type": "submit", "class": "primary-button", "title": trans("installer::app.installer.index.continue"), "tabindex": "0", ":loading": "isLoading", ":disabled": "isLoading"}) }}                            </div>
+                        </form>
+                    {% endcall %}                </div>
+
+                <!-- Create Sample Products -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'createSampleProducts'"
+                >
+                    {% call(slot) component("installer::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div", "ref": "createSampleProducts"}) %}
+                        <form
+                            @submit.prevent="handleSubmit($event, formSubmit)"
+                            enctype="multipart/form-data"
+                        >
+                            <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                                <p class="text-xl font-bold text-gray-800">
+                                    {{ trans("installer::app.installer.index.sample-products.title")|safe }}                                </p>
+                            </div>
+
+                            <div class="flex h-121 flex-col gap-3 overflow-y-auto border-b border-gray-300 px-7 py-4">
+                                <!-- Sample Products -->
+                                {% call(slot) component("installer::form.control-group.label", {}) %}
+                                    {{ trans("installer::app.installer.index.sample-products.sample-products")|safe }}                                {% endcall %}
+                                {% call(slot) component("installer::form.control-group.control", {"type": "select", "id": "sample_products", "name": "sample_products", "for": "sample_products", "value": 0}) %}
+                                    <option value="1">
+                                        {{ trans("installer::app.installer.index.sample-products.yes")|safe }}                                    </option>
+
+                                    <option value="0">
+                                        {{ trans("installer::app.installer.index.sample-products.no")|safe }}                                    </option>
+                                {% endcall %}
+                                <!-- Indexing Note -->
+                                <p class="text-xs text-blue-600 mt-2">
+                                    {{ trans("installer::app.installer.index.sample-products.note")|safe }}                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-end px-4 py-2.5">
+                                {{ component("installer::button", {"button-type": "submit", "class": "primary-button", "title": trans("installer::app.installer.index.continue"), "tabindex": "0", ":loading": "isLoading", ":disabled": "isLoading"}) }}                             </div>
+                        </form>
+                    {% endcall %}                </div>
+
+                <!-- Create Administrator -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'createAdmin'"
+                >
+                    {% call(slot) component("installer::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div", "ref": "createAdmin"}) %}
+                        <form
+                            @submit.prevent="handleSubmit($event, formSubmit)"
+                            enctype="multipart/form-data"
+                        >
+                            <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                                <p class="text-xl font-bold text-gray-800">
+                                    {{ trans("installer::app.installer.index.create-administrator.title")|safe }}                                </p>
+                            </div>
+
+                            <div class="flex h-121 flex-col gap-3 overflow-y-auto border-b border-gray-300 px-7 py-4">
+                                <!-- Admin -->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.create-administrator.admin")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "name", "rules": "required", "value": "Admin", "label": trans("installer::app.installer.index.create-administrator.admin"), "placeholder": trans("installer::app.installer.index.create-administrator.bagisto")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "name"}) }}                                {% endcall %}
+                                <!-- Email -->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.create-administrator.email")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "text", "name": "email", "rules": "required", "value": "admin@example.com", "label": trans("installer::app.installer.index.create-administrator.email"), "placeholder": trans("installer::app.installer.index.create-administrator.email-address")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "email"}) }}                                {% endcall %}
+                                <!-- Password -->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.create-administrator.password")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "password", "name": "password", "rules": "required|min:6", "value": old("password"), "label": trans("installer::app.installer.index.create-administrator.password")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "password"}) }}                                {% endcall %}
+                                <!-- Confirm Password -->
+                                {% call(slot) component("installer::form.control-group", {"class": "mb-2.5"}) %}
+                                    {% call(slot) component("installer::form.control-group.label", {"class": "required"}) %}
+                                        {{ trans("installer::app.installer.index.create-administrator.confirm-password")|safe }}                                    {% endcall %}
+                                    {{ component("installer::form.control-group.control", {"type": "password", "name": "password_confirmation", "rules": "required|confirmed:@password", "value": old("password_confirmation"), "label": trans("installer::app.installer.index.create-administrator.confirm-password")}) }}
+                                    {{ component("installer::form.control-group.error", {"control-name": "password_confirmation"}) }}                                {% endcall %}                            </div>
+
+                            <div class="flex items-center justify-end px-4 py-2.5">
+                                <button
+                                    type="submit"
+                                    class="primary-button"
+                                    tabindex="0"
+                                >
+                                    {{ trans("installer::app.installer.index.continue")|safe }}                                </button>
+                            </div>
+
+                        </form>
+                    {% endcall %}                </div>
+
+                <!-- Installation Completed -->
+                <div
+                    class="w-full max-w-142 rounded-lg border border-gray-300 bg-white shadow-[0px_8px_10px_0px_rgba(0,0,0,0.05)]"
+                    v-if="currentStep == 'installationCompleted'"
+                >
+                    <div class="flex items-center justify-between gap-2.5 border-b border-gray-300 px-4 py-3">
+                        <p class="text-xl font-bold text-gray-800">
+                            {{ trans("installer::app.installer.index.installation-completed.title")|safe }}                        </p>
+                    </div>
+
+                    <div class="flex h-121 flex-col justify-center gap-4 overflow-y-auto border-b border-gray-300 px-7 py-4">
+                        <div class="flex flex-col gap-4">
+                            <div class="flex h-8 w-8 items-center justify-center rounded-full border border-green-500">
+                                <span class="icon-tick text-xl font-semibold text-green-500"></span>
+                            </div>
+
+                            <div class="grid gap-2.5">
+                                <p class="text-lg font-semibold text-gray-800">
+                                    {{ trans("installer::app.installer.index.installation-completed.title")|safe }}                                </p>
+
+                                <p class="text-sm text-gray-600">
+                                    {{ trans("installer::app.installer.index.installation-completed.title-info")|safe }}                                </p>
+
+                                <!-- Admin & Shop both buttons -->
+                                <div class="flex items-center gap-4">
+                                    <a
+                                        href="{{ url("/admin/login") }}"
+                                        class="cursor-pointer rounded-md border border-blue-700 bg-white px-3 py-1.5 font-semibold text-blue-600 hover:opacity-90"
+                                    >
+                                        {{ trans("installer::app.installer.index.installation-completed.admin-panel")|safe }}                                    </a>
+
+                                    <a
+                                        href="{{ url("/") }}"
+                                        class="cursor-pointer rounded-md border border-blue-700 bg-blue-600 px-3 py-1.5 font-semibold text-gray-50 hover:opacity-90"
+                                    >
+                                        {{ trans("installer::app.installer.index.installation-completed.customer-panel")|safe }}                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between px-4 py-2.5">
+                        <a
+                            href="https://forums.bagisto.com"
+                            class="cursor-pointer text-xs font-semibold text-blue-600"
+                        >
+                            {{ trans("installer::app.installer.index.installation-completed.bagisto-forums")|safe }}                        </a>
+
+                        <a
+                            href="https://bagisto.com/en/extensions"
+                            class="cursor-pointer rounded-md border border-blue-700 bg-white px-3 py-1.5 font-semibold text-blue-600 hover:opacity-90"
+                        >
+                            {{ trans("installer::app.installer.index.installation-completed.explore-bagisto-extensions")|safe }}                        </a>
+                    </div>
+                </div>
+            </script>
+
+            <script type="module">
+                app.component('v-server-requirements', {
+                    template: '#v-server-requirements-template',
+
+                    data() {
+                        return {
+                            step: '',
+
+                            currentStep: 'start',
+
+                            envData: {},
+
+                            locales: {
+                                allowed: [],
+                            },
+
+                            currencies: {
+                                allowed: [],
+                            },
+
+                            stepStates: {
+                                start: 'active',
+                                systemRequirements: 'pending',
+                                envDatabase: 'pending',
+                                readyForInstallation: 'pending',
+                                envConfiguration: 'pending',
+                                createSampleProducts: 'pending',
+                                createAdmin: 'pending',
+                                installationCompleted: 'pending',
+                            },
+
+                            steps: [
+                                'start',
+                                'systemRequirements',
+                                'envDatabase',
+                                'readyForInstallation',
+                                'installProgress',
+                                'envConfiguration',
+                                'createSampleProducts',
+                                'createAdmin',
+                                'installationCompleted',
+                            ],
+
+                            warning: {
+                                container: 'background: #fde68a',
+
+                                message: 'color: #1F2937',
+                            },
+
+                            isLoading: false,
+                        }
+                    },
+
+                    mounted() {
+                        const preventUnload = (event) => {
+                            event.preventDefault();
+                        };
+
+                        window.addEventListener('beforeunload', preventUnload);
+                    },
+
+                    methods: {
+                        formSubmit(params, { setErrors }) {
+                            const stepActions = {
+                                envDatabase: (params, setErrors) => {
+                                    this.completeStep('envDatabase', 'readyForInstallation', 'active', 'complete', setErrors);
+
+                                    this.envData = { ...this.envData, ...params };
+                                },
+
+                                readyForInstallation: (params, setErrors) => {
+                                    this.startMigration(params, setErrors);
+                                },
+
+                                createSampleProducts: (params, setErrors) => {
+                                    this.createSampleProducts(params, setErrors);
+                                },
+
+                                createAdmin: (params, setErrors) => {
+                                    this.saveAdmin(params, setErrors);
+                                },
+                            };
+
+                            const index = this.steps.find(step => step === this.currentStep);
+
+                            if (stepActions[index]) {
+                                stepActions[index](params, setErrors);
+                            }
+                        },
+
+                        nextForm(params) {
+                            const stepActions = {
+                                start: () => {
+                                    this.completeStep('start', 'systemRequirements', 'active', 'complete');
+                                },
+
+                                systemRequirements: () => {
+                                    this.completeStep('systemRequirements', 'envDatabase', 'active', 'complete');
+
+                                    this.currentStep = 'envDatabase';
+                                },
+
+                                envConfiguration: () => {
+                                    this.envData = { ...params };
+
+                                    this.startSeeding({
+                                        allowed_locales: this.locales.allowed,
+                                        allowed_currencies: this.currencies.allowed,
+                                    }, this.envData);
+                                },
+                            };
+
+                            const index = this.steps.find(step => step === this.currentStep);
+
+                            if (stepActions[index]) {
+                                stepActions[index]();
+                            }
+                        },
+
+                        completeStep(fromStep, toStep, toState, nextState, setErrors) {
+                            this.stepStates[fromStep] = nextState;
+
+                            this.currentStep = toStep;
+
+                            this.stepStates[toStep] = toState;
+                        },
+
+                        startMigration(params, setErrors) {
+                            this.currentStep = 'installProgress';
+
+                            this.$axios.post("{{ route("installer.run_migration") }}", this.envData)
+                                .then((response) => {
+                                    if (response.data.migrated) {
+                                        this.completeStep('readyForInstallation', 'envConfiguration', 'active', 'complete');
+
+                                        this.currentStep = 'envConfiguration';
+                                    }
+                                })
+                                .catch(error => {
+                                    this.currentStep = 'envDatabase';
+
+                                    if (error.response && error.response.data) {
+                                        if (error.response.data.errors) {
+                                            setErrors(error.response.data.errors);
+                                        } else if (error.response.data.message) {
+                                            alert(error.response.data.message);
+                                        } else {
+                                            alert('Migration failed. Please check your database connection.');
+                                        }
+                                    } else {
+                                        alert('Migration failed. Please check your database connection.');
+                                    }
+                                });
+                        },
+
+                        startSeeding(selectedParams, allParameters) {
+                            this.isLoading = true;
+
+                            this.$axios.post("{{ route("installer.run_seeder") }}", {
+                                'allParameters': allParameters,
+                                'selectedParameters': selectedParams
+                            })
+                                .then((response) => {
+                                    this.isLoading = false;
+
+                                    if (response.data.seeded) {
+                                        this.completeStep('readyForInstallation', 'createSampleProducts', 'active', 'complete');
+
+                                        this.currentStep = 'createSampleProducts';
+                                    }
+                                })
+                                .catch(error => {
+                                    this.isLoading = false;
+
+                                    this.currentStep = 'envConfiguration';
+
+                                    if (error.response && error.response.data) {
+                                        if (error.response.data.message) {
+                                            alert(error.response.data.message);
+                                        } else {
+                                            alert('Seeding failed. Please try again.');
+                                        }
+                                    } else {
+                                        alert('Seeding failed. Please try again.');
+                                    }
+                                });
+                        },
+
+                        createSampleProducts(params, setErrors) {
+                            if (params.sample_products == 1){
+                                this.isLoading = true;
+
+                                this.$axios.post("{{ route("installer.seed_sample_products") }}",{
+                                    'selectedLocales': this.locales.allowed,
+                                    'selectedCurrencies': this.currencies.allowed,
+                                })
+                                    .then((response) => {
+                                        this.isLoading = false;
+
+                                        if (response.data.sample_products_seeded) {
+                                            this.completeStep('createSampleProducts', 'createAdmin', 'active', 'complete');
+
+                                            this.currentStep = 'createAdmin';
+                                        }
+                                    })
+                                    .catch(error => {
+                                        this.isLoading = false;
+
+                                        if (error.response && error.response.data) {
+                                            if (error.response.data.errors) {
+                                                setErrors(error.response.data.errors);
+                                            } else if (error.response.data.message) {
+                                                alert(error.response.data.message);
+                                            } else {
+                                                alert('Seeding sample products failed.');
+                                            }
+                                        } else {
+                                            alert('Seeding sample products failed.');
+                                        }
+                                    });
+                            } else {
+                                this.completeStep('createSampleProducts', 'createAdmin', 'active', 'complete');
+
+                                this.currentStep = 'createAdmin';
+                            }
+                        },
+
+                        saveAdmin(params, setErrors) {
+                            this.isLoading = true;
+
+                            this.$axios.post("{{ route("installer.create_admin_user") }}", params)
+                                .then((response) => {
+                                    this.isLoading = false;
+
+                                    if (response.data.admin_user_created) {
+                                        this.currentStep = 'installationCompleted';
+
+                                        this.completeStep('createAdmin', 'installationCompleted', 'active', 'complete', setErrors);
+                                    }
+                                })
+                                .catch(error => {
+                                    this.isLoading = false;
+
+                                    if (error.response && error.response.data) {
+                                        if (error.response.data.errors) {
+                                            setErrors(error.response.data.errors);
+                                        } else if (error.response.data.message) {
+                                            alert(error.response.data.message);
+                                        } else {
+                                            alert('Failed to create admin user.');
+                                        }
+                                    } else {
+                                        alert('Failed to create admin user.');
+                                    }
+                                });
+                        },
+
+                        pushAllowedCurrency() {
+                            const currencyName = event.target.name;
+
+                            const index = this.currencies.allowed.indexOf(currencyName);
+
+                            if (index === -1) {
+                                this.currencies.allowed.push(currencyName);
+                            } else {
+                                this.currencies.allowed.splice(index, 1);
+                            }
+                        },
+
+                        pushAllowedLocales() {
+                            const localeName = event.target.name;
+
+                            if (! Array.isArray(this.locales.allowed)) {
+                                this.locales.allowed = [];
+                            }
+
+                            const index = this.locales.allowed.indexOf(localeName);
+
+                            if (index === -1) {
+                                this.locales.allowed.push(localeName);
+                            } else {
+                                this.locales.allowed.splice(index, 1);
+                            }
+                        },
+
+                        setLocale(params) {
+                            const newLocale = params.locale;
+
+                            const url = new URL(window.location.href);
+
+                            if (! url.searchParams.has('locale')) {
+                                url.searchParams.set('locale', newLocale);
+
+                                window.location.href = url.toString();
+                            }
+                        },
+
+                        back() {
+                            if (this.$refs[this.currentStep] && this.$refs[this.currentStep].setValues) {
+                                this.$refs[this.currentStep].setValues(this.envData);
+                            }
+
+                            let index = this.steps.indexOf(this.currentStep);
+
+                            if (index > 0) {
+                                this.currentStep = this.steps[index - 1];
+                            }
+                        },
+                    },
+                });
+            </script>
+        {% endcall %}
+        {{ stack("scripts") }}    </body>
+</html>

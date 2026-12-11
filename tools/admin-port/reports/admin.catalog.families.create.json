@@ -1,0 +1,28 @@
+{
+  "view": "admin.catalog.families.create",
+  "page": "Admin/Catalog/Families/Create",
+  "file": "resources/js/pages/Admin/Catalog/Families/Create.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/families/create/VFamilyAttributes.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.families.create.create_form_controls.before",
+    "bagisto.admin.catalog.families.create.create_form_controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.catalog.families.attributes-panel"
+  ],
+  "notes": []
+}

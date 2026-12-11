@@ -1,0 +1,21 @@
+{
+  "view": "admin.components.form.control-group.advance.select",
+  "page": null,
+  "file": "resources/js/admin/screens/components/form/control-group/advance/select/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/form/control-group/advance/select/VSelect.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

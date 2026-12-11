@@ -1,0 +1,31 @@
+{
+  "view": "admin.sales.rma.reasons.index",
+  "page": "Admin/Sales/Rma/Reasons/Index",
+  "file": "resources/js/pages/Admin/Sales/Rma/Reasons/Index.vue",
+  "components": [
+    "resources/js/admin/screens/sales/rma/reasons/index/VRmaReasons.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.rma.list.before",
+    "bagisto.admin.catalog.rma.list.after",
+    "bagisto.admin.catalog.rma.create_form_controls.before",
+    "bagisto.admin.catalog.rma.create.before",
+    "bagisto.admin.catalog.rma.create.after",
+    "bagisto.admin.catalog.rma.create_form_controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid"
+  ],
+  "notes": []
+}

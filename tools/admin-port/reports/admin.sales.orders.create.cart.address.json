@@ -1,0 +1,27 @@
+{
+  "view": "admin.sales.orders.create.cart.address",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/cart/address/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/cart/address/VCartAddresses.vue"
+  ],
+  "layout": null,
+  "includes": [
+    "admin.sales.orders.create.cart.address.form"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.cart.address.before",
+    "bagisto.admin.sales.order.create.cart.address.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error"
+  ],
+  "notes": []
+}

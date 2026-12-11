@@ -1,0 +1,77 @@
+{
+    "default": "openai",
+    "default_for_images": "gemini",
+    "default_for_audio": "openai",
+    "default_for_transcription": "openai",
+    "default_for_embeddings": "openai",
+    "default_for_reranking": "cohere",
+    "caching": {
+        "embeddings": {
+            "cache": false,
+            "store": "database"
+        }
+    },
+    "providers": {
+        "anthropic": {
+            "driver": "anthropic",
+            "key": null
+        },
+        "azure": {
+            "driver": "azure",
+            "key": null,
+            "url": null,
+            "api_version": "2024-10-21",
+            "deployment": "gpt-4o",
+            "embedding_deployment": "text-embedding-3-small"
+        },
+        "cohere": {
+            "driver": "cohere",
+            "key": null
+        },
+        "deepseek": {
+            "driver": "deepseek",
+            "key": null
+        },
+        "eleven": {
+            "driver": "eleven",
+            "key": null
+        },
+        "gemini": {
+            "driver": "gemini",
+            "key": null
+        },
+        "groq": {
+            "driver": "groq",
+            "key": null
+        },
+        "jina": {
+            "driver": "jina",
+            "key": null
+        },
+        "mistral": {
+            "driver": "mistral",
+            "key": null
+        },
+        "ollama": {
+            "driver": "ollama",
+            "key": "",
+            "url": "http://localhost:11434"
+        },
+        "openai": {
+            "driver": "openai",
+            "key": null
+        },
+        "openrouter": {
+            "driver": "openrouter",
+            "key": null
+        },
+        "voyageai": {
+            "driver": "voyageai",
+            "key": null
+        },
+        "xai": {
+            "driver": "xai",
+            "key": null
+        }
+    }
+}

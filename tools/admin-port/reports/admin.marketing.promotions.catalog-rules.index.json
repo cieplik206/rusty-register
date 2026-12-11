@@ -1,0 +1,18 @@
+{
+  "view": "admin.marketing.promotions.catalog-rules.index",
+  "page": "Admin/Marketing/Promotions/CatalogRules/Index",
+  "file": "resources/js/pages/Admin/Marketing/Promotions/CatalogRules/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.promotions.catalog_rules.list.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

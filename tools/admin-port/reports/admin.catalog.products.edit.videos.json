@@ -1,0 +1,18 @@
+{
+  "view": "admin.catalog.products.edit.videos",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/videos/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.videos.before",
+    "bagisto.admin.catalog.product.edit.form.videos.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::media.videos"
+  ],
+  "notes": []
+}

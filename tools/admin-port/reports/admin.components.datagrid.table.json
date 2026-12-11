@@ -1,0 +1,18 @@
+{
+  "view": "admin.components.datagrid.table",
+  "page": null,
+  "file": "resources/js/admin/screens/components/datagrid/table/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/datagrid/table/VDatagridTable.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head"
+  ],
+  "notes": []
+}

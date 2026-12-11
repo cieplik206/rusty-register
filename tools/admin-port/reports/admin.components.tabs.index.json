@@ -1,0 +1,23 @@
+{
+  "view": "admin.components.tabs.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/tabs/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/tabs/VTabs.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.tabs"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

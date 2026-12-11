@@ -1,0 +1,4 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/layouts/footer/copyright.blade.php #}{% set copyrightContent = core().getConfigData("general.content.footer.copyright_content") %}
+{% if (copyrightContent) is truthy %}    {{ clean_content(copyrightContent)|safe }}
+{% else %}    {{ slot }}
+{% endif %}

@@ -1,0 +1,16 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test:admin": "playwright test --config=admin/playwright.config.ts",
+        "test:shop": "playwright test --config=shop/playwright.config.ts",
+        "test:installer": "playwright test --config=installer/playwright.config.ts",
+        "typecheck": "tsc --noEmit --project admin/tsconfig.json && tsc --noEmit --project shop/tsconfig.json && tsc --noEmit --project installer/tsconfig.json"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.58.1",
+        "@types/node": "^22.7.8",
+        "dotenv": "^16.4.7",
+        "typescript": "^5.7.2"
+    }
+}

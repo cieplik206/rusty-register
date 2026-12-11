@@ -1,0 +1,182 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/customers/sign-up.blade.php #}<!-- SEO Meta Content -->
+{% call push("meta") %}    <meta
+        name="description"
+        content="{{ trans("shop::app.customers.signup-form.page-title")|safe }}"
+    />
+
+    <meta
+        name="keywords"
+        content="{{ trans("shop::app.customers.signup-form.page-title")|safe }}"
+    />
+{% endcall %}
+{% call(slot) component("shop::layouts", {"has-header": false, "has-feature": false, "has-footer": false}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.customers.signup-form.page-title")|safe }}    {% else %}
+    <!-- Page Title -->
+    
+
+	<div class="container mt-20 max-1180:px-5 max-md:mt-12">
+        {{ view_render_event("bagisto.shop.customers.sign-up.logo.before")|safe }}
+
+        <!-- Company Logo -->
+        <div class="flex items-center gap-x-14 max-1180:gap-x-9">
+            <a
+                href="{{ route("shop.home.index") }}"
+                class="mx-auto mb-5"
+                aria-label="{{ trans("shop::app.customers.signup-form.bagisto")|safe }}"
+            >
+                <img
+                    src="{{ ((core().getCurrentChannel().logo_url)|if_null(bagisto_asset("images/logo.svg"))) }}"
+                    alt="{{ (core().getCurrentChannel().logo_alt if (core().getCurrentChannel().logo_alt) is truthy else config("app.name")) }}"
+                    width="131"
+                    height="29"
+                >
+            </a>
+        </div>
+
+        {{ view_render_event("bagisto.shop.customers.sign-up.logo.before")|safe }}
+
+        <!-- Form Container -->
+		<div class="m-auto w-full max-w-217.5 rounded-xl border border-zinc-200 p-16 px-22.5 max-md:px-8 max-md:py-8 max-sm:border-none max-sm:p-0">
+			<h1 class="font-dmserif text-4xl max-md:text-3xl max-sm:text-xl">
+                {{ trans("shop::app.customers.signup-form.page-title")|safe }}            </h1>
+
+			<p class="mt-4 text-xl text-zinc-500 max-sm:mt-0 max-sm:text-sm">
+                {{ trans("shop::app.customers.signup-form.form-signup-text")|safe }}            </p>
+
+            <div class="mt-14 rounded-sm max-sm:mt-8">
+                {% call(slot) component("shop::form", {"action": route("shop.customers.register.store")}) %}
+                    {{ view_render_event("bagisto.shop.customers.signup_form_controls.before")|safe }}
+
+                    <!-- First Name -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.signup-form.first-name")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "class": "px-6 py-4 max-md:py-3 max-sm:py-2", "name": "first_name", "rules": "required", "value": old("first_name"), "label": trans("shop::app.customers.signup-form.first-name"), "placeholder": trans("shop::app.customers.signup-form.first-name"), "aria-label": trans("shop::app.customers.signup-form.first-name"), "aria-required": "true"}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "first_name"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.signup_form.first_name.after")|safe }}
+
+                    <!-- Last Name -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.signup-form.last-name")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "class": "px-6 py-4 max-md:py-3 max-sm:py-2", "name": "last_name", "rules": "required", "value": old("last_name"), "label": trans("shop::app.customers.signup-form.last-name"), "placeholder": trans("shop::app.customers.signup-form.last-name"), "aria-label": trans("shop::app.customers.signup-form.last-name"), "aria-required": "true"}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "last_name"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.signup_form.last_name.after")|safe }}
+
+                    <!-- Email -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.signup-form.email")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "email", "class": "px-6 py-4 max-md:py-3 max-sm:py-2", "name": "email", "rules": "required|email", "value": old("email"), "label": trans("shop::app.customers.signup-form.email"), "placeholder": "email@example.com", "aria-label": trans("shop::app.customers.signup-form.email"), "aria-required": "true"}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "email"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.signup_form.email.after")|safe }}
+
+                    <!-- Password -->
+                    {% call(slot) component("shop::form.control-group", {"class": "mb-6"}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.signup-form.password")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "password", "class": "px-6 py-4 max-md:py-3 max-sm:py-2", "name": "password", "rules": "required|min:6", "value": old("password"), "label": trans("shop::app.customers.signup-form.password"), "placeholder": trans("shop::app.customers.signup-form.password"), "ref": "password", "aria-label": trans("shop::app.customers.signup-form.password"), "aria-required": "true"}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "password"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.signup_form.password.after")|safe }}
+
+                    <!-- Confirm Password -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {}) %}
+                            {{ trans("shop::app.customers.signup-form.confirm-pass")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "password", "class": "px-6 py-4 max-md:py-3 max-sm:py-2", "name": "password_confirmation", "rules": "confirmed:@password", "value": "", "label": trans("shop::app.customers.signup-form.password"), "placeholder": trans("shop::app.customers.signup-form.confirm-pass"), "aria-label": trans("shop::app.customers.signup-form.confirm-pass"), "aria-required": "true"}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "password_confirmation"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.signup_form.password_confirmation.after")|safe }}
+
+                    <!-- Captcha -->
+                    {% if (core().getConfigData("customer.captcha.credentials.status")) is truthy %}                        {% call(slot) component("shop::form.control-group", {}) %}
+                            {{ captcha_render()|safe }}
+
+                            {{ component("shop::form.control-group.error", {"control-name": "recaptcha_token"}) }}                        {% endcall %}                    {% endif %}
+                    <!-- Subscribed Button -->
+                    {% if (core().getConfigData("customer.settings.create_new_account_options.news_letter")) is truthy %}                        <div class="mb-5 flex select-none items-center gap-1.5">
+                            <input
+                                type="checkbox"
+                                name="is_subscribed"
+                                id="is-subscribed"
+                                class="peer hidden"
+                            />
+
+                            <label
+                                class="icon-uncheck peer-checked:icon-check-box cursor-pointer text-2xl text-navyBlue peer-checked:text-navyBlue"
+                                for="is-subscribed"
+                            ></label>
+
+                            <label
+                                class="cursor-pointer select-none text-base text-zinc-500 max-sm:text-sm ltr:pl-0 rtl:pr-0"
+                                for="is-subscribed"
+                            >
+                                {{ trans("shop::app.customers.signup-form.subscribe-to-newsletter")|safe }}                            </label>
+                        </div>
+                    {% endif %}
+                    {{ view_render_event("bagisto.shop.customers.signup_form.newsletter_subscription.after")|safe }}
+
+                    {% if (core().getConfigData("general.gdpr.settings.enabled")) is truthy and (core().getConfigData("general.gdpr.agreement.enabled")) is truthy %}                        <div class="mb-2 flex select-none items-center gap-1.5">
+                            {{ component("shop::form.control-group.control", {"type": "checkbox", "name": "agreement", "id": "agreement", "value": "0", "rules": "required", "for": "agreement"}) }}
+                            <label
+                                class="cursor-pointer select-none text-base text-zinc-500 max-sm:text-sm"
+                                for="agreement"
+                                v-pre
+                            >
+                                {{ core().getConfigData("general.gdpr.agreement.agreement_label") }}
+                            </label>
+
+                            {% if (core().getConfigData("general.gdpr.agreement.agreement_content")) is truthy %}                                <span
+                                    class="cursor-pointer text-base text-navyBlue max-sm:text-sm"
+                                    @click="$refs.termsModal.open()"
+                                >
+                                    {{ trans("shop::app.customers.signup-form.click-here")|safe }}                                </span>
+                            {% endif %}                        </div>
+
+                        {{ component("shop::form.control-group.error", {"control-name": "agreement"}) }}                    {% endif %}
+                    <div class="mt-8 flex flex-wrap items-center gap-9 max-sm:justify-center max-sm:gap-5">
+                        <!-- Save Button -->
+                        <button
+                            class="primary-button m-0 mx-auto block w-full max-w-93.5 rounded-2xl px-11 py-4 text-center text-base max-md:max-w-full max-md:rounded-lg max-md:py-3 max-sm:py-1.5 ltr:ml-0 rtl:mr-0"
+                            type="submit"
+                        >
+                            {{ trans("shop::app.customers.signup-form.button-title")|safe }}                        </button>
+
+                        <div class="flex flex-wrap gap-4">
+                            {{ view_render_event("bagisto.shop.customers.login_form_controls.after")|safe }}
+                        </div>
+                    </div>
+
+                    {{ view_render_event("bagisto.shop.customers.signup_form_controls.after")|safe }}
+
+                {% endcall %}            </div>
+
+			<p class="mt-5 font-medium text-zinc-500 max-sm:text-center max-sm:text-sm">
+                {{ trans("shop::app.customers.signup-form.account-exists")|safe }}
+                <a class="text-navyBlue"
+                    href="{{ route("shop.customer.session.index") }}"
+                >
+                    {{ trans("shop::app.customers.signup-form.sign-in-button")|safe }}                </a>
+            </p>
+		</div>
+
+        <p class="mb-4 mt-8 text-center text-xs text-zinc-500">
+            {% call(slot) component("shop::layouts.footer.copyright", {}) %}
+                {{ trans("shop::app.customers.signup-form.footer", {"current_year": date("Y")})|safe }}            {% endcall %}        </p>
+	</div>
+
+    {% call push("scripts") %}        {{ captcha_render_js()|safe }}
+    {% endcall %}
+    <!-- Terms & Conditions Modal -->
+    {% call(slot) component("shop::modal", {"ref": "termsModal"}, slots=["toggle", "header", "content"], slot_attrs={"header": {"class": "p-5!"}, "content": {"class": "p-5!"}}) %}{% if slot == "toggle" %}{% elif slot == "header" %}
+            <p>{{ trans("shop::app.customers.signup-form.terms-conditions")|safe }}</p>
+        {% elif slot == "content" %}
+            <div class="max-h-125 overflow-auto">
+                {{ core().getConfigData("general.gdpr.agreement.agreement_content")|safe }}
+            </div>
+        {% else %}
+        
+
+        
+
+        
+    {% endif %}{% endcall %}{% endif %}{% endcall %}

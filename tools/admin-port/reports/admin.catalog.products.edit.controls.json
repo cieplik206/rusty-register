@@ -1,0 +1,77 @@
+{
+  "view": "admin.catalog.products.edit.controls",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/controls/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "currencySymbol",
+    "getBaseCurrencyCode"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group.advance.multiselect",
+    "admin::form.control-group.advance.select",
+    "admin::form.control-group.control",
+    "admin::media.upload"
+  ],
+  "notes": [
+    {
+      "kind": "conditional-directive",
+      "detail": "v-slugify",
+      "line": 16
+    },
+    {
+      "kind": "conditional-directive",
+      "detail": "v-slugify-target:url_key",
+      "line": 16
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('attr', ('name', 'attribute'), 'validations')",
+      "line": 19
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('attr', ('name', 'attribute'), 'validations')",
+      "line": 24
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('attr', ('name', 'attribute'), 'validations')",
+      "line": 25
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('attr', ('name', 'attribute'), 'validations')",
+      "line": 26
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":clearable=('cond', ('test', 'truthy', ('attr', ('name', 'attribute'), 'is_required'), []), ('const', 'false'), ('const', 'true'))",
+      "line": 28
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('attr', ('name', 'attribute'), 'validations')",
+      "line": 28
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('attr', ('name', 'attribute'), 'validations')",
+      "line": 30
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('attr', ('name', 'attribute'), 'validations')",
+      "line": 33
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('name', 'mediaRules')",
+      "line": 46
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "view": "admin.sales.orders.create.cart.summary",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/cart/summary/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/cart/summary/VCartSummary.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.cart.summary.before",
+    "bagisto.admin.sales.order.create.cart.summary.after",
+    "bagisto.admin.sales.order.create.left_component.summary.sub_total.before",
+    "bagisto.admin.sales.order.create.left_component.summary.sub_total.after",
+    "bagisto.admin.sales.order.create.left_component.summary.tax.before",
+    "bagisto.admin.sales.order.create.left_component.summary.tax.after",
+    "bagisto.admin.sales.order.create.left_component.summary.delivery_charges.before",
+    "bagisto.admin.sales.order.create.left_component.summary.delivery_charges.after",
+    "bagisto.admin.sales.order.create.left_component.summary.discount_amount.before",
+    "bagisto.admin.sales.order.create.left_component.summary.discount_amount.after",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon.before",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon.after",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon.after",
+    "bagisto.admin.sales.order.create.left_component.summary.grand_total.before",
+    "bagisto.admin.sales.order.create.left_component.summary.grand_total.after",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon_form_controls.before",
+    "bagisto.admin.sales.order.create.left_component.summary.coupon_form_controls.after"
+  ],
+  "core_methods": [
+    "getConfigData"
+  ],
+  "config_keys": [
+    "sales.taxes.shopping_cart.display_prices",
+    "sales.taxes.shopping_cart.display_shipping_amount",
+    "sales.taxes.shopping_cart.display_subtotal"
+  ],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::modal"
+  ],
+  "notes": []
+}

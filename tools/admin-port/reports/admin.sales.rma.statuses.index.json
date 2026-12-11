@@ -1,0 +1,31 @@
+{
+  "view": "admin.sales.rma.statuses.index",
+  "page": "Admin/Sales/Rma/Statuses/Index",
+  "file": "resources/js/pages/Admin/Sales/Rma/Statuses/Index.vue",
+  "components": [
+    "resources/js/admin/screens/sales/rma/statuses/index/VRmaStatus.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.rma.rma-status.list.before",
+    "bagisto.admin.catalog.rma.rma-status.list.after",
+    "bagisto.admin.catalog.rma.rma-status.create_form_controls.before",
+    "bagisto.admin.catalog.rma.rma-status.create.before",
+    "bagisto.admin.catalog.rma.rma-status.create.after",
+    "bagisto.admin.catalog.rma.rma-status.create_form_controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid"
+  ],
+  "notes": []
+}

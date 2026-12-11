@@ -1,0 +1,116 @@
+[package]
+name = "rusty-register"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "An independent Rust port of Bagisto: a storefront and admin panel for Laravel for Rust applications."
+license = "MIT"
+repository = "https://github.com/cieplik206/rusty-register"
+documentation = "https://docs.rs/rusty-register"
+readme = "README.md"
+keywords = ["ecommerce", "bagisto", "laravel", "storefront", "shop"]
+categories = ["web-programming", "web-programming::http-server"]
+# What an application reads from the package at run time, and its notices. crates.io caps a crate
+# at 10 MB, so the sources of the built assets (`resources/themes`, the panel's `resources/js`), the
+# installer's demo catalogue and the CJK invoice fonts stay in the repository.
+include = [
+    "/Cargo.toml",
+    "/Cargo.lock",
+    "/build.rs",
+    "/README.md",
+    "/LICENSE",
+    "/LICENSE-BAGISTO.md",
+    "/LICENSE-LARAVEL.md",
+    "/NOTICE.md",
+    "/src/**",
+    "/database/**",
+    "!/database/seeders/installer/data/demo-products.json",
+    "!/database/seeders/installer/data/downloadables/**",
+    "!/database/seeders/installer/data/images/products/**",
+    "/resources/views/**",
+    "/resources/lang/**",
+    "/resources/data/**",
+    "/resources/css/**",
+    "/stubs/**",
+    "/public/**",
+    "!/public/fonts/NotoSansJP-*.ttf",
+    "!/public/fonts/NotoSansSC-*.ttf",
+    "/storage/app/public/data-transfer/samples/**",
+]
+
+# Modules split out of the core: an edit there is tested without rebuilding the whole package.
+[workspace]
+members = ["crates/*", "testbench", "tests/fixtures/addons/*", "tests/fixtures/acceptance-seed"]
+# The starter application tools/starter/check.sh installs the package into.
+exclude = ["storage/starter"]
+
+[dependencies]
+rusty-register-rma = { path = "crates/rusty-register-rma", version = "0.1.0" }
+futures-util = "0.3"
+infer = "0.19"
+laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "s3", "ses"] }
+spatie-laravel-medialibrary = "=0.1.8"
+minijinja = "2.24"
+regex = "1"
+# HTMLPurifier (`Purify::clean`), which `clean_content` runs rich text through.
+ammonia = "4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+md-5 = "0.11"
+sha1 = "0.11"
+thiserror = "2"
+tempfile = "3"
+# JOSE's base64url, which PayGlocal's signed tokens are encoded in.
+base64 = "0.23"
+# PHP's `hash` and `hash_hmac`, which the payment gateways sign and verify with.
+hex = "0.4"
+hmac = "0.13"
+sha2 = "0.11"
+# PHP's `openssl_pkey_get_public` and `openssl_pkey_get_private`, which PayGlocal checks its keys with.
+pem-rfc7468 = { version = "1", features = ["alloc"] }
+ring = "0.17"
+spki = "0.8"
+tokio ={ version = "1", features = ["fs", "io-util", "macros", "net", "time"] }
+tracing = "0.1"
+rsa = "0.10"
+aes = "0.9"
+cbc = "0.2"
+xmlparser = "0.13"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico"] }
+webp = { version = "0.3", default-features = false }
+# `SimpleSoftwareIO\QrCode`, which draws the two factor authentication setup code.
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
+# `PhpOffice\PhpSpreadsheet`, which the data transfer sources read spreadsheet imports with and
+# write their error reports in.
+calamine = "0.39"
+rust_xlsxwriter = "0.105"
+# `ZipArchive`, which unpacks an import's images archive.
+zip = { version = "9", default-features = false, features = ["deflate"] }
+# barryvdh/laravel-dompdf's API, rendered in Rust; `dejavu` bundles the DejaVu Sans dompdf ships.
+laravel-pdf = { version = "0.4", features = ["dejavu"] }
+
+[dev-dependencies]
+base64 = "0.23"
+hex = "0.4"
+hmac = "0.13"
+sha2 = "0.11"
+tower = { version = "0.5", features = ["util"] }
+
+# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# The Playwright runner's build of the testbench application (tools/e2e/e2e.sh): the
+# application as in `dev`, its
+# dependencies optimised, so the pure-Rust image resizing and encoding behind the image cache keep
+# up with a browser loading a page of product images.
+[profile.e2e]
+inherits = "dev"
+
+[profile.e2e.package."*"]
+debug = false
+opt-level = 3
+

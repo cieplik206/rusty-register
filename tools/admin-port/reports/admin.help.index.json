@@ -1,0 +1,19 @@
+{
+  "view": "admin.help.index",
+  "page": "Admin/Help/Index",
+  "file": "resources/js/pages/Admin/Help/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.help.card",
+    "admin.help.card"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.help.index.before",
+    "bagisto.admin.help.index.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

@@ -1,0 +1,490 @@
+{
+  "view": "admin.components.form.control-group.control",
+  "page": null,
+  "file": "resources/js/admin/screens/components/form/control-group/control/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/form/control-group/control/VCheckedHandler.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "currencySymbol",
+    "getBaseCurrencyCode"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::flat-picker.date",
+    "admin::flat-picker.datetime",
+    "admin::flat-picker.time",
+    "admin::media.images",
+    "admin::tinymce"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "has()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "has()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "has()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "filter",
+      "detail": "stripcslashes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "only()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "component-code-attr",
+      "detail": ":class=('concat', [('const', \"[errors && errors['\"), ('name', 'name'), ('const', \"'] ? 'border border-red-600! hover:border-red-600' : '']\")])",
+      "line": 255
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "view": "admin.sales.address",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/address/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "countryName"
+  ],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

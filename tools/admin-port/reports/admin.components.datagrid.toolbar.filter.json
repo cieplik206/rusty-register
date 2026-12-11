@@ -1,0 +1,28 @@
+{
+  "view": "admin.components.datagrid.toolbar.filter",
+  "page": null,
+  "file": "resources/js/admin/screens/components/datagrid/toolbar/filter/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/datagrid/toolbar/filter/VDatagridFilter.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::drawer",
+    "admin::dropdown",
+    "admin::dropdown.menu.item",
+    "admin::flat-picker.date",
+    "admin::flat-picker.datetime",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.datagrid.toolbar.filter"
+  ],
+  "notes": []
+}

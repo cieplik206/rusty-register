@@ -1,0 +1,141 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/layouts/cookie/consent.blade.php #}{% call(slot) component("shop::layouts", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.components.layouts.cookie.consent.your-cookie-consent-preferences")|safe }}    {% else %}
+    <!-- Page Title -->
+    
+
+    {{ view_render_event("bagisto.shop.settings.gdpr.consent.before")|safe }}
+
+    <v-cookie-consent ref="cookie-consent"></v-cookie-consent>
+
+    {{ view_render_event("bagisto.shop.settings.gdpr.consent.after")|safe }}
+
+    {% call push_once("scripts", "shop::components.layouts.cookie.consent#1") %}        <script
+            type="text/x-template"
+            id="v-cookie-consent-template"
+        >
+            {{ view_render_event("bagisto.shop.settings.gdpr.consent.form.before")|safe }}
+
+            <div class="container mt-8 max-1180:px-5 max-md:mt-6 max-md:px-4">
+                <div class="m-auto w-full max-w-217.5 rounded-xl border border-zinc-200 p-16 px-22.5 max-md:px-8 max-md:py-8 max-sm:border-none max-sm:p-0">
+                    <!-- Header -->
+                    <div class="flex items-center justify-between gap-4 max-sm:flex-wrap">
+                        <p class="text-xl font-bold">
+                            {{ trans("shop::app.components.layouts.cookie.consent.your-cookie-consent-preferences")|safe }}                        </p>
+            
+                        <button 
+                            type="submit"
+                            class="primary-button"
+                            @click="saveCookiePreferences"
+                        >
+                            {{ trans("shop::app.components.layouts.cookie.consent.save-and-continue")|safe }}                        </button>
+                    </div>
+                    
+                    <div class="mt-14 rounded-sm max-sm:mt-8">
+                        <!-- Cookie Categories -->
+                        {% set cookieConsentKeys = {"basic_interaction": "basic-interactions", "experience_enhancement": "experience-enhancement", "measurements": "measurements", "targeting_advertising": "targeting-and-advertising"} %}
+                        <!-- Strictly Necessary -->
+                        {% call(slot) component("shop::form.control-group", {"class": "mb-4 border-b pb-4"}) %}
+                            {% call(slot) component("shop::form.control-group.label", {"class": "font-semibold"}) %}
+                                {{ trans("shop::app.components.layouts.cookie.consent.strictly-necessary")|safe }}                            {% endcall %}
+                            <div class="flex items-start gap-2">
+                                {{ component("shop::form.control-group.control", {"type": "checkbox", "name": "strictly_necessary", "id": "strictly_necessary", "value": "1", "for": "strictly_necessary"}) }}
+                                <label
+                                    class="cursor-pointer select-none max-sm:text-sm"
+                                    for="strictly_necessary"
+                                >
+                                    {{ core().getConfigData("general.gdpr.cookie_consent.strictly_necessary")|safe }}
+                                </label>
+                            </div>
+                        {% endcall %} 
+                           
+                        {% for key, label in (cookieConsentKeys)|php_items %}                            {% call(slot) component("shop::form.control-group", {"class": "mb-4 border-b pb-4"}) %}
+                                {% call(slot) component("shop::form.control-group.label", {"class": "font-semibold"}) %}
+                                    {{ trans("shop::app.components.layouts.cookie.consent." ~ label)|safe }}                                {% endcall %}
+                                <div class="flex items-start gap-2">
+                                    {{ component("shop::form.control-group.control", {"type": "hidden", "name": (key), "value": "0"}) }}                                    
+                                    {{ component("shop::form.control-group.control", {"type": "checkbox", "name": (key), "id": (key), "value": "1", "rules": "required", "for": (key)}) }}        
+                                    <label
+                                        class="cursor-pointer select-none max-sm:text-sm"
+                                        for="{{ key }}"
+                                    >
+                                        {{ core().getConfigData("general.gdpr.cookie_consent." ~ key)|safe }}
+                                    </label>
+                                </div>
+                            {% endcall %}                        {% endfor %}                    </div>
+                </div>
+            </div>
+
+            {{ view_render_event("bagisto.shop.settings.gdpr.consent.form.after")|safe }}
+        </script>
+
+        <script type="module">
+            const COOKIE_DOMAIN = '{{ ((config("session.domain"))|if_null(request().getHost())) }}';
+
+            app.component('v-cookie-consent', {
+                template: '#v-cookie-consent-template',
+
+                data() {
+                    return {
+                        cookieKeys: [
+                            'strictly_necessary',
+                            'basic_interaction',
+                            'experience_enhancement',
+                            'measurement',
+                            'targeting_advertising'
+                        ],
+                    };
+                },
+
+                mounted() {
+                    this.loadSavedCookies();
+                },
+
+                methods: {
+                    loadSavedCookies() {
+                        const cookies = document.cookie.split(';').reduce((acc, cookie) => {
+                            const [name, value] = cookie.trim().split('=');
+
+                            acc[name] = value;
+
+                            return acc;
+                        }, {});
+
+                        this.cookieKeys.forEach(id => {
+                            const element = document.getElementById(id);
+
+                            if (element) element.checked = cookies[id] === "true";
+                        });
+                    },
+
+                    saveCookiePreferences() {
+                        this.cookieKeys.forEach(id => {
+                            const isChecked = document.getElementById(id)?.checked || false;
+
+                            this.setCookie(id, isChecked, 365 * 20);
+                        });
+
+                        this.setCookie('cookie-consent', 1, 365 * 20);
+
+                        window.location.href = '{{ route("shop.home.index") }}';
+                    },
+
+                    setCookie(name, value, expirationInDays) {
+                        const date = new Date();
+                        date.setTime(date.getTime() + expirationInDays * 24 * 60 * 60 * 1000);
+
+                        let cookieString = `${name}=${value};expires=${date.toUTCString()};domain=${COOKIE_DOMAIN};path=/`;
+
+                        if ({{ ("true" if (config("session.secure")) is truthy else "false") }}) {
+                            cookieString += ';secure';
+                        }
+
+                        if ('{{ config("session.same_site") }}') {
+                            cookieString += `;samesite={{ config("session.same_site") }}`;
+                        }
+
+                        document.cookie = cookieString;
+                    }
+                }
+            });
+        </script>
+    {% endcall %}{% endif %}{% endcall %}

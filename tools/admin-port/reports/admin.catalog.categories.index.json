@@ -1,0 +1,20 @@
+{
+  "view": "admin.catalog.categories.index",
+  "page": "Admin/Catalog/Categories/Index",
+  "file": "resources/js/pages/Admin/Catalog/Categories/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.categories.index.create-button.before",
+    "bagisto.admin.catalog.categories.index.create-button.after",
+    "bagisto.admin.catalog.categories.list.before",
+    "bagisto.admin.catalog.categories.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

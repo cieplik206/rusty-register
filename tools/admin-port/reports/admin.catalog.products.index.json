@@ -1,0 +1,36 @@
+{
+  "view": "admin.catalog.products.index",
+  "page": "Admin/Catalog/Products/Index",
+  "file": "resources/js/pages/Admin/Catalog/Products/Index.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/index/VCreateProductForm.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.products.create.before",
+    "bagisto.admin.catalog.products.create.after",
+    "bagisto.admin.catalog.products.list.before",
+    "bagisto.admin.catalog.products.list.after",
+    "bagisto.admin.catalog.products.create_form.general.controls.before",
+    "bagisto.admin.catalog.products.create_form.general.controls.after",
+    "bagisto.admin.catalog.products.create_form.attributes.controls.before",
+    "bagisto.admin.catalog.products.create_form.attributes.controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::datagrid.export",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head"
+  ],
+  "notes": []
+}

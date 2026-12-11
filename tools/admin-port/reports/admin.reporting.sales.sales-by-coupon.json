@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.sales.sales-by-coupon",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/sales/sales-by-coupon/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/sales/sales-by-coupon/VReportingSalesByCoupon.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.sales.sales-by-coupon"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

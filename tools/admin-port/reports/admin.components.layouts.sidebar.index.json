@@ -1,0 +1,126 @@
+{
+  "view": "admin.components.layouts.sidebar.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/layouts/sidebar/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/layouts/sidebar/VSidebarCollapse.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getUrl()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getIcon()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "haveChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getUrl()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "haveChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "haveChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getUrl()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "module-code",
+      "detail": "const headerHeight = 56;\n\nconst adjustSubMenuPosition = (event) => {\n    let menuContainer = event.currentTarget;\n\n    let subMenuContainer = menuContainer.lastElementChild;\n\n    if (subMenuContainer)",
+      "line": 0
+    }
+  ]
+}

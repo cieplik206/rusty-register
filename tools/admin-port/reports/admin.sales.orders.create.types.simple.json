@@ -1,0 +1,24 @@
+{
+  "view": "admin.sales.orders.create.types.simple",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/types/simple/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/types/simple/VSimpleProductCustomizableOptionItem.vue",
+    "resources/js/admin/screens/sales/orders/create/types/simple/VSimpleProductCustomizableOptions.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.types.simple.before",
+    "bagisto.admin.sales.order.create.types.simple.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

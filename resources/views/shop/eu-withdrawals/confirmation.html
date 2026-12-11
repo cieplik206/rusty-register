@@ -1,0 +1,7 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/eu-withdrawals/confirmation.blade.php #}{% call(slot) component("shop::layouts", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.eu-withdrawal.confirmation.page-title")|safe }}    {% else %}
+    
+
+    <div class="container mt-10 mx-auto max-w-3xl px-5 max-md:mt-6 max-md:px-4">
+        {% with withdrawal = withdrawal, isGuest = true %}{% include "shop.customers.account.eu-withdrawals.receipt" %}{% endwith %}    </div>
+{% endif %}{% endcall %}

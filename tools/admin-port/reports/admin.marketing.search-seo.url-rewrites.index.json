@@ -1,0 +1,33 @@
+{
+  "view": "admin.marketing.search-seo.url-rewrites.index",
+  "page": "Admin/Marketing/SearchSeo/UrlRewrites/Index",
+  "file": "resources/js/pages/Admin/Marketing/SearchSeo/UrlRewrites/Index.vue",
+  "components": [
+    "resources/js/admin/screens/marketing/search-seo/url-rewrites/index/VCreateSitemaps.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.search_seo.url_rewrites.create.before",
+    "bagisto.admin.marketing.search_seo.url_rewrites.create.after",
+    "bagisto.admin.marketing.search_seo.url_rewrites.list.before",
+    "bagisto.admin.marketing.search_seo.url_rewrites.list.after"
+  ],
+  "core_methods": [
+    "getAllLocales"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

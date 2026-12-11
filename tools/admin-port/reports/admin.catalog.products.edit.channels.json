@@ -1,0 +1,24 @@
+{
+  "view": "admin.catalog.products.edit.channels",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/channels/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.channels.before",
+    "bagisto.admin.catalog.product.edit.form.channels.controls.before",
+    "bagisto.admin.catalog.product.edit.form.channels.controls.after",
+    "bagisto.admin.catalog.product.edit.form.channels.after"
+  ],
+  "core_methods": [
+    "getAllChannels"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error"
+  ],
+  "notes": []
+}

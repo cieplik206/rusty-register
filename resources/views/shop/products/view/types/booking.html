@@ -1,0 +1,62 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/products/view/types/booking.blade.php #}{% if product.type == "booking" %}
+    {% set bookingProduct = ((product.booking_products)|php_first) %}    
+    {{ view_render_event("bagisto.shop.products.view.booking.before", {"product": product})|safe }}
+
+    <v-booking-information></v-booking-information>
+
+    {{ view_render_event("bagisto.shop.products.view.booking.before", {"product": product})|safe }}
+
+    {% call push_once("scripts", "shop::products.view.types.booking#1") %}        <script
+            type="text/x-template"
+            id="v-booking-information-template"
+        >
+            <div class="mt-6 grid w-full max-w-117.5 grid-cols-1 gap-6">
+                {% if (bookingProduct.location) is truthy %}                    <div class="flex gap-4">
+                        <span class="icon-location text-2xl"></span>
+
+                        <div class="grid grid-cols-1 gap-1.5 text-sm font-medium">
+                            <p>
+                                {{ trans("shop::app.products.view.type.booking.location")|safe }}                            </p>
+
+                            <div class="grid grid-cols-1 gap-3">
+                                <p
+                                    class="text-[#6E6E6E]"
+                                    v-pre
+                                >
+                                    {{ bookingProduct.location }}
+                                </p>
+
+                                <a
+                                    href="https://maps.google.com/maps?q={{ bookingProduct.location }}"
+                                    target="_blank"
+                                    class="w-fit text-blue-600 hover:text-blue-800"
+                                >
+                                    {{ trans("shop::app.products.view.type.booking.view-on-map")|safe }}                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                <div class="w-full max-w-117.5">
+                    {% include "shop.products.view.types.booking." ~ bookingProduct.type %}                </div>
+
+                {% if not ((bookingProduct.allow_cancellation) is truthy) %}                    <div class="flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                        <span class="icon-error mt-0.5 text-lg"></span>
+
+                        <div>
+                            <p class="font-semibold">
+                                {{ trans("shop::app.products.view.type.booking.cancellation-not-allowed.title")|safe }}                            </p>
+
+                            <p class="text-xs">
+                                {{ trans("shop::app.products.view.type.booking.cancellation-not-allowed.description")|safe }}                            </p>
+                        </div>
+                    </div>
+                {% endif %}            </div>
+        </script>
+
+        <script type="module">
+            app.component('v-booking-information', {
+                template: '#v-booking-information-template',
+
+            });
+        </script>
+    {% endcall %}{% endif %}

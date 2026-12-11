@@ -1,0 +1,17 @@
+{
+  "view": "admin.components.datagrid.toolbar.search",
+  "page": null,
+  "file": "resources/js/admin/screens/components/datagrid/toolbar/search/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/datagrid/toolbar/search/VDatagridSearch.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.datagrid.toolbar.search"
+  ],
+  "notes": []
+}

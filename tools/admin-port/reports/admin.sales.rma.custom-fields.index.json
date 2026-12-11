@@ -1,0 +1,18 @@
+{
+  "view": "admin.sales.rma.custom-fields.index",
+  "page": "Admin/Sales/Rma/CustomFields/Index",
+  "file": "resources/js/pages/Admin/Sales/Rma/CustomFields/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.rma.custom-field.list.before",
+    "bagisto.admin.catalog.rma.custom-field.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

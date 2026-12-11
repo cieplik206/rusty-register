@@ -1,0 +1,31 @@
+[package]
+name = "testbench"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# An application that installs the package the way a new Laravel for Rust application does: the
+# Playwright suites and CI serve it.
+[lib]
+name = "app"
+test = false
+doctest = false
+
+[[bin]]
+name = "testbench"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+laravel-rust = { version = "0.3", features = ["database-postgres"] }
+mimalloc = "0.1"
+rusty-register = { path = ".." }
+# The test add-ons (tests/fixtures/addons), installed the way a shop installs add-ons: as
+# dependencies whose providers the application registers. Off by default: the panel works without.
+acceptance-seed = { path = "../tests/fixtures/acceptance-seed", optional = true }
+acme-notes = { path = "../tests/fixtures/addons/acme-notes", optional = true }
+acme-pay = { path = "../tests/fixtures/addons/acme-pay", optional = true }
+
+[features]
+addons = ["dep:acceptance-seed", "dep:acme-notes", "dep:acme-pay"]

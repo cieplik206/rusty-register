@@ -1,0 +1,52 @@
+<!-- `v-time-picker`, ported from resources/views/admin/components/flat-picker/time.html -->
+<script>
+import { defineComponent } from 'vue'
+
+export default defineComponent({
+    name: 'VTimePicker',
+    data () {
+        return {
+            timepicker: null
+        };
+    },
+
+    mounted () {
+        let options = this.setOptions();
+
+        this.activate(options);
+    },
+
+    methods: {
+        setOptions () {
+            let self = this;
+
+            return {
+                dateFormat: 'H:i',
+                altFormat: 'H:i',
+                noCalendar: true,
+                altInput: true,
+                enableTime: true,
+                time_24hr: true,
+
+                onChange: function(selectedDates, timeStr, instance) {
+                    self.$emit("onChange", timeStr);
+                }
+            };
+        },
+
+        activate (options) {
+            let element = this.$el.getElementsByTagName("input")[0];
+
+            this.timepicker = new Flatpickr(element, options);
+        },
+    }
+})
+</script>
+
+<template>
+    <span class="w-full relative inline-block">
+        <slot></slot>
+
+        <i class="icon-calendar text-[24px] text-gray-400 absolute ltr:right-2 rtl:left-2 top-1/2 -translate-y-1/2"></i>
+    </span>
+</template>

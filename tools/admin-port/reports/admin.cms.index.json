@@ -1,0 +1,19 @@
+{
+  "view": "admin.cms.index",
+  "page": "Admin/Cms/Index",
+  "file": "resources/js/pages/Admin/Cms/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.cms.pages.list.before",
+    "bagisto.admin.cms.pages.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export"
+  ],
+  "notes": []
+}

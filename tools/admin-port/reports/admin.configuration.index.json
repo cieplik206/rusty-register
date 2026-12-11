@@ -1,0 +1,78 @@
+{
+  "view": "admin.configuration.index",
+  "page": "Admin/Configuration/Index",
+  "file": "resources/js/pages/Admin/Configuration/Index.vue",
+  "components": [
+    "resources/js/admin/screens/configuration/index/VConfigurationSearch.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.header.mega-search.categories"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getItems()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getInfo()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getIcon()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getIcon()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getIconClass()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getIconClass()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getInfo()",
+      "line": 0
+    }
+  ]
+}

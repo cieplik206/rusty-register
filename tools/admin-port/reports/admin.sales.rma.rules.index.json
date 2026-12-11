@@ -1,0 +1,31 @@
+{
+  "view": "admin.sales.rma.rules.index",
+  "page": "Admin/Sales/Rma/Rules/Index",
+  "file": "resources/js/pages/Admin/Sales/Rma/Rules/Index.vue",
+  "components": [
+    "resources/js/admin/screens/sales/rma/rules/index/VRmaRules.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.rma.rules.list.before",
+    "bagisto.admin.catalog.rma.rules.list.after",
+    "bagisto.admin.catalog.rma.rules.create_form_controls.before",
+    "bagisto.admin.catalog.rma.rules.create.before",
+    "bagisto.admin.catalog.rma.rules.create.after",
+    "bagisto.admin.catalog.rma.rules.create_form_controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid"
+  ],
+  "notes": []
+}

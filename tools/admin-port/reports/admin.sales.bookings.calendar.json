@@ -1,0 +1,17 @@
+{
+  "view": "admin.sales.bookings.calendar",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/bookings/calendar/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/bookings/calendar/VCalendar.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::modal"
+  ],
+  "notes": []
+}

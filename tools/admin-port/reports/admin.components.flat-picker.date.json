@@ -1,0 +1,21 @@
+{
+  "view": "admin.components.flat-picker.date",
+  "page": null,
+  "file": "resources/js/admin/screens/components/flat-picker/date/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/flat-picker/date/VDatePicker.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

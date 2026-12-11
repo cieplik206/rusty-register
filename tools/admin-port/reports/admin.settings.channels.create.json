@@ -1,0 +1,40 @@
+{
+  "view": "admin.settings.channels.create",
+  "page": "Admin/Settings/Channels/Create",
+  "file": "resources/js/pages/Admin/Settings/Channels/Create.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.channels.create.before",
+    "admin.settings.channels.create.create_form_controls.before",
+    "bagisto.admin.settings.channels.create.card.general.before",
+    "bagisto.admin.settings.channels.create.card.general.after",
+    "bagisto.admin.settings.channels.create.card.design.before",
+    "bagisto.admin.settings.channels.create.card.design.after",
+    "bagisto.admin.settings.channels.create.card.seo.before",
+    "bagisto.admin.settings.channels.create.card.seo.after",
+    "bagisto.admin.settings.channels.create.card.accordion.currencies_and_locales.before",
+    "bagisto.admin.settings.channels.create.card.accordion.currencies_and_locales.after",
+    "bagisto.admin.settings.channels.create.card.accordion.settings.before",
+    "bagisto.admin.settings.channels.create.card.accordion.settings.after",
+    "admin.settings.channels.create.create_form_controls.after",
+    "bagisto.admin.settings.channels.create.after"
+  ],
+  "core_methods": [
+    "getAllCurrencies",
+    "getAllLocales"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::seo"
+  ],
+  "notes": []
+}

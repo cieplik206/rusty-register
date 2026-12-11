@@ -1,0 +1,15 @@
+{
+  "view": "admin.settings.data-transfer.imports.import",
+  "page": "Admin/Settings/DataTransfer/Imports/Import",
+  "file": "resources/js/pages/Admin/Settings/DataTransfer/Imports/Import.vue",
+  "components": [
+    "resources/js/admin/screens/settings/data-transfer/imports/import/VImport.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

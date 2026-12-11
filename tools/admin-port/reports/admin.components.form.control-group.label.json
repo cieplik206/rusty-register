@@ -1,0 +1,24 @@
+{
+  "view": "admin.components.form.control-group.label",
+  "page": null,
+  "file": "resources/js/admin/screens/components/form/control-group/label/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

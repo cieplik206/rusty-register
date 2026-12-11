@@ -1,0 +1,15 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/emails/contact-us.blade.php #}{% call(slot) component("shop::emails.layout", {}) %}{% if slot == "" %}    <div style="margin-bottom: 34px;">
+        <p style="font-size: 16px;color: #384860;line-height: 24px;">
+            {{ contactUs["message"] }}
+        </p>
+    </div>
+
+    <p style="font-size: 16px;color: #384860;line-height: 24px;margin-bottom: 40px">
+        {{ trans("shop::app.emails.contact-us.to")|safe }}        
+        <a href="mailto:{{ contactUs["email"] }}">{{ contactUs["email"] }}</a>,
+
+        {{ trans("shop::app.emails.contact-us.reply-to-mail")|safe }}
+        {% if (contactUs["contact"]) is truthy %}            {{ trans("shop::app.emails.contact-us.reach-via-phone")|safe }}
+            <a href="tel:{{ contactUs["contact"] }}">{{ contactUs["contact"] }}</a>.
+        {% endif %}    </p>
+{% endif %}{% endcall %}

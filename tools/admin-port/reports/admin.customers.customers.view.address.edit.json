@@ -1,0 +1,42 @@
+{
+  "view": "admin.customers.customers.view.address.edit",
+  "page": null,
+  "file": "resources/js/admin/screens/customers/customers/view/address/edit/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/customers/customers/view/address/edit/VEditCustomerAddress.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.customers.addresses.edit.before",
+    "bagisto.admin.customers.addresses.edit.edit_form_controls.before",
+    "bagisto.admin.customer.addresses.edit.before",
+    "bagisto.admin.customers.edit.after",
+    "bagisto.admin.customers.addresses.edit.edit_form_controls.after",
+    "bagisto.admin.customers.addresses.edit.after"
+  ],
+  "core_methods": [
+    "countries",
+    "getConfigData",
+    "groupedStatesByCountries"
+  ],
+  "config_keys": [
+    "customer.address.information.street_lines"
+  ],
+  "blade_components": [
+    "admin::button",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "component-code-attr",
+      "detail": ":value=('concat', [('const', \"address.address.split('\\\\n')[\"), ('name', 'i'), ('const', ']')])",
+      "line": 81
+    }
+  ]
+}

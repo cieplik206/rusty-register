@@ -1,0 +1,21 @@
+{
+  "view": "admin.components.charts.bar",
+  "page": null,
+  "file": "resources/js/admin/screens/components/charts/bar/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/charts/bar/VChartsBar.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

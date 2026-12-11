@@ -1,0 +1,24 @@
+{# Converted from packages/Webkul/Installer/src/Resources/views/components/form/index.blade.php #}<!--
+    If a component has the `as` attribute, it indicates that it uses
+    the ajaxified form or some customized slot form.
+-->
+{% if (attributes(attrs).has("as")) is truthy %}    <v-form {{ attributes(attrs) }}>
+        {{ slot }}
+    </v-form>
+
+<!--
+    Otherwise, a traditional form will be provided with a minimal
+    set of configurations.
+-->
+{% else %}    
+    {% set method = (method)|upper %}
+    <v-form
+        method="{{ ("GET" if method == "GET" else "POST") }}"
+        v-slot="{ meta, errors, setValues }"
+        {{ attributes(attrs) }}
+    >
+        {% if not ((method) in (["HEAD", "GET", "OPTIONS"])) %}            {{ csrf_field() }}        {% endif %}
+        {% if not ((method) in (["GET", "POST"])) %}            <input type="hidden" name="_method" value="{{ method }}">        {% endif %}
+        {{ slot }}
+    </v-form>
+{% endif %}

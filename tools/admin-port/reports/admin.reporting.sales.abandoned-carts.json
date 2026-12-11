@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.sales.abandoned-carts",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/sales/abandoned-carts/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/sales/abandoned-carts/VReportingSalesAbandonedCarts.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.sales.abandoned-carts"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

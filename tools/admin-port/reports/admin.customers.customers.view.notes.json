@@ -1,0 +1,20 @@
+{
+  "view": "admin.customers.customers.view.notes",
+  "page": null,
+  "file": "resources/js/admin/screens/customers/customers/view/notes/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "formatDate"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error"
+  ],
+  "notes": []
+}

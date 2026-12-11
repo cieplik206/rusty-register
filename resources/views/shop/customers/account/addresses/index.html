@@ -1,0 +1,145 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/customers/account/addresses/index.blade.php #}{% call(slot) component("shop::layouts.account", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.customers.account.addresses.index.add-address")|safe }}    {% else %}
+    <!-- Page Title -->
+    
+    
+    <!-- Breadcrumbs -->
+    {% if (core().getConfigData("general.general.breadcrumbs.shop")) is truthy %}        {% call section("breadcrumbs") %}            {{ component("shop::breadcrumbs", {"name": "addresses"}) }}        {% endcall %}    {% endif %}
+    <div class="max-md:hidden">
+        {{ component("shop::layouts.account.navigation", {}) }}    </div>
+
+    <div class="flex-auto mx-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center">
+                <!-- Back Button -->
+                <a
+                    class="grid md:hidden"
+                    href="{{ route("shop.customers.account.index") }}"
+                >
+                    <span class="text-2xl icon-arrow-left rtl:icon-arrow-right"></span>
+                </a>
+    
+                <h2 class="text-2xl font-medium max-md:text-xl max-sm:text-base ltr:ml-2.5 md:ltr:ml-0 rtl:mr-2.5 md:rtl:mr-0">
+                    {{ trans("shop::app.customers.account.addresses.index.title")|safe }}                </h2>
+            </div>
+
+            <a
+                href="{{ route("shop.customers.account.addresses.create") }}"
+                class="secondary-button border-zinc-200 px-5 py-3 font-normal max-md:rounded-lg max-md:py-2 max-sm:py-1.5 max-sm:text-sm"
+            >
+                {{ trans("shop::app.customers.account.addresses.index.add-address")|safe }} 
+            </a>
+        </div>
+
+        {% if not ((((addresses)|length == 0)) is truthy) %}            <!-- Address Information -->
+
+            {{ view_render_event("bagisto.shop.customers.account.addresses.list.before", {"addresses": addresses})|safe }}
+
+            <div class="mt-15 grid grid-cols-2 gap-5 max-1060:grid-cols-[1fr] max-md:mt-5">
+                {% for address in (addresses)|php_values %}                    <div class="p-5 border rounded-xl border-zinc-200 max-md:flex-wrap">
+                        <div class="flex justify-between">
+                            <p
+                                class="text-base font-medium wrap-anywhere"
+                                v-pre
+                            >
+                                {{ address.first_name }} {{ address.last_name }}
+
+                                {% if (address.company_name) is truthy %}                                    ({{ address.company_name }})
+                                {% endif %}                            </p>
+
+                            <div class="flex gap-4 max-sm:gap-2.5">
+                                {% if (address.default_address) is truthy %}                                    <div class="label-pending block h-fit w-max px-2.5 py-1 max-md:px-1.5">
+                                        {{ trans("shop::app.customers.account.addresses.index.default-address")|safe }} 
+                                    </div>
+                                {% endif %}
+                                <!-- Dropdown Actions -->
+                                {% call(slot) component("shop::dropdown", {"position": "bottom-" ~ (("right" if core().getCurrentLocale().direction == "ltr" else "left"))}, slots=["toggle", "menu"], slot_attrs={"menu": {"class": "py-1! max-sm:py-0!"}}) %}{% if slot == "toggle" %}
+                                        <button 
+                                            class="icon-more cursor-pointer rounded-md px-1.5 py-1 text-2xl text-zinc-500 transition-all hover:bg-gray-100 hover:text-black focus:bg-gray-100 focus:text-black max-md:p-0" 
+                                            aria-label="More Options"
+                                        >
+                                        </button>
+                                    {% elif slot == "menu" %}
+                                        {% call(slot) component("shop::dropdown.menu.item", {}) %}
+                                            <a href="{{ route("shop.customers.account.addresses.edit", address.id) }}">
+                                                <p class="w-full">
+                                                    {{ trans("shop::app.customers.account.addresses.index.edit")|safe }}                                                </p>
+                                            </a>    
+                                        {% endcall %}
+                                        {% call(slot) component("shop::dropdown.menu.item", {}) %}
+                                            <form
+                                                method="POST"
+                                                ref="addressDelete"
+                                                action="{{ route("shop.customers.account.addresses.delete", address.id) }}"
+                                            >
+                                                <input type="hidden" name="_method" value="{{ "DELETE" }}">                                                {{ csrf_field() }}                                            </form>
+
+                                            <button 
+                                                type="button"
+                                                class="w-full text-left"
+                                                @click="$emitter.emit('open-confirm-modal', {
+                                                    agree: () => {
+                                                        $refs['addressDelete'].submit()
+                                                    }
+                                                })"
+                                            >
+                                                {{ trans("shop::app.customers.account.addresses.index.delete")|safe }}                                            </button>
+                                        {% endcall %}
+                                        {% if not ((address.default_address) is truthy) %}                                            {% call(slot) component("shop::dropdown.menu.item", {}) %}
+                                                <form
+                                                    method="POST"
+                                                    ref="setAsDefault"
+                                                    action="{{ route("shop.customers.account.addresses.update.default", address.id) }}"
+                                                >
+                                                    <input type="hidden" name="_method" value="{{ "PATCH" }}">                                                    {{ csrf_field() }}
+                                                </form>
+
+                                                <button 
+                                                    type="button"
+                                                    class="w-full text-left"
+                                                    @click="$emitter.emit('open-confirm-modal', {
+                                                        agree: () => {
+                                                            $refs['setAsDefault'].submit()
+                                                        }
+                                                    })"
+                                                >
+                                                    {{ trans("shop::app.customers.account.addresses.index.set-as-default")|safe }}                                                </button>
+                                            {% endcall %}                                        {% endif %}                                    {% else %}
+                                    
+
+                                    
+                                {% endif %}{% endcall %}                            </div>
+                        </div>
+
+                        <p
+                            class="mt-6 text-zinc-500 wrap-anywhere max-md:mt-5 max-md:text-sm"
+                            v-pre
+                        >
+                            {{ address.address }},
+
+                            {{ address.city }}, 
+                            {{ address.state }}, {{ address.country }}, 
+                            {{ address.postcode }}
+                        </p>
+                    </div>    
+                {% endfor %}            </div>
+
+            {{ view_render_event("bagisto.shop.customers.account.addresses.list.after", {"addresses": addresses})|safe }}
+
+        {% else %}            <!-- Address Empty Page -->
+            <div class="grid items-center w-full py-32 m-auto text-center place-content-center justify-items-center">
+                <img 
+                    class="max-md:h-25 max-md:w-25"
+                    src="{{ bagisto_asset("images/no-address.png") }}" 
+                    alt="Empty Address" 
+                    title=""
+                >
+                
+                <p
+                    class="text-xl max-md:text-sm"
+                    role="heading"
+                >
+                    {{ trans("shop::app.customers.account.addresses.index.empty-address")|safe }}                </p>
+            </div>    
+        {% endif %}    </div>
+{% endif %}{% endcall %}

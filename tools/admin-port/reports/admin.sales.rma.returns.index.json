@@ -1,0 +1,18 @@
+{
+  "view": "admin.sales.rma.returns.index",
+  "page": "Admin/Sales/Rma/Returns/Index",
+  "file": "resources/js/pages/Admin/Sales/Rma/Returns/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.rma.list.before",
+    "bagisto.admin.rma.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

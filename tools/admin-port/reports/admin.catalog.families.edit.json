@@ -1,0 +1,32 @@
+{
+  "view": "admin.catalog.families.edit",
+  "page": "Admin/Catalog/Families/Edit",
+  "file": "resources/js/pages/Admin/Catalog/Families/Edit.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/families/edit/VFamilyAttributes.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.families.edit.edit_form_control.before",
+    "bagisto.admin.catalog.families.edit.card.attributes-panel.before",
+    "bagisto.admin.catalog.families.edit.card.attributes-panel.after",
+    "bagisto.admin.catalog.families.edit.card.accordion.general.before",
+    "bagisto.admin.catalog.families.edit.card.accordion.general.after",
+    "bagisto.admin.catalog.families.edit.edit_form_control.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.catalog.families.attributes-panel"
+  ],
+  "notes": []
+}

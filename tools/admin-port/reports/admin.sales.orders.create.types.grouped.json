@@ -1,0 +1,20 @@
+{
+  "view": "admin.sales.orders.create.types.grouped",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/types/grouped/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/types/grouped/VProductGroupedOptions.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.types.grouped.before",
+    "bagisto.admin.sales.order.create.types.grouped.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::quantity-changer"
+  ],
+  "notes": []
+}

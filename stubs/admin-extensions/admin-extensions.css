@@ -1,0 +1,14 @@
+/**
+ * The styles of the shop's admin extensions: Tailwind utilities the add-on components use, bound
+ * to the panel's theme (`vendor/rusty-register/theme.css`, published by `rusty-register:publish`),
+ * so a palette or control size changed there reaches add-on sections too.
+ *
+ * Only utilities are generated: the panel's own stylesheet already has the base styles.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./vendor/rusty-register/theme.css";
+
+@source "../js/admin-extensions.ts";
+@source "../js/vendor";

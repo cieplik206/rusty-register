@@ -1,0 +1,26 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/products/view/types/grouped.blade.php #}{% if product.type == "grouped" %}    {{ view_render_event("bagisto.shop.products.view.grouped_products.before", {"product": product})|safe }}
+
+    <div class="w-113.75 max-w-full max-sm:w-full">
+        {% set groupedProducts = product.grouped_products %}
+        {% if (((groupedProducts)|length)) is truthy %}            <div class="mt-8 grid gap-5 max-sm:mt-3 max-sm:gap-3">
+                {% for groupedProduct in (groupedProducts)|php_values %}                    {% if (groupedProduct.associated_product.type_instance.is_saleable) is truthy %}                        <div class="flex items-center justify-between gap-5">
+                            <div class="text-sm font-medium">
+                                <p class="">
+                                    {{ trans("shop::app.products.view.type.grouped.name")|safe }}                                </p>
+
+                                <p
+                                    class="mt-1.5 text-zinc-500"
+                                    v-pre
+                                >
+                                    {{ groupedProduct.associated_product.name ~ " + " ~ core().currency(groupedProduct.associated_product.type_instance.final_price) }}
+                                </p>
+
+                            </div>
+
+                            {{ component("shop::quantity-changer", {"name": "qty[" ~ (groupedProduct.associated_product_id) ~ "]", "value": groupedProduct.qty, "class": "gap-x-4 rounded-xl px-3 py-2.5 max-sm:py-1.5!", "@change": "updateQty($event, " ~ (groupedProduct.associated_product_id) ~ ")"}) }}                        </div>
+                    {% endif %}                {% endfor %}            </div>
+        {% endif %}        
+    </div>
+
+    {{ view_render_event("bagisto.shop.products.view.grouped_products.before", {"product": product})|safe }}
+{% endif %}

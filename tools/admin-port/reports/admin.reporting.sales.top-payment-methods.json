@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.sales.top-payment-methods",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/sales/top-payment-methods/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/sales/top-payment-methods/VReportingSalesTopPaymentMethods.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.sales.top-payment-methods"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

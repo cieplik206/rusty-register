@@ -1,0 +1,23 @@
+{
+  "view": "admin.sales.orders.create.cart.payment",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/cart/payment/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/cart/payment/VCartPaymentMethods.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.cart.payment.before",
+    "bagisto.admin.sales.order.create.cart.payment.after",
+    "bagisto.admin.sales.order.create.cart.payment.before",
+    "bagisto.admin.sales.order.create.cart.payment.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group.control",
+    "admin::shimmer.sales.orders.create.cart.payment"
+  ],
+  "notes": []
+}

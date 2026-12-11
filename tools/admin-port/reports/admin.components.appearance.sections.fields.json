@@ -1,0 +1,17 @@
+{
+  "view": "admin.components.appearance.sections.fields",
+  "page": null,
+  "file": "resources/js/admin/screens/components/appearance/sections/fields/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/appearance/sections/fields/VSectionFields.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::appearance.sections.code-editor"
+  ],
+  "notes": []
+}

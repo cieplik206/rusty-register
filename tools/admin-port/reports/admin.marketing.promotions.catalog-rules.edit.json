@@ -1,0 +1,44 @@
+{
+  "view": "admin.marketing.promotions.catalog-rules.edit",
+  "page": "Admin/Marketing/Promotions/CatalogRules/Edit",
+  "file": "resources/js/pages/Admin/Marketing/Promotions/CatalogRules/Edit.vue",
+  "components": [
+    "resources/js/admin/screens/marketing/promotions/catalog-rules/edit/VCatalogRuleConditionItem.vue",
+    "resources/js/admin/screens/marketing/promotions/catalog-rules/edit/VCatalogRuleEditForm.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.create.create_form_controls.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.create.create_form_controls.after",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.after",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.general.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.general.after",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.conditions.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.conditions.after",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.actions.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.actions.after",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.accordion.settings.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.accordion.settings.after",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.accordion.marketing_time.before",
+    "bagisto.admin.marketing.promotions.catalog_rules.edit.card.accordion.marketing_time.after"
+  ],
+  "core_methods": [
+    "getAllChannels",
+    "getChannelName"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::flat-picker.date",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.marketing.promotions.catalog-rules",
+    "admin::tree.view"
+  ],
+  "notes": []
+}

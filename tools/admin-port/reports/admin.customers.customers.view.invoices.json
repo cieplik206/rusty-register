@@ -1,0 +1,17 @@
+{
+  "view": "admin.customers.customers.view.invoices",
+  "page": null,
+  "file": "resources/js/admin/screens/customers/customers/view/invoices/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head"
+  ],
+  "notes": []
+}

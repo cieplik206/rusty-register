@@ -1,0 +1,26 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/emails/customers/rma/conversation/message.blade.php #}{% call(slot) component("shop::emails.layout", {}) %}{% if slot == "" %}    <div style="margin-bottom: 34px;">
+        <span style="font-size: 22px; font-weight: 600; color: #121A26;">
+            {{ trans("shop::app.rma.mail.seller-conversation.title")|safe }}        </span><br>
+
+        <!-- Heading -->
+        <p style="font-size: 16px; color: #5E5E5E; line-height: 24px;">
+            {{ trans("shop::app.rma.mail.customer-conversation.heading", {"name": rmaMessage.rma.order.customer.name})|safe }}👋
+        </p>
+
+        <!-- Conversation -->
+        <p style="font-size: 16px; color: #6B7280; line-height: 24px;">
+            {{ trans("shop::app.rma.mail.customer-conversation.quotes")|safe }}        </p>
+
+        <div style="margin-bottom: 20px; margin-top: 20px; display: flex; flex-direction: row; justify-content: space-between;">
+            <div style="line-height: 25px;">
+                <!-- Message -->
+                <div style="font-size: 16px; font-weight: bold; color: #1F2937;">
+                    {{ trans("shop::app.rma.mail.customer-conversation.message")|safe }}                </div>
+
+                <div style="font-size: 16px; color: #6B7280;">
+                    {{ rmaMessage.message }}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}{% endcall %}

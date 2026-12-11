@@ -1,0 +1,20 @@
+{
+  "view": "admin.sales.orders.create.recent-order-items",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/recent-order-items/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/recent-order-items/VRecentOrderItems.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.recent_order_items.before",
+    "bagisto.admin.sales.order.create.recent_order_items.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.sales.orders.create.items"
+  ],
+  "notes": []
+}

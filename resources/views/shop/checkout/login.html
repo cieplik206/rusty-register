@@ -1,0 +1,119 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/checkout/login.blade.php #}<!-- Checkout Login Vue JS Component -->
+<v-checkout-login>
+    <div class="flex items-center">
+        <span class="cursor-pointer text-base font-medium text-blue-700">
+            {{ trans("shop::app.checkout.login.title")|safe }}        </span>
+    </div>
+</v-checkout-login>
+
+{% call push_once("scripts", "shop::checkout.login#1") %}    {{ captcha_render_js()|safe }}
+
+    <script
+        type="text/x-template"
+        id="v-checkout-login-template"
+    >
+        <div>
+            <div class="flex items-center">
+                <span
+                    class="cursor-pointer text-base font-medium text-blue-700"
+                    role="button"
+                    @click="$refs.loginModel.open()"
+                >
+                    {{ trans("shop::app.checkout.login.title")|safe }}                </span>
+            </div>
+
+            <!-- Login Form -->
+            {% call(slot) component("shop::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div"}) %}
+                {{ view_render_event("bagisto.shop.checkout.login.before")|safe }}
+
+                <!-- Login form -->
+                <form @submit="handleSubmit($event, login)">
+                    {{ view_render_event("bagisto.shop.checkout.login.form_controls.before")|safe }}
+
+                    <!-- Login modal -->
+                    {% call(slot) component("shop::modal", {"ref": "loginModel"}, slots=["header", "content", "footer"]) %}{% if slot == "header" %}
+                            <h2 class="text-2xl font-medium max-md:text-base">
+                                {{ trans("shop::app.checkout.login.title")|safe }}                            </h2>
+                        {% elif slot == "content" %}
+                            <!-- Email -->
+                            {% call(slot) component("shop::form.control-group", {}) %}
+                                {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                                    {{ trans("shop::app.checkout.login.email")|safe }}                                {% endcall %}
+                                {{ component("shop::form.control-group.control", {"type": "email", "class": "px-6 py-4", "name": "email", "rules": "required|email", "label": trans("shop::app.checkout.login.email"), "placeholder": "email@example.com", "aria-label": trans("shop::app.checkout.login.email"), "aria-required": "true"}) }}
+                                {{ component("shop::form.control-group.error", {"control-name": "email"}) }}                            {% endcall %}
+                            <!-- Password -->
+                            {% call(slot) component("shop::form.control-group", {"class": "mb-0!"}) %}
+                                {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                                    {{ trans("shop::app.checkout.login.password")|safe }}                                {% endcall %}
+                                {{ component("shop::form.control-group.control", {"type": "password", "class": "px-6 py-4", "id": "password", "name": "password", "rules": "required|min:6", "label": trans("shop::app.checkout.login.password"), "placeholder": trans("shop::app.checkout.login.password"), "aria-label": trans("shop::app.checkout.login.password"), "aria-required": "true"}) }}
+                                {{ component("shop::form.control-group.error", {"control-name": "password"}) }}                            {% endcall %}
+                            <!-- Captcha -->
+                            {% if (core().getConfigData("customer.captcha.credentials.status")) is truthy %}                                {% call(slot) component("shop::form.control-group", {"class": "mt-5"}) %}
+                                    {{ captcha_render()|safe }}
+
+                                    {{ component("shop::form.control-group.error", {"control-name": "recaptcha_token"}) }}                                {% endcall %}                            {% endif %}                        {% elif slot == "footer" %}
+                            <div class="flex flex-wrap items-center gap-4">
+                                {{ component("shop::button", {"class": "primary-button max-w-none flex-auto rounded-xs px-11 py-3 max-md:rounded-lg max-md:py-1.5", "title": trans("shop::app.checkout.login.title"), ":loading": "isStoring", ":disabled": "isStoring"}) }}                            </div>
+                        {% else %}
+                        <!-- Modal Header -->
+                        
+
+                        <!-- Modal Content -->
+                        
+
+                        <!-- Modal Footer -->
+                        
+                    {% endif %}{% endcall %}
+                    {{ view_render_event("bagisto.shop.checkout.login.form_controls.after")|safe }}
+                </form>
+            {% endcall %}
+            {{ view_render_event("bagisto.shop.checkout.login.after")|safe }}
+        </div>
+    </script>
+
+    <script type="module">
+        app.component('v-checkout-login', {
+            template: '#v-checkout-login-template',
+
+            data() {
+                return {
+                    isStoring: false,
+                }
+            },
+
+            methods: {
+                login(params, {
+                    resetForm,
+                    setErrors
+                }) {
+                    this.isStoring = true;
+
+                    const captchaResponse = document.querySelector('[name="recaptcha_token"]')?.value
+
+                    params['recaptcha_token'] = captchaResponse;
+
+                    this.$axios.post("{{ route("shop.api.customers.session.create") }}", params)
+                        .then((response) => {
+                            this.isStoring = false;
+
+                            window.location.reload();
+                        })
+                        .catch((error) => {
+                            this.isStoring = false;
+
+                            if (error.response.status == 422) {
+                                setErrors(error.response.data.errors);
+
+                                return;
+                            }
+
+                            this.$emitter.emit('add-flash', {
+                                type: 'error',
+                                message: error.response.data.message
+                            });
+                        });
+                },
+            }
+        })
+    </script>
+{% endcall %}

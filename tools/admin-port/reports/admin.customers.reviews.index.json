@@ -1,0 +1,31 @@
+{
+  "view": "admin.customers.reviews.index",
+  "page": "Admin/Customers/Reviews/Index",
+  "file": "resources/js/pages/Admin/Customers/Reviews/Index.vue",
+  "components": [
+    "resources/js/admin/screens/customers/reviews/index/VReviewEditDrawer.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.customers.reviews.edit.before",
+    "bagisto.admin.customers.groups.edit.after",
+    "bagisto.admin.customers.reviews.list.before",
+    "bagisto.admin.customers.reviews.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head",
+    "admin::star-rating"
+  ],
+  "notes": []
+}

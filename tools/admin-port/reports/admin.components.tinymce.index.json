@@ -1,0 +1,81 @@
+{
+  "view": "admin.components.tinymce.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/tinymce/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/tinymce/VTinymce.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getConfigData",
+    "getCurrentLocale"
+  ],
+  "config_keys": [
+    "magic_ai.admin_features.text_generation.enabled",
+    "magic_ai.admin_features.text_generation.providers",
+    "magic_ai.general.settings.enabled"
+  ],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "ai_models_for_providers",
+      "line": 0
+    },
+    {
+      "kind": "external-script",
+      "detail": "\n        src=\"https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.6.2/tinymce.min.js\"\n        crossorigin=\"anonymous\"\n        referrerpolicy=\"no-referrer\"\n    ",
+      "line": 0
+    }
+  ]
+}

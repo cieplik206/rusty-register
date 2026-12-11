@@ -1,0 +1,207 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/customers/account/addresses/create.blade.php #}{% call(slot) component("shop::layouts.account", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.customers.account.addresses.create.add-address")|safe }}    {% else %}
+    <!-- Page Title -->
+    
+
+    <!-- Breadcrumbs -->
+    {% if (core().getConfigData("general.general.breadcrumbs.shop")) is truthy %}        {% call section("breadcrumbs") %}            {{ component("shop::breadcrumbs", {"name": "addresses.create"}) }}        {% endcall %}    {% endif %}
+    <div class="max-md:hidden">
+        {{ component("shop::layouts.account.navigation", {}) }}    </div>
+
+    <div class="mx-4 flex-auto max-md:mx-6 max-sm:mx-4">
+        <div class="mb-8 flex items-center max-md:mb-5">
+            <!-- Back Button -->
+            <a
+                class="grid md:hidden"
+                href="{{ route("shop.customers.account.addresses.index") }}"
+            >
+                <span class="icon-arrow-left rtl:icon-arrow-right text-2xl"></span>
+            </a>
+
+            <h2 class="text-2xl font-medium max-md:text-xl max-sm:text-base ltr:ml-2.5 md:ltr:ml-0 rtl:mr-2.5 md:rtl:mr-0">
+                {{ trans("shop::app.customers.account.addresses.create.add-address")|safe }}            </h2>
+        </div>
+
+        <v-create-customer-address>
+            <!--Address Shimmer-->
+            {{ component("shop::shimmer.form.control-group", {"count": 10}) }}        </v-create-customer-address>
+
+    </div>
+
+    {% call push("scripts") %}        <script
+            type="text/x-template"
+            id="v-create-customer-address-template"
+        >
+            <div>
+                {% call(slot) component("shop::form", {"action": route("shop.customers.account.addresses.store")}) %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.before")|safe }}
+
+                    <!--Company Name -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.company-name")|safe }}                        {% endcall %}            
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "company_name", "value": old("company_name"), "label": trans("shop::app.customers.account.addresses.create.company-name"), "placeholder": trans("shop::app.customers.account.addresses.create.company-name")}) }}            
+                        {{ component("shop::form.control-group.error", {"control-name": "company_name"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.company_name.after")|safe }}
+
+                    <!-- First Name -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.first-name")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "first_name", "rules": "required", "value": old("first_name"), "label": trans("shop::app.customers.account.addresses.create.first-name"), "placeholder": trans("shop::app.customers.account.addresses.create.first-name")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "first_name"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.first_name.after")|safe }}
+
+                    <!-- Last Name  -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.last-name")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "last_name", "rules": "required", "value": old("last_name"), "label": trans("shop::app.customers.account.addresses.create.last-name"), "placeholder": trans("shop::app.customers.account.addresses.create.last-name")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "last_name"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.last_name.after")|safe }}
+
+                    <!-- E-mail -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.email")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "email", "name": "email", "rules": "required|email", "value": old("email"), "label": trans("shop::app.customers.account.addresses.create.email"), "placeholder": trans("shop::app.customers.account.addresses.create.email")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "email"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.email.after")|safe }}
+
+                    <!-- Vat Id -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.vat-id")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "vat_id", "value": old("vat_id"), "label": trans("shop::app.customers.account.addresses.create.vat-id"), "placeholder": trans("shop::app.customers.account.addresses.create.vat-id")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "vat_id"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.vat_id.after")|safe }}
+
+                    <!-- Street Address -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.street-address")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "address[]", "rules": "required|address", "value": ((old("address"))|php_first), "label": trans("shop::app.customers.account.addresses.create.street-address"), "placeholder": trans("shop::app.customers.account.addresses.create.street-address")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "address[]"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.street_address.after")|safe }}
+
+                    {% if (core().getConfigData("customer.address.information.street_lines")) is truthy and core().getConfigData("customer.address.information.street_lines") > 1 %}                        {% for i in range(1, core().getConfigData("customer.address.information.street_lines")) %}                            {{ component("shop::form.control-group.control", {"type": "text", "name": "address[" ~ (i) ~ "]", "value": old("address." ~ i), "rules": "address", "label": trans("shop::app.customers.account.addresses.create.street-address"), "placeholder": trans("shop::app.customers.account.addresses.create.street-address")}) }}
+                            {{ component("shop::form.control-group.error", {"class": "mb-2", "name": "address[" ~ (i) ~ "]"}) }}                        {% endfor %}                    {% endif %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.street_address.after")|safe }}
+
+                    <!-- Country List-->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isCountryRequired()) is truthy else ""))}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.country")|safe }}                        {% endcall %}            
+                        {% call(slot) component("shop::form.control-group.control", {"type": "select", "name": "country", "rules": (("required" if (core().isCountryRequired()) is truthy else "")), "v-model": "country", "aria-label": trans("shop::app.customers.account.addresses.create.country"), "label": trans("shop::app.customers.account.addresses.create.country"), "@change": "state = ''"}) %}
+                            <option value="">
+                                {{ trans("shop::app.customers.account.addresses.create.select-country")|safe }}                            </option>
+            
+                            {% for country in (core().countries())|php_values %}                                <option value="{{ country.code }}">{{ country.name }}</option>
+                            {% endfor %}                        {% endcall %}            
+                        {{ component("shop::form.control-group.error", {"control-name": "country"}) }}                    {% endcall %}        
+                    <!-- State Name -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isStateRequired()) is truthy else ""))}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.state")|safe }}                        {% endcall %}        
+                        <template v-if="haveStates()">
+                            {% call(slot) component("shop::form.control-group.control", {"type": "select", "id": "state", "name": "state", "rules": (("required" if (core().isStateRequired()) is truthy else "")), "v-model": "state", "label": trans("shop::app.customers.account.addresses.create.state"), "placeholder": trans("shop::app.customers.account.addresses.create.state")}) %}
+                                <option 
+                                    v-for='(state, index) in countryStates[country]'
+                                    :value="state.code"
+                                >
+                                    {{ "{{" }} state.default_name }}
+                                </option>
+                            {% endcall %}                        </template>
+        
+                        <template v-else>
+                            {{ component("shop::form.control-group.control", {"type": "text", "name": "state", "value": old("state"), "v-model": "state", "rules": (("required" if (core().isStateRequired()) is truthy else "")), "label": trans("shop::app.customers.account.addresses.create.state"), "placeholder": trans("shop::app.customers.account.addresses.create.state")}) }}                        </template>
+        
+                        {{ component("shop::form.control-group.error", {"control-name": "state"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.state.after")|safe }}
+
+                    <!-- City -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.city")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "city", "rules": "required", "value": old("city"), "label": trans("shop::app.customers.account.addresses.create.city"), "placeholder": trans("shop::app.customers.account.addresses.create.city")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "city"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.city.after")|safe }}
+
+                    <!-- Post Code -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isPostCodeRequired()) is truthy else ""))}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.post-code")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "postcode", "rules": (("required" if (core().isPostCodeRequired()) is truthy else "")) ~ "|postcode", "value": old("postcode"), "label": trans("shop::app.customers.account.addresses.create.post-code"), "placeholder": trans("shop::app.customers.account.addresses.create.post-code")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "postcode"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.postcode.after")|safe }}
+
+                    <!-- Contact -->
+                    {% call(slot) component("shop::form.control-group", {}) %}
+                        {% call(slot) component("shop::form.control-group.label", {"class": "required"}) %}
+                            {{ trans("shop::app.customers.account.addresses.create.phone")|safe }}                        {% endcall %}
+                        {{ component("shop::form.control-group.control", {"type": "text", "name": "phone", "rules": "required|phone", "value": old("phone"), "label": trans("shop::app.customers.account.addresses.create.phone"), "placeholder": trans("shop::app.customers.account.addresses.create.phone")}) }}
+                        {{ component("shop::form.control-group.error", {"control-name": "phone"}) }}                    {% endcall %}
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.phone.after")|safe }}
+
+                    <!-- Set As Default -->
+                    <div class="text-md mb-4 flex select-none items-center gap-x-1.5 text-zinc-500">
+                        <input
+                            type="checkbox"
+                            name="default_address"
+                            value="1"
+                            id="default_address"
+                            class="peer sr-only cursor-pointer"
+                        >
+
+                        <label
+                            class="icon-uncheck peer-checked:icon-check-box cursor-pointer text-2xl text-navyBlue peer-checked:text-navyBlue peer-focus-visible:ring-2 peer-focus-visible:ring-navyBlue peer-focus-visible:ring-offset-2 peer-focus-visible:outline-hidden rounded-sm"
+                            for="default_address"
+                        >
+                        </label>
+
+                        <label 
+                            class="block cursor-pointer text-base max-md:text-sm"
+                            for="default_address"
+                        >
+                            {{ trans("shop::app.customers.account.addresses.create.set-as-default")|safe }}                        </label>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="primary-button m-0 block rounded-2xl px-11 py-3 text-center text-base max-md:w-full max-md:max-w-full max-md:rounded-lg max-md:py-2 max-sm:py-1.5"
+                    >
+                        {{ trans("shop::app.customers.account.addresses.create.save")|safe }}                    </button>
+
+                    {{ view_render_event("bagisto.shop.customers.account.addresses.create_form_controls.after")|safe }}
+                {% endcall %}                {{ view_render_event("bagisto.shop.customers.account.address.create.after")|safe }}
+            </div>
+        </script>
+    
+        <script type="module">
+            app.component('v-create-customer-address', {
+                template: '#v-create-customer-address-template',
+    
+                data() {
+                    return {
+                        country: "{{ old("country") }}",
+
+                        state: "{{ old("state") }}",
+
+                        countryStates: {{ (core().groupedStatesByCountries())|json_encode|safe }},
+                    }
+                },
+    
+                methods: {
+                    haveStates() {
+                        /*
+                        * The double negation operator is used to convert the value to a boolean.
+                        * It ensures that the final result is a boolean value,
+                        * true if the array has a length greater than 0, and otherwise false.
+                        */
+                        return !!this.countryStates[this.country]?.length;
+                    },
+                }
+            });
+        </script>
+    {% endcall %}
+{% endif %}{% endcall %}

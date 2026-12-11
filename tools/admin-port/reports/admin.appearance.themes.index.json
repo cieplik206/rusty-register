@@ -1,0 +1,29 @@
+{
+  "view": "admin.appearance.themes.index",
+  "page": "Admin/Appearance/Themes/Index",
+  "file": "resources/js/pages/Admin/Appearance/Themes/Index.vue",
+  "components": [
+    "resources/js/admin/screens/appearance/themes/index/VAppearanceThemes.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.appearance.themes.index.before",
+    "bagisto.admin.appearance.themes.list.before",
+    "bagisto.admin.appearance.themes.list.after",
+    "bagisto.admin.appearance.themes.index.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.image"
+  ],
+  "notes": []
+}

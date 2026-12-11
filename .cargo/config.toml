@@ -1,0 +1,5 @@
+include = [{ path = "config.local.toml", optional = true }]
+
+# Some admin handlers nest deeply enough to overflow the default 2 MB test-thread stack.
+[env]
+RUST_MIN_STACK = "16777216"

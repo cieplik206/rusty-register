@@ -1,0 +1,15 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/products/view/types/booking/default.blade.php #}<div class="grid grid-cols-1 gap-6">
+    {% if ((bookingProduct["default_slot"]["booking_type"] if bookingProduct is defined and bookingProduct is not none and bookingProduct["default_slot"] is defined and bookingProduct["default_slot"] is not none and bookingProduct["default_slot"]["booking_type"] is defined and bookingProduct["default_slot"]["booking_type"] is not none else "")) == "many" and (bookingProduct["default_slot"]["duration"]) is truthy %}        <div class="flex gap-3">
+            <span class="icon-calendar text-2xl"></span>
+
+            <div class="grid grid-cols-1 gap-1.5 text-sm font-medium">
+                <p class="text-[#6E6E6E]">
+                    {{ trans("shop::app.products.view.type.booking.default.slot-duration")|safe }} :
+                </p>
+
+                <div>
+                    {{ trans("shop::app.products.view.type.booking.default.slot-duration-in-minutes", {"minutes": bookingProduct["default_slot"]["duration"]})|safe }}                </div>
+            </div>
+        </div>
+    {% endif %}
+    {% with bookingProduct = bookingProduct %}{% include "shop.products.view.types.booking.slots" %}{% endwith %}</div>

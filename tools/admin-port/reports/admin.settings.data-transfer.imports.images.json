@@ -1,0 +1,23 @@
+{
+  "view": "admin.settings.data-transfer.imports.images",
+  "page": null,
+  "file": "resources/js/admin/screens/settings/data-transfer/imports/images/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error"
+  ],
+  "notes": [
+    {
+      "kind": "module-code",
+      "detail": "(function () {\n    /**\n     * Both elements are looked up on every call, and the listener sits on\n     * the document rather than the select. This script is parsed before the\n     * root Vue app mount",
+      "line": 0
+    }
+  ]
+}

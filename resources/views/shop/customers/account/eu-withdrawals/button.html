@@ -1,0 +1,12 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/customers/account/eu-withdrawals/button.blade.php #}{% set euWithdrawalChannelCode = order.channel.code %}{% set euWithdrawalEnabled = (core().getConfigData("sales.eu_withdrawal.general.enabled", euWithdrawalChannelCode))|truthy %}{% set existingWithdrawal = (order.existing_withdrawal if euWithdrawalEnabled else none) %}
+{% if (euWithdrawalEnabled) is truthy %}    {% if (existingWithdrawal) is truthy %}        <a
+            class="{{ (variant if variant is defined and variant is not none else "secondary-button border-zinc-200 px-5 py-3 font-normal max-md:hidden") }}"
+            href="{{ route("shop.customers.account.eu_withdrawal.show", existingWithdrawal.uuid) }}"
+        >
+            {{ trans("shop::app.eu-withdrawal.button.view-existing")|safe }}        </a>
+    {% else %}        <a
+            class="{{ (variant if variant is defined and variant is not none else "primary-button px-5 py-3 font-normal max-md:hidden") }}"
+            href="{{ route("shop.customers.account.eu_withdrawal.create", order.id) }}"
+        >
+            {{ trans("shop::app.eu-withdrawal.button.withdraw")|safe }}        </a>
+    {% endif %}{% endif %}

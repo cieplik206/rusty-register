@@ -1,0 +1,19 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/cms/page.blade.php #}<!-- SEO Meta Content -->
+{% call push("meta") %}    <meta name="title" content="{{ page.meta_title }}" />
+
+    <meta name="description" content="{{ page.meta_description }}" />
+
+    <meta name="keywords" content="{{ page.meta_keywords }}" />
+{% endcall %}
+<!-- Page Layout -->
+{% call(slot) component("shop::layouts", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ page.meta_title }}
+    {% else %}
+    <!-- Page Title -->
+    
+
+    <!-- Page Content -->
+    <div class="container mt-8 px-15 max-lg:px-8">
+        {{ page.html_content|safe }}
+    </div>
+{% endif %}{% endcall %}

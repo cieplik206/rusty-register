@@ -1,0 +1,19 @@
+{
+  "view": "admin.components.table.tbody.tr",
+  "page": null,
+  "file": "resources/js/admin/screens/components/table/tbody/tr/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

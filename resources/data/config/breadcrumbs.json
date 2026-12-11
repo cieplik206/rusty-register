@@ -1,0 +1,9 @@
+{
+    "view": "breadcrumbs::bootstrap5",
+    "files": "routes/breadcrumbs.php",
+    "unnamed-route-exception": true,
+    "missing-route-bound-breadcrumb-exception": true,
+    "invalid-named-breadcrumb-exception": true,
+    "manager-class": "Diglactic\\Breadcrumbs\\Manager",
+    "generator-class": "Diglactic\\Breadcrumbs\\Generator"
+}

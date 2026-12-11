@@ -1,0 +1,36 @@
+{
+  "view": "admin.customers.customers.view.address.create",
+  "page": null,
+  "file": "resources/js/admin/screens/customers/customers/view/address/create/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/customers/customers/view/address/create/VCreateCustomerAddress.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.customers.addresses.create.before",
+    "bagisto.admin.customers.addresses.create.create_form_controls.before",
+    "bagisto.admin.customers.addresses.create.before",
+    "bagisto.admin.customers.create.after",
+    "bagisto.admin.customers.addresses.create.create_form_controls.after",
+    "bagisto.admin.customers.addresses.create.after"
+  ],
+  "core_methods": [
+    "countries",
+    "getConfigData",
+    "groupedStatesByCountries"
+  ],
+  "config_keys": [
+    "customer.address.information.street_lines"
+  ],
+  "blade_components": [
+    "admin::button",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

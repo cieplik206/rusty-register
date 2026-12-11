@@ -1,0 +1,34 @@
+{
+  "view": "admin.settings.locales.index",
+  "page": "Admin/Settings/Locales/Index",
+  "file": "resources/js/pages/Admin/Settings/Locales/Index.vue",
+  "components": [
+    "resources/js/admin/screens/settings/locales/index/VLocales.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.locales.create.before",
+    "bagisto.admin.settings.locales.create.after",
+    "bagisto.admin.settings.locales.create_form_controls.before",
+    "bagisto.admin.settings.locale.create.before",
+    "bagisto.admin.settings.locale.create.after",
+    "bagisto.admin.settings.locales.create_form_controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::modal",
+    "admin::shimmer.datagrid",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

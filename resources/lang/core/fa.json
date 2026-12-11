@@ -1,0 +1,30 @@
+{
+    "app": {
+        "errors": {
+            "invalid-svg": "فایل SVG قابل خواندن نبود، بنابراین بارگذاری نشد. لطفاً یک فایل SVG معتبر بارگذاری کنید."
+        },
+        "path-hint": {
+            "template": "Template",
+            "parents": "Parents"
+        },
+        "currency-position": {
+            "options": {
+                "left": "چپ",
+                "left-with-space": "چپ با فاصله",
+                "right": "راست",
+                "right-with-space": "راست با فاصله"
+            }
+        }
+    },
+    "validation": {
+        "address": "attribute : فقط می تواند آلفا، عدد، فاصله، کاما و خط تیره را بپذیرد.",
+        "alpha-numeric-space": "attribute : فقط می تواند آلفا، عدد و فاصله را بپذیرد.",
+        "code": "attribute : باید معتبر باشد.",
+        "comma-separated-integer": "فیلد :attribute باید عددی باشد و ممکن است حاوی کاما باشد.",
+        "decimal": "attribute : باید معتبر باشد.",
+        "phone-number": "attribute : باید شماره تلفن معتبر باشد.",
+        "postcode": ":attribute باید یک کد پستی معتبر باشد.",
+        "regex": ":attribute باید یک عبارت باقاعده معتبر باشد، به همراه جداکننده‌ها.",
+        "slug": "attribute : باید اسلاگ معتبر باشد."
+    }
+}

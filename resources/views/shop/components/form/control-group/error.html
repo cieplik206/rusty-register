@@ -1,0 +1,13 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/form/control-group/error.blade.php #}
+<v-error-message
+    {{ attributes(attrs) }}
+    name="{{ (name if name is defined and name is not none else controlName) }}"
+    v-slot="{ message }"
+>
+    <p
+        {{ attributes(attrs).merge({"class": "text-red-500 text-xs italic"}) }}
+        data-field-error
+        v-text="message"
+    >
+    </p>
+</v-error-message>

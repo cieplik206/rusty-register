@@ -1,0 +1,18 @@
+{
+  "view": "admin.catalog.families.index",
+  "page": "Admin/Catalog/Families/Index",
+  "file": "resources/js/pages/Admin/Catalog/Families/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.families.list.before",
+    "bagisto.admin.catalog.families.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

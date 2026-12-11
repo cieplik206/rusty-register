@@ -1,0 +1,27 @@
+{
+  "view": "admin.settings.users.index",
+  "page": "Admin/Settings/Users/Index",
+  "file": "resources/js/pages/Admin/Settings/Users/Index.vue",
+  "components": [
+    "resources/js/admin/screens/settings/users/index/VUsers.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::modal",
+    "admin::shimmer.datagrid",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

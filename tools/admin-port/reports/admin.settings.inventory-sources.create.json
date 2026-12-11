@@ -1,0 +1,38 @@
+{
+  "view": "admin.settings.inventory-sources.create",
+  "page": "Admin/Settings/InventorySources/Create",
+  "file": "resources/js/pages/Admin/Settings/InventorySources/Create.vue",
+  "components": [
+    "resources/js/admin/screens/settings/inventory-sources/create/VSourceAddress.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.inventory_sources.create.before",
+    "bagisto.admin.settings.inventory_sources.create.create_form_controls.before",
+    "bagisto.admin.settings.inventory_sources.create.card.general.before",
+    "bagisto.admin.settings.inventory_sources.create.card.general.after",
+    "bagisto.admin.settings.inventory_sources.create.card.contact_info.before",
+    "bagisto.admin.settings.inventory_sources.create.card.contact_info.after",
+    "bagisto.admin.settings.inventory_sources.create.card.address.before",
+    "bagisto.admin.settings.inventory_sources.create.card.address.after",
+    "bagisto.admin.settings.inventory_sources.create.card.accordion.settings.before",
+    "bagisto.admin.settings.inventory_sources.create.card.accordion.settings.after",
+    "bagisto.admin.settings.inventory_sources.create.create_form_controls.after",
+    "bagisto.admin.settings.inventory_sources.create.after"
+  ],
+  "core_methods": [
+    "countries",
+    "groupedStatesByCountries"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

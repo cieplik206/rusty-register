@@ -1,0 +1,21 @@
+{
+  "view": "admin.components.flat-picker.time",
+  "page": null,
+  "file": "resources/js/admin/screens/components/flat-picker/time/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/flat-picker/time/VTimePicker.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

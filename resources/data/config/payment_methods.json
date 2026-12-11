@@ -1,0 +1,101 @@
+{
+    "stripe": {
+        "class": "Webkul\\Stripe\\Payment\\Stripe",
+        "code": "stripe",
+        "title": "Stripe",
+        "description": "Stripe",
+        "active": true,
+        "sandbox": true,
+        "api_test_key": "API_TEST_KEY",
+        "api_test_publishable_key": "API_TEST_PUBLISHABLE_KEY",
+        "sort": 1
+    },
+    "razorpay": {
+        "class": "Webkul\\Razorpay\\Payment\\RazorpayPayment",
+        "code": "razorpay",
+        "title": "Razorpay",
+        "description": "Razorpay",
+        "active": true,
+        "sandbox": true,
+        "test_client_id": "TEST_CLIENT_ID",
+        "test_client_secret": "TEST_CLIENT_SECRET",
+        "sort": 2
+    },
+    "phonepe": {
+        "code": "phonepe",
+        "title": "PhonePe",
+        "description": "PhonePe",
+        "class": "Webkul\\PhonePe\\Payment\\PhonePe",
+        "active": true,
+        "sandbox": true,
+        "client_id": "CLIENT_ID",
+        "client_secret": "CLIENT_SECRET",
+        "merchant_id": "MERCHANT_ID",
+        "sort": 4
+    },
+    "paypal_smart_button": {
+        "class": "Webkul\\Paypal\\Payment\\SmartButton",
+        "code": "paypal_smart_button",
+        "title": "PayPal Smart Button",
+        "description": "PayPal",
+        "active": true,
+        "client_id": "sb",
+        "accepted_currencies": "USD",
+        "sandbox": true,
+        "sort": 5
+    },
+    "paypal_standard": {
+        "class": "Webkul\\Paypal\\Payment\\Standard",
+        "code": "paypal_standard",
+        "title": "PayPal Standard",
+        "description": "PayPal Standard",
+        "active": true,
+        "business_account": "test@webkul.com",
+        "sandbox": true,
+        "sort": 6
+    },
+    "cashondelivery": {
+        "class": "Webkul\\Payment\\Payment\\CashOnDelivery",
+        "code": "cashondelivery",
+        "title": "Cash On Delivery",
+        "description": "Cash On Delivery",
+        "active": true,
+        "generate_invoice": false,
+        "sort": 7
+    },
+    "moneytransfer": {
+        "class": "Webkul\\Payment\\Payment\\MoneyTransfer",
+        "code": "moneytransfer",
+        "title": "Money Transfer",
+        "description": "Money Transfer",
+        "active": true,
+        "generate_invoice": false,
+        "sort": 8
+    },
+    "payu": {
+        "class": "Webkul\\PayU\\Payment\\PayU",
+        "code": "payu",
+        "title": "PayU",
+        "description": "PayU",
+        "active": true,
+        "sandbox": true,
+        "merchant_key": "MERCHANT_KEY",
+        "merchant_salt": "MERCHANT_SALT",
+        "sort": 3
+    },
+    "payglocal": {
+        "code": "payglocal",
+        "title": "PayGlocal",
+        "description": "PayGlocal",
+        "class": "Webkul\\PayGlocal\\Payment\\PayGlocal",
+        "active": true,
+        "sandbox": true,
+        "merchant_id": "MERCHANT_ID",
+        "public_key_id": "PUBLIC_KEY_ID",
+        "private_key_id": "PRIVATE_KEY_ID",
+        "payglocal_public_key": "PAYGLOCAL_PUBLIC_KEY",
+        "merchant_private_key": "MERCHANT_PRIVATE_KEY",
+        "accepted_currencies": "USD",
+        "sort": 9
+    }
+}

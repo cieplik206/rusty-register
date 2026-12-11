@@ -1,0 +1,23 @@
+mod rma;
+mod rma_additional_field;
+mod rma_custom_field;
+mod rma_custom_field_option;
+mod rma_image;
+mod rma_item;
+mod rma_message;
+mod rma_reason;
+mod rma_reason_resolution;
+mod rma_rule;
+mod rma_status;
+
+pub use rma::RMA;
+pub use rma_additional_field::RMAAdditionalField;
+pub use rma_custom_field::RMACustomField;
+pub use rma_custom_field_option::RMACustomFieldOption;
+pub use rma_image::RMAImage;
+pub use rma_item::RMAItem;
+pub use rma_message::RMAMessage;
+pub use rma_reason::RMAReason;
+pub use rma_reason_resolution::RMAReasonResolution;
+pub use rma_rule::RMARule;
+pub use rma_status::RMAStatus;

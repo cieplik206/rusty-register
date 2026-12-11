@@ -1,0 +1,21 @@
+{
+  "view": "admin.components.star-rating.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/star-rating/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/star-rating/VStarRating.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

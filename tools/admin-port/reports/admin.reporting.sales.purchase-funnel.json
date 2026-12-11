@@ -1,0 +1,17 @@
+{
+  "view": "admin.reporting.sales.purchase-funnel",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/sales/purchase-funnel/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/sales/purchase-funnel/VReportingSalesPurchaseFunnel.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.sales.purchase-funnel"
+  ],
+  "notes": []
+}

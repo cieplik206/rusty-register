@@ -1,0 +1,25 @@
+{
+  "view": "admin.reporting.view",
+  "page": "Admin/Reporting/View",
+  "file": "resources/js/pages/Admin/Reporting/View.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/view/VReportingStatsTable.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getAllChannels",
+    "getCurrentLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::date-range-picker",
+    "admin::dropdown",
+    "admin::dropdown.menu.item",
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head",
+    "admin::shimmer.reporting.view"
+  ],
+  "notes": []
+}

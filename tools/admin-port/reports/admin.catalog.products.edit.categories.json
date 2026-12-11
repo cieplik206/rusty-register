@@ -1,0 +1,23 @@
+{
+  "view": "admin.catalog.products.edit.categories",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/categories/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/categories/VProductCategories.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.categories.before",
+    "bagisto.admin.catalog.product.edit.form.categories.controls.before",
+    "bagisto.admin.catalog.product.edit.form.categories.controls.after",
+    "bagisto.admin.catalog.product.edit.form.categories.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.tree",
+    "admin::tree.view"
+  ],
+  "notes": []
+}

@@ -1,0 +1,29 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/emails/customers/rma/status.blade.php #}{% call(slot) component("shop::emails.layout", {}) %}{% if slot == "" %}    <div style="margin-bottom: 34px;">
+        <!-- Title -->
+        <span style="font-size: 22px;font-weight: 600;color: #121A26">
+            {{ trans("shop::app.rma.mail.status.title")|safe }}        </span>
+        
+        <br>
+
+        <!-- Customer Name -->
+        <p style="font-size: 16px;color: #5E5E5E;line-height: 24px;">
+            {{ trans("shop::app.rma.mail.status.heading", {"name": rma.order.customer.name})|safe }},👋
+        </p>
+
+        <!-- RMA ID -->
+        <p style="font-size: 16px;color: #5E5E5E;line-height: 24px;">
+            {{ trans("shop::app.rma.mail.status.your-rma-id")|safe }}            {{ trans("shop::app.rma.mail.status.status-change", {"id": "<a href=\"" ~ route("shop.customers.account.rma.view", rma.id) ~ "\" style=\"color: #0041FF; font-weight: bold;\">#" ~ rma.id ~ "</a>"})|safe }}        </p>
+
+        <!-- Status -->
+        <div style="margin-bottom: 20px; margin-top: 20px; display: flex; flex-direction: row; justify-content: space-between;">
+            <div style="line-height: 25px;">
+                <div style="font-size: 16px; font-weight: bold; color: #242424;">
+                    {{ trans("shop::app.rma.mail.status.status")|safe }} :
+                    <span style="font-size: 16px; color: #5E5E5E; line-height: 24px;">
+                       {{ rma.status.title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}{% endcall %}

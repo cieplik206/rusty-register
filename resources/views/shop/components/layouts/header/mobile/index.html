@@ -1,0 +1,546 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/layouts/header/mobile/index.blade.php #}<!--
+    This code needs to be refactored to reduce the amount of PHP in the Blade
+    template as much as possible.
+-->
+{% set showCompare = (core().getConfigData("catalog.products.settings.compare_option"))|truthy %}{% set showWishlist = (core().getConfigData("customer.settings.wishlist.wishlist_option"))|truthy %}
+<div class="flex flex-wrap gap-4 px-4 pt-6 pb-4 shadow-xs lg:hidden">
+    <div class="flex items-center justify-between w-full">
+        <!-- Left Navigation -->
+        <div class="flex items-center gap-x-1.5">
+            {{ view_render_event("bagisto.shop.components.layouts.header.mobile.drawer.before")|safe }}
+
+            <!-- Drawer -->
+            <v-mobile-drawer></v-mobile-drawer>
+
+            {{ view_render_event("bagisto.shop.components.layouts.header.mobile.drawer.after")|safe }}
+
+            {{ view_render_event("bagisto.shop.components.layouts.header.mobile.logo.before")|safe }}
+
+            <a
+                href="{{ route("shop.home.index") }}"
+                class="flex max-h-7.5 items-center"
+                aria-label="{{ trans("shop::app.components.layouts.header.mobile.bagisto")|safe }}"
+            >
+                <img
+                    class="block"
+                    src="{{ ((core().getCurrentChannel().logo_url)|if_null(bagisto_asset("images/logo.svg"))) }}"
+                    alt="{{ (core().getCurrentChannel().logo_alt if (core().getCurrentChannel().logo_alt) is truthy else config("app.name")) }}"
+                    width="131"
+                    height="29"
+                >
+            </a>
+
+            {{ view_render_event("bagisto.shop.components.layouts.header.mobile.logo.after")|safe }}
+        </div>
+
+        <!-- Right Navigation -->
+        <div>
+            <div class="flex items-center gap-x-5 max-md:gap-x-4">
+                {{ view_render_event("bagisto.shop.components.layouts.header.mobile.compare.before")|safe }}
+
+                {% if (showCompare) is truthy %}                    <a
+                        href="{{ route("shop.compare.index") }}"
+                        aria-label="{{ trans("shop::app.components.layouts.header.mobile.compare")|safe }}"
+                    >
+                        <span class="text-2xl cursor-pointer icon-compare"></span>
+                    </a>
+                {% endif %}
+                {{ view_render_event("bagisto.shop.components.layouts.header.mobile.compare.after")|safe }}
+
+                {{ view_render_event("bagisto.shop.components.layouts.header.mobile.mini_cart.before")|safe }}
+
+                {% if (core().getConfigData("sales.checkout.shopping_cart.cart_page")) is truthy %}                    {% include "shop.checkout.cart.mini-cart" %}                {% endif %}
+                {{ view_render_event("bagisto.shop.components.layouts.header.mobile.mini_cart.after")|safe }}
+
+                <!-- For Large screens -->
+                <div class="max-md:hidden">
+                    {% call(slot) component("shop::dropdown", {"position": "bottom-" ~ (("right" if core().getCurrentLocale().direction == "ltr" else "left"))}, slots=["toggle", "content", "content"], slot_attrs={"content": {"class": "p-0!"}}) %}{% if slot == "toggle" %}
+                            <button
+                                type="button"
+                                class="inline-block text-2xl cursor-pointer icon-users"
+                                aria-label="{{ trans("shop::app.components.layouts.header.mobile.account")|safe }}"
+                            ></button>
+                        {% elif slot == "content" and not auth_check("customer") %}
+                                    <div class="grid gap-2.5">
+                                        <p class="text-xl font-dmserif">
+                                            {{ trans("shop::app.components.layouts.header.mobile.welcome-guest")|safe }}                                        </p>
+
+                                        <p class="text-sm">
+                                            {{ trans("shop::app.components.layouts.header.mobile.dropdown-text")|safe }}                                        </p>
+                                    </div>
+
+                                    <p class="w-full mt-3 border border-zinc-200"></p>
+
+                                    {{ view_render_event("bagisto.shop.components.layouts.header.mobile.index.customers_action.before")|safe }}
+
+                                    <div class="flex gap-4 mt-6">
+                                        {{ view_render_event("bagisto.shop.components.layouts.header.mobile.index.sign_in_button.before")|safe }}
+
+                                    <a
+                                        href="{{ route("shop.customer.session.create") }}"
+                                        class="block py-4 m-0 mx-auto text-base font-medium text-center text-white cursor-pointer w-max rounded-2xl bg-navyBlue px-7 ltr:ml-0 rtl:mr-0"
+                                    >
+                                            {{ trans("shop::app.components.layouts.header.mobile.sign-in")|safe }}                                        </a>
+
+                                    <a
+                                        href="{{ route("shop.customers.register.index") }}"
+                                        class="m-0 mx-auto block w-max cursor-pointer rounded-2xl border-2 border-navyBlue bg-white px-7 py-3.5 text-center text-base font-medium text-navyBlue ltr:ml-0 rtl:mr-0"
+                                    >
+                                            {{ trans("shop::app.components.layouts.header.mobile.sign-up")|safe }}                                        </a>
+
+                                        {{ view_render_event("bagisto.shop.components.layouts.header.mobile.index.sign_in_button.after")|safe }}
+                                    </div>
+
+                                    {{ view_render_event("bagisto.shop.components.layouts.header.mobile.index.customers_action.after")|safe }}
+                                    {% elif slot == "content" %}
+                                        <div class="grid gap-2.5 p-5 pb-0">
+                                            <p class="text-xl font-dmserif" v-pre>
+                                        {{ trans("shop::app.components.layouts.header.mobile.welcome")|safe }}’
+                                                {{ auth_user("customer").first_name }}
+                                            </p>
+
+                                            <p class="text-sm">
+                                                {{ trans("shop::app.components.layouts.header.mobile.dropdown-text")|safe }}                                            </p>
+                                        </div>
+
+                                        <p class="w-full mt-3 border border-zinc-200"></p>
+
+                                        <div class="mt-2.5 grid gap-1 pb-2.5">
+                                            {{ view_render_event("bagisto.shop.components.layouts.header.mobile.index.profile_dropdown.links.before")|safe }}
+
+                                    <a
+                                        class="px-5 py-2 text-base cursor-pointer"
+                                        href="{{ route("shop.customers.account.profile.index") }}"
+                                    >
+                                                {{ trans("shop::app.components.layouts.header.mobile.profile")|safe }}                                            </a>
+
+                                    <a
+                                        class="px-5 py-2 text-base cursor-pointer"
+                                        href="{{ route("shop.customers.account.orders.index") }}"
+                                    >
+                                                {{ trans("shop::app.components.layouts.header.mobile.orders")|safe }}                                            </a>
+
+                                            {% if (showWishlist) is truthy %}                                        <a
+                                            class="px-5 py-2 text-base cursor-pointer"
+                                            href="{{ route("shop.customers.account.wishlist.index") }}"
+                                        >
+                                                    {{ trans("shop::app.components.layouts.header.mobile.wishlist")|safe }}                                                </a>
+                                            {% endif %}
+                                            <!--Customers logout-->
+                                            {% if auth_check("customer") %}                                        {{ component("shop::form", {"method": "DELETE", "action": (route("shop.customer.session.destroy")), "id": "customerLogout"}) }}
+                                        <a
+                                            class="px-5 py-2 text-base cursor-pointer"
+                                                    href="{{ route("shop.customer.session.destroy") }}"
+                                            onclick="event.preventDefault(); document.getElementById('customerLogout').submit();"
+                                        >
+                                                    {{ trans("shop::app.components.layouts.header.mobile.logout")|safe }}                                                </a>
+                                            {% endif %}
+                                            {{ view_render_event("bagisto.shop.components.layouts.header.mobile.index.profile_dropdown.links.after")|safe }}
+                                        </div>
+                                        {% else %}
+                        
+
+                            <!-- Guest Dropdown -->
+                            {% if not auth_check("customer") %}                                
+                            {% endif %}
+                                <!-- Customers Dropdown -->
+                                {% if auth_check("customer") %}                                    
+                                {% endif %}                    {% endif %}{% endcall %}                </div>
+
+                <!-- For Medium and small screen -->
+                <div class="md:hidden">
+                    {% if not auth_check("customer") %}                        <a
+                            href="{{ route("shop.customer.session.create") }}"
+                            aria-label="{{ trans("shop::app.components.layouts.header.mobile.account")|safe }}"
+                        >
+                            <span class="text-2xl cursor-pointer icon-users"></span>
+                        </a>
+                    {% endif %}
+                    <!-- Customers Dropdown -->
+                    {% if auth_check("customer") %}                        <a
+                            href="{{ route("shop.customers.account.index") }}"
+                            aria-label="{{ trans("shop::app.components.layouts.header.mobile.account")|safe }}"
+                        >
+                            <span class="text-2xl cursor-pointer icon-users"></span>
+                        </a>
+                    {% endif %}                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ view_render_event("bagisto.shop.components.layouts.header.mobile.search.before")|safe }}
+
+    <!-- Serach Catalog Form -->
+    <form action="{{ route("shop.search.index") }}" class="flex items-center w-full">
+        <label
+            for="mobile-organic-search"
+            class="sr-only"
+        >
+            {{ trans("shop::app.components.layouts.header.mobile.search")|safe }}        </label>
+
+        <div class="relative w-full">
+            <div class="icon-search pointer-events-none absolute top-3 flex items-center text-2xl max-md:text-xl max-sm:top-2.5 ltr:left-3 rtl:right-3"></div>
+
+            {% set maxQueryLength = (((core().getConfigData("search_engines.elastic.settings.max_query_length"))|int) if (((core().getConfigData("search_engines.elastic.settings.max_query_length"))|int) is truthy) else 1000) %}{% set minQueryLength = (core().getConfigData("search_engines.elastic.settings.min_query_length"))|int %}{% set minQueryLength = (minQueryLength if minQueryLength > 0 and minQueryLength <= maxQueryLength else 0) %}
+            <input
+                type="text"
+                id="mobile-organic-search"
+                class="block w-full rounded-xl border border-['#E3E3E3'] px-11 py-3.5 text-sm font-medium text-gray-900 max-md:rounded-lg max-md:px-10 max-md:py-3 max-md:font-normal max-sm:text-xs"
+                name="query"
+                value="{{ request_input("query") }}"
+                minlength="{{ minQueryLength }}"
+                maxlength="{{ maxQueryLength }}"
+                placeholder="{{ trans("shop::app.components.layouts.header.mobile.search-text")|safe }}"
+                pattern="[^\\]+"
+                required
+            >
+
+            {% if (core().getConfigData("catalog.products.settings.image_search")) is truthy %}                {% include "shop.search.images.index" %}            {% endif %}        </div>
+    </form>
+
+    {{ view_render_event("bagisto.shop.components.layouts.header.mobile.search.after")|safe }}
+</div>
+
+{% call push_once("scripts", "shop::components.layouts.header.mobile.index#1") %}    <script type="text/x-template" id="v-mobile-drawer-template">
+            {% call(slot) component("shop::drawer", {"position": "left", "width": "100%", "@close": "onDrawerClose"}, slots=["toggle", "header", "content", "footer"], slot_attrs={"content": {"class": "p-0!"}}) %}{% if slot == "toggle" %}
+                    <button
+                        type="button"
+                        class="text-2xl cursor-pointer icon-hamburger"
+                        aria-label="Menu"
+                    ></button>
+                {% elif slot == "header" %}
+                    <div class="flex items-center justify-between">
+                        <a href="{{ route("shop.home.index") }}">
+                            <img
+                                src="{{ ((core().getCurrentChannel().logo_url)|if_null(bagisto_asset("images/logo.svg"))) }}"
+                                alt="{{ (core().getCurrentChannel().logo_alt if (core().getCurrentChannel().logo_alt) is truthy else config("app.name")) }}"
+                                width="131"
+                                height="29"
+                            >
+                        </a>
+                    </div>
+                {% elif slot == "content" %}
+                    <!-- Account Profile Hero Section -->
+                    <div class="p-4 border-b border-zinc-200">
+                        <div class="grid grid-cols-[auto_1fr] items-center gap-4 rounded-xl border border-zinc-200 p-2.5">
+                            <div>
+                                <img
+                                src="{{ ((auth_user("customer").image_url)|if_null(bagisto_asset("images/user-placeholder.png"))) }}"
+                                    class="h-15 w-15 rounded-full max-md:rounded-full"
+                                >
+                            </div>
+
+                            {% if not auth_check("customer") %}                                <a
+                                    href="{{ route("shop.customer.session.create") }}"
+                                    class="flex text-base font-medium"
+                                >
+                                    {{ trans("shop::app.components.layouts.header.mobile.login")|safe }}
+                                    <i class="icon-double-arrow text-2xl ltr:ml-2.5 rtl:mr-2.5"></i>
+                                </a>
+                            {% endif %}
+                            {% if auth_check("customer") %}                                <div
+                                    class="flex min-w-0 flex-col justify-between gap-2.5 max-md:gap-0"
+                                    v-pre
+                                >
+                                    <p class="truncate text-2xl font-medium max-md:text-xl">{{ trans("shop::app.components.layouts.account.greeting", {"name": auth_user("customer").first_name}) }}</p>
+
+                                    <p class="truncate no-underline text-zinc-500 max-md:text-sm">{{ auth_user("customer").email }}</p>
+                                </div>
+                            {% endif %}                        </div>
+                    </div>
+
+                    {{ view_render_event("bagisto.shop.components.layouts.header.mobile.drawer.categories.before")|safe }}
+
+                    <!-- Mobile category view -->
+                    <v-mobile-category ref="mobileCategory"></v-mobile-category>
+
+                    {{ view_render_event("bagisto.shop.components.layouts.header.mobile.drawer.categories.after")|safe }}
+                {% elif slot == "footer" %}
+                    <!-- Localization & Currency Section -->
+                    {% if ((core().getCurrentChannel().locales())|length) > 1 or ((core().getCurrentChannel().currencies())|length) > 1 %}                        <div class="fixed bottom-0 z-10 grid w-full max-w-full grid-cols-[1fr_auto_1fr] items-center justify-items-center border-t border-zinc-200 bg-white px-5 ltr:left-0 rtl:right-0">
+                            <!-- Filter Drawer -->
+                            {% call(slot) component("shop::drawer", {"position": "bottom", "width": "100%"}, slots=["toggle", "header", "content"], slot_attrs={"content": {"class": "px-0!"}}) %}{% if slot == "toggle" %}
+                                    <button
+                                        type="button"
+                                        class="flex cursor-pointer items-center gap-x-2.5 px-2.5 py-3.5 text-lg font-medium uppercase max-md:py-3 max-sm:text-base"
+                                        v-pre
+                                    >
+                                        {{ core().getCurrentCurrency().symbol ~ " " ~ core().getCurrentCurrencyCode() }}
+                                    </button>
+                                {% elif slot == "header" %}
+                                    <div class="flex items-center justify-between">
+                                        <p class="text-lg font-semibold">
+                                            {{ trans("shop::app.components.layouts.header.mobile.currencies")|safe }}                                        </p>
+                                    </div>
+                                {% elif slot == "content" %}
+                                    <div
+                                        class="overflow-auto"
+                                        :style="{ height: getCurrentScreenHeight }"
+                                    >
+                                        <v-currency-switcher></v-currency-switcher>
+                                    </div>
+                                {% else %}
+                                <!-- Drawer Toggler -->
+                                
+
+                                <!-- Drawer Header -->
+                                
+
+                                <!-- Drawer Content -->
+                                
+                            {% endif %}{% endcall %}
+                            <!-- Seperator -->
+                            <span class="h-5 w-0.5 bg-zinc-200"></span>
+
+                            <!-- Sort Drawer -->
+                            {% call(slot) component("shop::drawer", {"position": "bottom", "width": "100%"}, slots=["toggle", "header", "content"], slot_attrs={"content": {"class": "px-0!"}}) %}{% if slot == "toggle" %}
+                                    <button
+                                        type="button"
+                                        class="flex cursor-pointer items-center gap-x-2.5 px-2.5 py-3.5 text-lg font-medium uppercase max-md:py-3 max-sm:text-base"
+                                        v-pre
+                                    >
+                                        <img
+                                            src="{{ (core().getCurrentLocale().logo_url if not (not (core().getCurrentLocale().logo_url) is truthy) else bagisto_asset("images/default-language.svg")) }}"
+                                            class="h-full"
+                                            alt="Default locale"
+                                            width="24"
+                                            height="16"
+                                        />
+
+                                        {{ core().getCurrentChannel().locales().orderBy("name").where("code", app_locale()).value("name") }}
+                                    </button>
+                                {% elif slot == "header" %}
+                                    <div class="flex items-center justify-between">
+                                        <p class="text-lg font-semibold">
+                                            {{ trans("shop::app.components.layouts.header.mobile.locales")|safe }}                                        </p>
+                                    </div>
+                                {% elif slot == "content" %}
+                                    <div
+                                        class="overflow-auto"
+                                        :style="{ height: getCurrentScreenHeight }"
+                                    >
+                                        <v-locale-switcher></v-locale-switcher>
+                                    </div>
+                                {% else %}
+                                <!-- Drawer Toggler -->
+                                
+
+                                <!-- Drawer Header -->
+                                
+
+                                <!-- Drawer Content -->
+                                
+                            {% endif %}{% endcall %}                        </div>
+                    {% endif %}                {% else %}
+                
+
+                
+
+                
+
+                
+            {% endif %}{% endcall %}        </script>
+
+    <script
+        type="text/x-template"
+        id="v-mobile-category-template"
+    >
+            <!-- Wrapper with transition effects -->
+    <div class="relative h-full overflow-hidden">
+        <!-- Sliding container -->
+            <div
+                class="flex h-full transition-transform duration-300"
+                :class="{
+                        'ltr:translate-x-0 rtl:translate-x-0': currentViewLevel !== 'third',
+                        'ltr:-translate-x-full rtl:translate-x-full': currentViewLevel === 'third'
+                }"
+            >
+            <!-- First level view -->
+            <div class="shrink-0 w-full h-full px-6 overflow-auto">
+                <div class="py-4">
+                        <div
+                            v-for="category in categories"
+                            :key="category.id"
+                            :class="{'mb-2': category.children && category.children.length}"
+                        >
+                        <div class="flex items-center justify-between py-2 transition-colors duration-200 cursor-pointer">
+                            <a
+                                class="line-clamp-2 min-w-0 text-base font-medium text-black wrap-anywhere"
+                                :href="category.url"
+                                :title="category.name"
+                            >
+                                {{ "{{" }} category.name }}
+                            </a>
+                        </div>
+
+                        <!-- Second Level Categories -->
+                            <div v-if="category.children && category.children.length" >
+                                <div
+                                    v-for="secondLevelCategory in category.children"
+                                    :key="secondLevelCategory.id"
+                                >
+                                    <div
+                                        class="flex items-center justify-between py-2 transition-colors duration-200 cursor-pointer"
+                                        @click="showThirdLevel(secondLevelCategory, category, $event)"
+                                    >
+                                    <a
+                                        class="line-clamp-2 min-w-0 text-sm font-normal wrap-anywhere"
+                                        :href="secondLevelCategory.url"
+                                        :title="secondLevelCategory.name"
+                                    >
+                                        {{ "{{" }} secondLevelCategory.name }}
+                                    </a>
+
+                                        <span
+                                            v-if="secondLevelCategory.children && secondLevelCategory.children.length"
+                                            class="icon-arrow-right rtl:icon-arrow-left"
+                                        ></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Third level view -->
+                <div
+                    class="shrink-0 w-full h-full"
+                    v-if="currentViewLevel === 'third'"
+                >
+                <div class="px-6 py-4 border-b border-gray-200">
+                        <button
+                            @click="goBackToMainView"
+                            class="flex items-center justify-center gap-2 focus:outline-hidden"
+                            aria-label="Go back"
+                        >
+                        <span class="text-lg icon-arrow-left rtl:icon-arrow-right"></span>
+                        <div class="text-base font-medium text-black">
+                            {{ trans("shop::app.components.layouts.header.mobile.back-button")|safe }}                        </div>
+                    </button>
+                </div>
+
+                <!-- Third Level Content -->
+                <div class="px-6 py-4">
+                        <div
+                            v-for="thirdLevelCategory in currentSecondLevelCategory?.children"
+                            :key="thirdLevelCategory.id"
+                            class="mb-2"
+                        >
+                            <a
+                                class="line-clamp-2 py-2 text-sm transition-colors duration-200 wrap-anywhere"
+                                :href="thirdLevelCategory.url"
+                                :title="thirdLevelCategory.name"
+                            >
+                                {{ "{{" }} thirdLevelCategory.name }}
+                            </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </script>
+
+    <script type="module">
+        app.component('v-mobile-category', {
+            template: '#v-mobile-category-template',
+
+            data() {
+                return {
+                    categories: [],
+                    currentViewLevel: 'main',
+                    currentSecondLevelCategory: null,
+                    currentParentCategory: null
+                }
+            },
+
+            computed: {
+                /**
+                 * The height the menu fills: the window's, less the 61px header below 920px wide.
+                 */
+                getCurrentScreenHeight() {
+                    return window.innerHeight - (window.innerWidth < 920 ? 61 : 0) + 'px';
+                },
+
+                /**
+                 * The key the category tree is kept under in the browser, one per channel and locale.
+                 */
+                categoriesStorageKey() {
+                    return "categories:{{ core().getCurrentChannelCode() }}:{{ app_locale() }}";
+                },
+            },
+
+            mounted() {
+                this.initCategories();
+            },
+
+            methods: {
+                /**
+                 * Show the category tree kept in the browser for this channel and locale, or fetch it when there is none.
+                 */
+                initCategories() {
+                    try {
+                        const stored = localStorage.getItem(this.categoriesStorageKey);
+
+                        if (stored) {
+                            this.categories = JSON.parse(stored);
+
+                            return;
+                        }
+                    } catch (e) {}
+
+                    this.getCategories();
+                },
+
+                /**
+                 * Fetch the category tree and keep it in the browser for this channel and locale.
+                 */
+                getCategories() {
+                    this.$axios.get("{{ route("shop.api.categories.tree") }}")
+                        .then(response => {
+                            this.categories = response.data.data;
+                            localStorage.setItem(this.categoriesStorageKey, JSON.stringify(this.categories));
+                        })
+                        .catch(error => {
+                            console.log(error);
+                        });
+                },
+
+                /**
+                 * Show the children of a second-level category that has some, instead of following its link.
+                 */
+                showThirdLevel(secondLevelCategory, parentCategory, event) {
+                    if (secondLevelCategory.children && secondLevelCategory.children.length) {
+                        this.currentSecondLevelCategory = secondLevelCategory;
+                        this.currentParentCategory = parentCategory;
+                        this.currentViewLevel = 'third';
+
+                        if (event) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                    }
+                },
+
+                /**
+                 * Go back to the top level of the category menu.
+                 */
+                goBackToMainView() {
+                    this.currentViewLevel = 'main';
+                }
+            },
+        });
+
+        app.component('v-mobile-drawer', {
+            template: '#v-mobile-drawer-template',
+
+            methods: {
+                /**
+                 * Return the category menu to its top level when the drawer closes.
+                 */
+                onDrawerClose() {
+                    this.$refs.mobileCategory.currentViewLevel = 'main';
+                }
+            },
+        });
+    </script>
+{% endcall %}

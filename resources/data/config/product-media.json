@@ -1,0 +1,6 @@
+{
+    "thumb": { "fit": "crop", "box_ratio": [1, 1], "widths": [128, 224], "quality": 70 },
+    "tile": { "fit": "crop", "box_ratio": [291, 300], "widths": [320, 640], "quality": 70 },
+    "gallery": { "fit": "contain", "box_ratio": [560, 610], "widths": [560, 1120], "quality": 70 },
+    "admin_thumb": { "fit": "crop", "box_ratio": [1, 1], "widths": [128, 224], "quality": 70 }
+}

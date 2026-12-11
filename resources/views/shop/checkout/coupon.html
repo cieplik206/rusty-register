@@ -1,0 +1,156 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/checkout/coupon.blade.php #}<!-- Coupon Vue Component -->
+<v-coupon 
+    :cart="cart"
+    @coupon-applied="getCart"
+    @coupon-removed="getCart"
+>
+</v-coupon>
+
+{% call push_once("scripts", "shop::checkout.coupon#1") %}    <script
+        type="text/x-template"
+        id="v-coupon-template"
+    >
+        <div class="flex justify-between text-right">
+            <p class="text-base max-md:font-normal max-sm:text-sm">
+                {{ "{{" }} cart.coupon_code ? "{{ trans("shop::app.checkout.coupon.applied")|safe }}" : "{{ trans("shop::app.checkout.coupon.discount")|safe }}" }}
+            </p>
+
+            {{ view_render_event("bagisto.shop.checkout.cart.coupon.before")|safe }}
+
+            <p class="text-base font-medium max-sm:text-sm">
+                <!-- Apply Coupon Form -->
+                {% call(slot) component("shop::form", {"v-slot": "{ meta, errors, handleSubmit }", "as": "div"}) %}
+                    <!-- Apply coupon form -->
+                    <form @submit="handleSubmit($event, applyCoupon)">
+                        {{ view_render_event("bagisto.shop.checkout.cart.coupon.coupon_form_controls.before")|safe }}
+
+                        <!-- Apply coupon modal -->
+                        {% call(slot) component("shop::modal", {"ref": "couponModel"}, slots=["toggle", "header", "content", "footer"], slot_attrs={"header": {"class": "max-md:p-5"}, "content": {"class": "px-4!"}}) %}{% if slot == "toggle" %}
+                                <button 
+                                    type="button"
+                                    class="cursor-pointer text-base text-blue-700 max-sm:text-sm focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:outline-hidden rounded-sm"
+                                    v-if="! cart.coupon_code"
+                                >
+                                    {{ trans("shop::app.checkout.coupon.apply")|safe }}                                </button>
+                            {% elif slot == "header" %}
+                                <h2 class="text-2xl font-medium max-md:text-base">
+                                    {{ trans("shop::app.checkout.coupon.apply")|safe }}                                </h2>
+                            {% elif slot == "content" %}
+                                {% call(slot) component("shop::form.control-group", {"class": "mb-0!"}) %}
+                                    {{ component("shop::form.control-group.control", {"type": "text", "class": "px-6 py-4 max-md:mb-0! max-md:p-3! max-sm:p-2!", "name": "code", "rules": "required", "placeholder": trans("shop::app.checkout.coupon.enter-your-code")}) }}
+                                    {{ component("shop::form.control-group.error", {"class": "flex", "control-name": "code"}) }}                                {% endcall %}                            {% elif slot == "footer" %}
+                                <!-- Coupon Form Action Container -->
+                                <div class="flex flex-wrap items-center gap-4 max-md:justify-between">
+                                    <div class="flex items-center gap-4 max-md:block">
+                                        <p class="text-sm font-medium text-zinc-500 max-md:text-left max-md:text-xs">
+                                            {{ trans("shop::app.checkout.coupon.subtotal")|safe }}                                        </p>
+
+                                        <p class="text-3xl font-semibold max-md:text-lg">
+                                            {{ "{{" }} cart.formatted_sub_total }}
+                                        </p>
+                                    </div>
+
+                                    {{ component("shop::button", {"class": "primary-button max-w-none flex-auto rounded-2xl px-11 py-3 max-md:max-w-38.25 max-md:rounded-lg max-md:py-2", "title": trans("shop::app.checkout.coupon.button-title"), ":loading": "isStoring", ":disabled": "isStoring"}) }}                                </div>
+                            {% else %}
+                            <!-- Modal Toggler -->
+                            
+
+                            <!-- Modal Header -->
+                            
+
+                            <!-- Modal Content -->
+                            
+
+                            <!-- Modal Footer -->
+                            
+                        {% endif %}{% endcall %}
+                        {{ view_render_event("bagisto.shop.checkout.cart.coupon.coupon_form_controls.after")|safe }}
+                    </form>
+                {% endcall %}
+                <!-- Applied Coupon Information Container -->
+                <span
+                    class="inline-flex items-center gap-2"
+                    v-if="cart.coupon_code"
+                >
+                    <span
+                        class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-sm font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 max-sm:text-xs"
+                        :title="{{ (trans("shop::app.checkout.coupon.applied"))|js }}"
+                    >
+                        {{ "{{" }} cart.coupon_code }}
+                    </span>
+
+                    <button
+                        type="button"
+                        class="icon-cancel cursor-pointer text-xl text-gray-400 transition-colors hover:text-red-500 max-sm:text-base focus-visible:ring-2 focus-visible:ring-navyBlue focus-visible:outline-hidden rounded-sm bg-transparent border-0"
+                        title="{{ trans("shop::app.checkout.coupon.remove")|safe }}"
+                        aria-label="{{ trans("shop::app.checkout.coupon.remove")|safe }}"
+                        @click="destroyCoupon"
+                    >
+                    </button>
+                </span>
+            </p>
+
+            {{ view_render_event("bagisto.shop.checkout.cart.coupon.after")|safe }}
+        </div>
+    </script>
+
+    <script type="module">
+        app.component('v-coupon', {
+            template: '#v-coupon-template',
+            
+            props: ['cart'],
+
+            data() {
+                return {
+                    isStoring: false,
+                }
+            },
+
+            methods: {
+                applyCoupon(params, { resetForm }) {
+                    this.isStoring = true;
+
+                    this.$axios.post("{{ route("shop.api.checkout.cart.coupon.apply") }}", params)
+                        .then((response) => {
+                            this.isStoring = false;
+
+                            this.$emit('coupon-applied');
+                  
+                            this.$emitter.emit('add-flash', { type: 'success', message: response.data.message });
+
+                            this.$refs.couponModel.toggle();
+
+                            resetForm();
+                        })
+                        .catch((error) => {
+                            this.isStoring = false;
+
+                            this.$refs.couponModel.toggle();
+
+                            if ([400, 422].includes(error.response.request.status)) {
+                                this.$emitter.emit('add-flash', { type: 'warning', message: error.response.data.message });
+
+                                resetForm();
+
+                                return;
+                            }
+
+                            this.$emitter.emit('add-flash', { type: 'error', message: error.response.data.message });
+                        });
+                },
+
+                destroyCoupon() {
+                    this.$axios.delete("{{ route("shop.api.checkout.cart.coupon.remove") }}", {
+                            '_token': "{{ csrf_token() }}"
+                        })
+                        .then((response) => {
+                            this.$emit('coupon-removed');
+
+                            this.$emitter.emit('add-flash', { type: 'success', message: response.data.message });
+                        })
+                        .catch(error => console.log(error));
+                },
+            }
+        })
+    </script>
+{% endcall %}

@@ -1,0 +1,32 @@
+{# Converted from packages/Webkul/SocialShare/src/Resources/views/links/whatsapp.blade.php #}{% set text = {"text": message ~ " " ~ route("shop.product_or_category.index", product.url_key)} %}{% set whatsappURL = "whatsapp://send?" ~ http_build_query(text) %}
+<v-whatsapp-share></v-whatsapp-share>
+
+{% call push("scripts") %}    <script
+        type="text/x-template"
+        id="v-whatsapp-share-template"
+    >
+        <li class="transition-all hover:opacity-80">
+            <a 
+                :href="shareUrl" 
+                data-action="share/whatsapp/share" 
+                target="_blank"
+                aria-label="Whatsapp"
+                role="button"
+                tabindex="0"
+            >
+                {% include "social_share.icons.whatsapp" %}            </a>
+        </li>
+    </script>
+
+    <script type="module">
+        app.component('v-whatsapp-share', {
+            template: '#v-whatsapp-share-template',
+
+            data() {
+                return {
+                    shareUrl: '{{ whatsappURL }}'
+                }
+            },
+        });
+    </script>
+{% endcall %}

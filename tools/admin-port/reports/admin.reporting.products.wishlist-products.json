@@ -1,0 +1,18 @@
+{
+  "view": "admin.reporting.products.wishlist-products",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/products/wishlist-products/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/products/wishlist-products/VReportingProductsWishlistProducts.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::charts.line",
+    "admin::shimmer.reporting.products.wishlist-products"
+  ],
+  "notes": []
+}

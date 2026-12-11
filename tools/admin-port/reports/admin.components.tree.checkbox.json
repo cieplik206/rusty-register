@@ -1,0 +1,15 @@
+{
+  "view": "admin.components.tree.checkbox",
+  "page": null,
+  "file": "resources/js/admin/screens/components/tree/checkbox/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/tree/checkbox/VTreeCheckbox.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

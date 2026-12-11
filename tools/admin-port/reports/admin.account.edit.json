@@ -1,0 +1,24 @@
+{
+  "view": "admin.account.edit",
+  "page": "Admin/Account/Edit",
+  "file": "resources/js/pages/Admin/Account/Edit.vue",
+  "components": [
+    "resources/js/admin/screens/account/edit/VTwoFactorSetup.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::modal"
+  ],
+  "notes": []
+}

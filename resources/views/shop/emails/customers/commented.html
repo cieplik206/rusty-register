@@ -1,0 +1,10 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/emails/customers/commented.blade.php #}{% call(slot) component("shop::emails.layout", {}) %}{% if slot == "" %}    <div style="margin-bottom: 34px;">
+        <p style="font-weight: bold;font-size: 20px;color: #121A26;line-height: 24px;margin-bottom: 24px">
+            {{ trans("shop::app.emails.dear", {"customer_name": customerNote.customer.name})|safe }}, 👋
+        </p>
+    </div>
+
+    <p style="font-size: 16px;color: #384860;line-height: 24px;margin-bottom: 40px">
+        {{ trans("shop::app.emails.customers.commented.description", {"note": customerNote.note})|safe }},
+    </p>
+{% endif %}{% endcall %}

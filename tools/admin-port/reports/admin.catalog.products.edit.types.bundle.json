@@ -1,0 +1,28 @@
+{
+  "view": "admin.catalog.products.edit.types.bundle",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/bundle/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/bundle/VBundleOptionItem.vue",
+    "resources/js/admin/screens/catalog/products/edit/types/bundle/VBundleOptions.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.types.bundle.before",
+    "bagisto.admin.catalog.product.edit.form.types.bundle.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::products.search"
+  ],
+  "notes": []
+}

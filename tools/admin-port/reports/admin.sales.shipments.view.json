@@ -1,0 +1,22 @@
+{
+  "view": "admin.sales.shipments.view",
+  "page": "Admin/Sales/Shipments/View",
+  "file": "resources/js/pages/Admin/Sales/Shipments/View.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.sales.address",
+    "admin.sales.address"
+  ],
+  "dropped_render_events": [],
+  "core_methods": [
+    "formatBasePrice",
+    "formatDate",
+    "getConfigData"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion"
+  ],
+  "notes": []
+}

@@ -1,0 +1,21 @@
+{
+  "view": "admin.components.button.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/button/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/button/VButton.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

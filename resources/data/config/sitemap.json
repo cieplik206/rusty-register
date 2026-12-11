@@ -1,0 +1,11 @@
+{
+    "guzzle_options": {
+        "cookies": true,
+        "connect_timeout": 10,
+        "timeout": 10,
+        "allow_redirects": false
+    },
+    "execute_javascript": false,
+    "chrome_binary_path": null,
+    "crawl_profile": "Spatie\\Sitemap\\Crawler\\Profile"
+}

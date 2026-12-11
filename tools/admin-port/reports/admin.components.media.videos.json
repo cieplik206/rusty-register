@@ -1,0 +1,42 @@
+{
+  "view": "admin.components.media.videos",
+  "page": null,
+  "file": "resources/js/admin/screens/components/media/videos/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/media/videos/VMediaVideoItem.vue",
+    "resources/js/admin/components/internal/media/videos/VMediaVideos.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getMaxUploadSize"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::drawer",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getAllowedExtensions()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "product_video",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "get()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

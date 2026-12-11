@@ -1,0 +1,61 @@
+{
+  "view": "admin.components.layouts.anonymous",
+  "page": null,
+  "file": "resources/js/admin/screens/components/layouts/anonymous/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.layout.head",
+    "bagisto.admin.layout.body.before",
+    "bagisto.admin.layout.content.before",
+    "bagisto.admin.layout.content.after",
+    "bagisto.admin.layout.body.after",
+    "bagisto.admin.layout.vue-app-mount.before",
+    "bagisto.admin.layout.vue-app-mount.after"
+  ],
+  "core_methods": [
+    "getConfigData",
+    "getCurrentLocale"
+  ],
+  "config_keys": [
+    "general.content.custom_scripts.custom_css",
+    "general.content.custom_scripts.custom_javascript",
+    "general.design.admin_logo.favicon"
+  ],
+  "blade_components": [
+    "admin::flash-group"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "stack",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "bagisto_vite",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "stack",
+      "line": 0
+    },
+    {
+      "kind": "style-output",
+      "detail": "\n        \ue0007\ue001\n    ",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "stack",
+      "line": 0
+    },
+    {
+      "kind": "module-code",
+      "detail": "/**\n * Load event, the purpose of using the event is to mount the application\n * after all of our `Vue` components which is present in blade file have\n * been registered in the app. No matter what `ap",
+      "line": 0
+    }
+  ]
+}

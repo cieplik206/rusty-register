@@ -1,0 +1,25 @@
+{
+  "view": "admin.customers.customers.index",
+  "page": "Admin/Customers/Customers/Index",
+  "file": "resources/js/pages/Admin/Customers/Customers/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.customers.customers.index.create"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.customers.customers.create.before",
+    "bagisto.admin.customers.customers.create.after",
+    "bagisto.admin.customers.customers.list.before",
+    "bagisto.admin.customers.customers.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export",
+    "admin::shimmer.datagrid.table.body",
+    "admin::shimmer.datagrid.table.head"
+  ],
+  "notes": []
+}

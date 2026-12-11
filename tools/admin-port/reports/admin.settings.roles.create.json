@@ -1,0 +1,33 @@
+{
+  "view": "admin.settings.roles.create",
+  "page": "Admin/Settings/Roles/Create",
+  "file": "resources/js/pages/Admin/Settings/Roles/Create.vue",
+  "components": [
+    "resources/js/admin/screens/settings/roles/create/VAccessControl.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.roles.create.before",
+    "bagisto.admin.settings.roles.create.create_form_controls.before",
+    "bagisto.admin.settings.roles.create.card.access_control.before",
+    "bagisto.admin.settings.roles.create.card.access_control.after",
+    "bagisto.admin.settings.roles.create.card.accordion.general.before",
+    "bagisto.admin.settings.roles.create.card.accordion.general.after",
+    "bagisto.admin.settings.roles.create.create_form_controls.after",
+    "bagisto.admin.settings.roles.create.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.tree",
+    "admin::tree.view"
+  ],
+  "notes": []
+}

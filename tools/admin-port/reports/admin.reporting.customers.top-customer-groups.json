@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.customers.top-customer-groups",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/customers/top-customer-groups/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/customers/top-customer-groups/VReportingCustomersTopCustomerGroups.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.customers.top-customer-groups"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

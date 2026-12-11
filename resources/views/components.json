@@ -1,0 +1,1615 @@
+{
+  "admin::accordion": {
+    "view": "admin.components.accordion.index",
+    "props": [
+      [
+        "isActive",
+        true
+      ]
+    ]
+  },
+  "admin::appearance.sections.code-editor": {
+    "view": "admin.components.appearance.sections.code-editor",
+    "props": []
+  },
+  "admin::appearance.sections.editor": {
+    "view": "admin.components.appearance.sections.editor",
+    "props": [
+      [
+        "sections",
+        []
+      ],
+      [
+        "sectionTypes",
+        []
+      ],
+      [
+        "themeName",
+        null
+      ],
+      [
+        "channels",
+        []
+      ],
+      [
+        "channelId",
+        null
+      ],
+      [
+        "locales",
+        []
+      ],
+      [
+        "localeCode",
+        null
+      ],
+      [
+        "previewUrl",
+        ""
+      ],
+      [
+        "reorderUrl",
+        ""
+      ],
+      [
+        "storeUrl",
+        ""
+      ],
+      [
+        "publishUrl",
+        ""
+      ],
+      [
+        "discardUrl",
+        ""
+      ],
+      [
+        "urls",
+        []
+      ]
+    ]
+  },
+  "admin::appearance.sections.fields": {
+    "view": "admin.components.appearance.sections.fields",
+    "props": []
+  },
+  "admin::button": {
+    "view": "admin.components.button.index",
+    "props": []
+  },
+  "admin::catalog.attributes.flag-info": {
+    "view": "admin.components.catalog.attributes.flag-info",
+    "props": [
+      [
+        "text",
+        ""
+      ]
+    ]
+  },
+  "admin::charts.bar": {
+    "view": "admin.components.charts.bar",
+    "props": []
+  },
+  "admin::charts.line": {
+    "view": "admin.components.charts.line",
+    "props": []
+  },
+  "admin::command-palette": {
+    "view": "admin.components.command-palette.index",
+    "props": []
+  },
+  "admin::datagrid": {
+    "view": "admin.components.datagrid.index",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ],
+      [
+        "shimmerColumns",
+        6
+      ],
+      [
+        "shimmerMultiRow",
+        null
+      ],
+      [
+        "shimmerMassAction",
+        null
+      ]
+    ]
+  },
+  "admin::datagrid.export": {
+    "view": "admin.components.datagrid.export.index",
+    "props": []
+  },
+  "admin::datagrid.table": {
+    "view": "admin.components.datagrid.table",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ],
+      [
+        "shimmerColumns",
+        6
+      ],
+      [
+        "shimmerMultiRow",
+        null
+      ],
+      [
+        "shimmerMassAction",
+        null
+      ]
+    ]
+  },
+  "admin::datagrid.toolbar": {
+    "view": "admin.components.datagrid.toolbar",
+    "props": []
+  },
+  "admin::datagrid.toolbar.filter": {
+    "view": "admin.components.datagrid.toolbar.filter",
+    "props": []
+  },
+  "admin::datagrid.toolbar.mass-action": {
+    "view": "admin.components.datagrid.toolbar.mass-action",
+    "props": []
+  },
+  "admin::datagrid.toolbar.pagination": {
+    "view": "admin.components.datagrid.toolbar.pagination",
+    "props": []
+  },
+  "admin::datagrid.toolbar.search": {
+    "view": "admin.components.datagrid.toolbar.search",
+    "props": []
+  },
+  "admin::date-range-picker": {
+    "view": "admin.components.date-range-picker.index",
+    "props": [
+      [
+        "startLabel",
+        null
+      ],
+      [
+        "endLabel",
+        null
+      ]
+    ]
+  },
+  "admin::drawer": {
+    "view": "admin.components.drawer.index",
+    "props": [
+      [
+        "isActive",
+        false
+      ],
+      [
+        "position",
+        "right"
+      ],
+      [
+        "width",
+        "500px"
+      ]
+    ]
+  },
+  "admin::dropdown": {
+    "view": "admin.components.dropdown.index",
+    "props": [
+      [
+        "position",
+        "bottom-left"
+      ],
+      [
+        "fitToggle",
+        false
+      ]
+    ]
+  },
+  "admin::dropdown.menu.item": {
+    "view": "admin.components.dropdown.menu.item",
+    "props": []
+  },
+  "admin::flash-group": {
+    "view": "admin.components.flash-group.index",
+    "props": []
+  },
+  "admin::flash-group.item": {
+    "view": "admin.components.flash-group.item",
+    "props": []
+  },
+  "admin::flat-picker.date": {
+    "view": "admin.components.flat-picker.date",
+    "props": []
+  },
+  "admin::flat-picker.datetime": {
+    "view": "admin.components.flat-picker.datetime",
+    "props": []
+  },
+  "admin::flat-picker.time": {
+    "view": "admin.components.flat-picker.time",
+    "props": []
+  },
+  "admin::form": {
+    "view": "admin.components.form.index",
+    "props": [
+      [
+        "method",
+        "POST"
+      ]
+    ]
+  },
+  "admin::form.control-group": {
+    "view": "admin.components.form.control-group.index",
+    "props": []
+  },
+  "admin::form.control-group.advance.multiselect": {
+    "view": "admin.components.form.control-group.advance.multiselect",
+    "props": [
+      [
+        "name",
+        ""
+      ],
+      [
+        "options",
+        []
+      ],
+      [
+        "value",
+        []
+      ],
+      [
+        "placeholder",
+        ""
+      ],
+      [
+        "label",
+        ""
+      ]
+    ]
+  },
+  "admin::form.control-group.advance.select": {
+    "view": "admin.components.form.control-group.advance.select",
+    "props": [
+      [
+        "name",
+        ""
+      ],
+      [
+        "options",
+        []
+      ],
+      [
+        "value",
+        ""
+      ],
+      [
+        "placeholder",
+        ""
+      ],
+      [
+        "label",
+        ""
+      ]
+    ]
+  },
+  "admin::form.control-group.control": {
+    "view": "admin.components.form.control-group.control",
+    "props": [
+      [
+        "type",
+        "text"
+      ],
+      [
+        "name",
+        ""
+      ]
+    ]
+  },
+  "admin::form.control-group.error": {
+    "view": "admin.components.form.control-group.error",
+    "props": [
+      [
+        "name",
+        null
+      ],
+      [
+        "controlName",
+        ""
+      ]
+    ]
+  },
+  "admin::form.control-group.label": {
+    "view": "admin.components.form.control-group.label",
+    "props": []
+  },
+  "admin::layouts": {
+    "view": "admin.components.layouts.index",
+    "props": []
+  },
+  "admin::layouts.anonymous": {
+    "view": "admin.components.layouts.anonymous",
+    "props": []
+  },
+  "admin::layouts.header": {
+    "view": "admin.components.layouts.header.index",
+    "props": []
+  },
+  "admin::layouts.sidebar": {
+    "view": "admin.components.layouts.sidebar.index",
+    "props": []
+  },
+  "admin::layouts.tabs": {
+    "view": "admin.components.layouts.tabs",
+    "props": []
+  },
+  "admin::media.images": {
+    "view": "admin.components.media.images",
+    "props": [
+      [
+        "name",
+        "images"
+      ],
+      [
+        "allowMultiple",
+        false
+      ],
+      [
+        "showPlaceholders",
+        false
+      ],
+      [
+        "uploadedImages",
+        []
+      ],
+      [
+        "width",
+        "120px"
+      ],
+      [
+        "height",
+        "120px"
+      ],
+      [
+        "enableSeo",
+        false
+      ],
+      [
+        "metaName",
+        ""
+      ],
+      [
+        "acceptedTypes",
+        "image/*"
+      ],
+      [
+        "maxSize",
+        0
+      ]
+    ]
+  },
+  "admin::media.upload": {
+    "view": "admin.components.media.upload",
+    "props": []
+  },
+  "admin::media.videos": {
+    "view": "admin.components.media.videos",
+    "props": [
+      [
+        "name",
+        "images"
+      ],
+      [
+        "allowMultiple",
+        false
+      ],
+      [
+        "uploadedVideos",
+        []
+      ],
+      [
+        "width",
+        "210px"
+      ],
+      [
+        "height",
+        "120px"
+      ],
+      [
+        "enableSeo",
+        false
+      ],
+      [
+        "metaName",
+        ""
+      ],
+      [
+        "acceptedTypes",
+        null
+      ],
+      [
+        "maxSize",
+        0
+      ]
+    ]
+  },
+  "admin::modal": {
+    "view": "admin.components.modal.index",
+    "props": [
+      [
+        "isActive",
+        false
+      ]
+    ]
+  },
+  "admin::modal.confirm": {
+    "view": "admin.components.modal.confirm",
+    "props": []
+  },
+  "admin::products.search": {
+    "view": "admin.components.products.search",
+    "props": []
+  },
+  "admin::quantity-changer": {
+    "view": "admin.components.quantity-changer.index",
+    "props": [
+      [
+        "name",
+        ""
+      ],
+      [
+        "value",
+        1
+      ]
+    ]
+  },
+  "admin::seo": {
+    "view": "admin.components.seo.index",
+    "props": []
+  },
+  "admin::shimmer.accordion": {
+    "view": "admin.components.shimmer.accordion.index",
+    "props": []
+  },
+  "admin::shimmer.appearance.sections": {
+    "view": "admin.components.shimmer.appearance.sections.index",
+    "props": []
+  },
+  "admin::shimmer.catalog.attributes": {
+    "view": "admin.components.shimmer.catalog.attributes.index",
+    "props": []
+  },
+  "admin::shimmer.catalog.families.attributes-panel": {
+    "view": "admin.components.shimmer.catalog.families.attributes-panel",
+    "props": []
+  },
+  "admin::shimmer.catalog.products.edit.group-price": {
+    "view": "admin.components.shimmer.catalog.products.edit.group-price",
+    "props": []
+  },
+  "admin::shimmer.customers.view": {
+    "view": "admin.components.shimmer.customers.view.index",
+    "props": []
+  },
+  "admin::shimmer.dashboard.over-all-details": {
+    "view": "admin.components.shimmer.dashboard.over-all-details",
+    "props": []
+  },
+  "admin::shimmer.dashboard.stock-threshold-products": {
+    "view": "admin.components.shimmer.dashboard.stock-threshold-products",
+    "props": []
+  },
+  "admin::shimmer.dashboard.todays-details": {
+    "view": "admin.components.shimmer.dashboard.todays-details",
+    "props": []
+  },
+  "admin::shimmer.dashboard.top-customers": {
+    "view": "admin.components.shimmer.dashboard.top-customers",
+    "props": []
+  },
+  "admin::shimmer.dashboard.top-selling-products": {
+    "view": "admin.components.shimmer.dashboard.top-selling-products",
+    "props": []
+  },
+  "admin::shimmer.dashboard.total-sales": {
+    "view": "admin.components.shimmer.dashboard.total-sales",
+    "props": [
+      [
+        "count",
+        30
+      ]
+    ]
+  },
+  "admin::shimmer.datagrid": {
+    "view": "admin.components.shimmer.datagrid.index",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ],
+      [
+        "card",
+        null
+      ],
+      [
+        "groups",
+        null
+      ],
+      [
+        "imageGroup",
+        null
+      ],
+      [
+        "massAction",
+        null
+      ],
+      [
+        "template",
+        null
+      ],
+      [
+        "columns",
+        6
+      ]
+    ]
+  },
+  "admin::shimmer.datagrid.table.body": {
+    "view": "admin.components.shimmer.datagrid.table.body",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ],
+      [
+        "card",
+        null
+      ],
+      [
+        "groups",
+        null
+      ],
+      [
+        "imageGroup",
+        null
+      ],
+      [
+        "massAction",
+        null
+      ],
+      [
+        "template",
+        null
+      ],
+      [
+        "columns",
+        6
+      ],
+      [
+        "mobileLines",
+        null
+      ],
+      [
+        "mobileImage",
+        false
+      ],
+      [
+        "indent",
+        null
+      ],
+      [
+        "actions",
+        true
+      ],
+      [
+        "rows",
+        10
+      ]
+    ]
+  },
+  "admin::shimmer.datagrid.table.head": {
+    "view": "admin.components.shimmer.datagrid.table.head",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ],
+      [
+        "card",
+        null
+      ],
+      [
+        "groups",
+        null
+      ],
+      [
+        "massAction",
+        null
+      ],
+      [
+        "template",
+        null
+      ],
+      [
+        "columns",
+        6
+      ],
+      [
+        "actions",
+        true
+      ]
+    ]
+  },
+  "admin::shimmer.datagrid.toolbar": {
+    "view": "admin.components.shimmer.datagrid.toolbar",
+    "props": []
+  },
+  "admin::shimmer.datagrid.toolbar.filter": {
+    "view": "admin.components.shimmer.datagrid.toolbar.filter",
+    "props": []
+  },
+  "admin::shimmer.datagrid.toolbar.pagination": {
+    "view": "admin.components.shimmer.datagrid.toolbar.pagination",
+    "props": []
+  },
+  "admin::shimmer.datagrid.toolbar.search": {
+    "view": "admin.components.shimmer.datagrid.toolbar.search",
+    "props": []
+  },
+  "admin::shimmer.header.mega-search.categories": {
+    "view": "admin.components.shimmer.header.mega-search.categories",
+    "props": []
+  },
+  "admin::shimmer.header.mega-search.customers": {
+    "view": "admin.components.shimmer.header.mega-search.customers",
+    "props": []
+  },
+  "admin::shimmer.header.mega-search.orders": {
+    "view": "admin.components.shimmer.header.mega-search.orders",
+    "props": []
+  },
+  "admin::shimmer.header.mega-search.products": {
+    "view": "admin.components.shimmer.header.mega-search.products",
+    "props": []
+  },
+  "admin::shimmer.image": {
+    "view": "admin.components.shimmer.image.index",
+    "props": []
+  },
+  "admin::shimmer.marketing.promotions.cart-rules": {
+    "view": "admin.components.shimmer.marketing.promotions.cart-rules.index",
+    "props": []
+  },
+  "admin::shimmer.marketing.promotions.catalog-rules": {
+    "view": "admin.components.shimmer.marketing.promotions.catalog-rules.index",
+    "props": []
+  },
+  "admin::shimmer.notifications": {
+    "view": "admin.components.shimmer.notifications.index",
+    "props": []
+  },
+  "admin::shimmer.range-slider": {
+    "view": "admin.components.shimmer.range-slider.index",
+    "props": []
+  },
+  "admin::shimmer.reporting.customers.most-orders": {
+    "view": "admin.components.shimmer.reporting.customers.most-orders",
+    "props": []
+  },
+  "admin::shimmer.reporting.customers.most-reviews": {
+    "view": "admin.components.shimmer.reporting.customers.most-reviews",
+    "props": []
+  },
+  "admin::shimmer.reporting.customers.most-sales": {
+    "view": "admin.components.shimmer.reporting.customers.most-sales",
+    "props": []
+  },
+  "admin::shimmer.reporting.customers.top-customer-groups": {
+    "view": "admin.components.shimmer.reporting.customers.top-customer-groups",
+    "props": []
+  },
+  "admin::shimmer.reporting.customers.total-customers": {
+    "view": "admin.components.shimmer.reporting.customers.total-customers",
+    "props": []
+  },
+  "admin::shimmer.reporting.graph": {
+    "view": "admin.components.shimmer.reporting.graph",
+    "props": [
+      [
+        "count",
+        30
+      ]
+    ]
+  },
+  "admin::shimmer.reporting.products.last-search-terms": {
+    "view": "admin.components.shimmer.reporting.products.last-search-terms",
+    "props": []
+  },
+  "admin::shimmer.reporting.products.most-reviews": {
+    "view": "admin.components.shimmer.reporting.products.most-reviews",
+    "props": []
+  },
+  "admin::shimmer.reporting.products.sold-quantities": {
+    "view": "admin.components.shimmer.reporting.products.sold-quantities",
+    "props": []
+  },
+  "admin::shimmer.reporting.products.top-search-terms": {
+    "view": "admin.components.shimmer.reporting.products.top-search-terms",
+    "props": []
+  },
+  "admin::shimmer.reporting.products.top-selling-by-quantity": {
+    "view": "admin.components.shimmer.reporting.products.top-selling-by-quantity",
+    "props": []
+  },
+  "admin::shimmer.reporting.products.top-selling-by-revenue": {
+    "view": "admin.components.shimmer.reporting.products.top-selling-by-revenue",
+    "props": []
+  },
+  "admin::shimmer.reporting.products.wishlist-products": {
+    "view": "admin.components.shimmer.reporting.products.wishlist-products",
+    "props": []
+  },
+  "admin::shimmer.reporting.progress-bar": {
+    "view": "admin.components.shimmer.reporting.progress-bar",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.abandoned-carts": {
+    "view": "admin.components.shimmer.reporting.sales.abandoned-carts",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.average-order-value": {
+    "view": "admin.components.shimmer.reporting.sales.average-order-value",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.purchase-funnel": {
+    "view": "admin.components.shimmer.reporting.sales.purchase-funnel",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.sales-by-coupon": {
+    "view": "admin.components.shimmer.reporting.sales.sales-by-coupon",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.shipping-collected": {
+    "view": "admin.components.shimmer.reporting.sales.shipping-collected",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.tax-collected": {
+    "view": "admin.components.shimmer.reporting.sales.tax-collected",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.top-payment-methods": {
+    "view": "admin.components.shimmer.reporting.sales.top-payment-methods",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.total-orders": {
+    "view": "admin.components.shimmer.reporting.sales.total-orders",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.total-refunds": {
+    "view": "admin.components.shimmer.reporting.sales.total-refunds",
+    "props": []
+  },
+  "admin::shimmer.reporting.sales.total-sales": {
+    "view": "admin.components.shimmer.reporting.sales.total-sales",
+    "props": []
+  },
+  "admin::shimmer.reporting.view": {
+    "view": "admin.components.shimmer.reporting.view",
+    "props": []
+  },
+  "admin::shimmer.sales.orders.create": {
+    "view": "admin.components.shimmer.sales.orders.create",
+    "props": []
+  },
+  "admin::shimmer.sales.orders.create.cart.items": {
+    "view": "admin.components.shimmer.sales.orders.create.cart.items",
+    "props": []
+  },
+  "admin::shimmer.sales.orders.create.cart.payment": {
+    "view": "admin.components.shimmer.sales.orders.create.cart.payment",
+    "props": []
+  },
+  "admin::shimmer.sales.orders.create.cart.shipping": {
+    "view": "admin.components.shimmer.sales.orders.create.cart.shipping",
+    "props": []
+  },
+  "admin::shimmer.sales.orders.create.items": {
+    "view": "admin.components.shimmer.sales.orders.create.items",
+    "props": []
+  },
+  "admin::shimmer.sales.rma.order-items": {
+    "view": "admin.components.shimmer.sales.rma.order-items",
+    "props": [
+      [
+        "count",
+        2
+      ]
+    ]
+  },
+  "admin::shimmer.settings.taxes.rates": {
+    "view": "admin.components.shimmer.settings.taxes.rates.index",
+    "props": []
+  },
+  "admin::shimmer.tabs": {
+    "view": "admin.components.shimmer.tabs.index",
+    "props": []
+  },
+  "admin::shimmer.tinymce": {
+    "view": "admin.components.shimmer.tinymce.index",
+    "props": []
+  },
+  "admin::shimmer.tree": {
+    "view": "admin.components.shimmer.tree.index",
+    "props": []
+  },
+  "admin::star-rating": {
+    "view": "admin.components.star-rating.index",
+    "props": [
+      [
+        "name",
+        "rating"
+      ],
+      [
+        "value",
+        0
+      ],
+      [
+        "disabled",
+        true
+      ]
+    ]
+  },
+  "admin::table": {
+    "view": "admin.components.table.index",
+    "props": []
+  },
+  "admin::table.tbody": {
+    "view": "admin.components.table.tbody.index",
+    "props": []
+  },
+  "admin::table.tbody.tr": {
+    "view": "admin.components.table.tbody.tr",
+    "props": []
+  },
+  "admin::table.td": {
+    "view": "admin.components.table.td",
+    "props": []
+  },
+  "admin::table.th": {
+    "view": "admin.components.table.th",
+    "props": []
+  },
+  "admin::table.thead": {
+    "view": "admin.components.table.thead.index",
+    "props": []
+  },
+  "admin::table.thead.tr": {
+    "view": "admin.components.table.thead.tr",
+    "props": []
+  },
+  "admin::tabs": {
+    "view": "admin.components.tabs.index",
+    "props": [
+      [
+        "position",
+        "left"
+      ]
+    ]
+  },
+  "admin::tabs.item": {
+    "view": "admin.components.tabs.item",
+    "props": [
+      [
+        "title",
+        ""
+      ],
+      [
+        "isSelected",
+        false
+      ]
+    ]
+  },
+  "admin::tinymce": {
+    "view": "admin.components.tinymce.index",
+    "props": []
+  },
+  "admin::tree.checkbox": {
+    "view": "admin.components.tree.checkbox",
+    "props": []
+  },
+  "admin::tree.radio": {
+    "view": "admin.components.tree.radio",
+    "props": []
+  },
+  "admin::tree.view": {
+    "view": "admin.components.tree.view",
+    "props": [
+      [
+        "inputType",
+        "checkbox"
+      ],
+      [
+        "selectionType",
+        "hierarchical"
+      ]
+    ]
+  },
+  "installer::button": {
+    "view": "installer.components.button.index",
+    "props": []
+  },
+  "installer::form": {
+    "view": "installer.components.form.index",
+    "props": [
+      [
+        "method",
+        "POST"
+      ]
+    ]
+  },
+  "installer::form.control-group": {
+    "view": "installer.components.form.control-group.index",
+    "props": []
+  },
+  "installer::form.control-group.control": {
+    "view": "installer.components.form.control-group.control",
+    "props": [
+      [
+        "type",
+        "text"
+      ],
+      [
+        "name",
+        ""
+      ]
+    ]
+  },
+  "installer::form.control-group.error": {
+    "view": "installer.components.form.control-group.error",
+    "props": [
+      [
+        "controlName",
+        ""
+      ]
+    ]
+  },
+  "installer::form.control-group.label": {
+    "view": "installer.components.form.control-group.label",
+    "props": []
+  },
+  "shop::accordion": {
+    "view": "shop.components.accordion.index",
+    "props": [
+      [
+        "isActive",
+        true
+      ]
+    ]
+  },
+  "shop::breadcrumbs": {
+    "view": "shop.components.breadcrumbs.index",
+    "props": [
+      [
+        "name",
+        ""
+      ],
+      [
+        "entity",
+        null
+      ]
+    ]
+  },
+  "shop::button": {
+    "view": "shop.components.button.index",
+    "props": []
+  },
+  "shop::carousel": {
+    "view": "shop.components.carousel.index",
+    "props": [
+      [
+        "options",
+        null
+      ]
+    ]
+  },
+  "shop::categories.carousel": {
+    "view": "shop.components.categories.carousel",
+    "props": []
+  },
+  "shop::datagrid": {
+    "view": "shop.components.datagrid.index",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ],
+      [
+        "shimmerColumns",
+        6
+      ]
+    ]
+  },
+  "shop::datagrid.table": {
+    "view": "shop.components.datagrid.table",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ],
+      [
+        "shimmerColumns",
+        6
+      ]
+    ]
+  },
+  "shop::datagrid.toolbar": {
+    "view": "shop.components.datagrid.toolbar",
+    "props": []
+  },
+  "shop::datagrid.toolbar.filter": {
+    "view": "shop.components.datagrid.toolbar.filter",
+    "props": []
+  },
+  "shop::datagrid.toolbar.mass-action": {
+    "view": "shop.components.datagrid.toolbar.mass-action",
+    "props": []
+  },
+  "shop::datagrid.toolbar.pagination": {
+    "view": "shop.components.datagrid.toolbar.pagination",
+    "props": []
+  },
+  "shop::datagrid.toolbar.search": {
+    "view": "shop.components.datagrid.toolbar.search",
+    "props": []
+  },
+  "shop::drawer": {
+    "view": "shop.components.drawer.index",
+    "props": [
+      [
+        "isActive",
+        false
+      ],
+      [
+        "position",
+        "right"
+      ],
+      [
+        "width",
+        "500px"
+      ]
+    ]
+  },
+  "shop::dropdown": {
+    "view": "shop.components.dropdown.index",
+    "props": [
+      [
+        "position",
+        "bottom-right"
+      ]
+    ]
+  },
+  "shop::dropdown.menu.item": {
+    "view": "shop.components.dropdown.menu.item",
+    "props": []
+  },
+  "shop::flash-group": {
+    "view": "shop.components.flash-group.index",
+    "props": []
+  },
+  "shop::flash-group.item": {
+    "view": "shop.components.flash-group.item",
+    "props": []
+  },
+  "shop::flat-picker.date": {
+    "view": "shop.components.flat-picker.date",
+    "props": []
+  },
+  "shop::flat-picker.datetime": {
+    "view": "shop.components.flat-picker.datetime",
+    "props": []
+  },
+  "shop::form": {
+    "view": "shop.components.form.index",
+    "props": [
+      [
+        "method",
+        "POST"
+      ]
+    ]
+  },
+  "shop::form.control-group": {
+    "view": "shop.components.form.control-group.index",
+    "props": []
+  },
+  "shop::form.control-group.control": {
+    "view": "shop.components.form.control-group.control",
+    "props": [
+      [
+        "type",
+        "text"
+      ],
+      [
+        "name",
+        ""
+      ]
+    ]
+  },
+  "shop::form.control-group.error": {
+    "view": "shop.components.form.control-group.error",
+    "props": [
+      [
+        "name",
+        null
+      ],
+      [
+        "controlName",
+        null
+      ]
+    ]
+  },
+  "shop::form.control-group.label": {
+    "view": "shop.components.form.control-group.label",
+    "props": []
+  },
+  "shop::image-zoomer": {
+    "view": "shop.components.image-zoomer.index",
+    "props": []
+  },
+  "shop::layouts": {
+    "view": "shop.components.layouts.index",
+    "props": [
+      [
+        "hasHeader",
+        true
+      ],
+      [
+        "hasFeature",
+        true
+      ],
+      [
+        "hasFooter",
+        true
+      ]
+    ]
+  },
+  "shop::layouts.account": {
+    "view": "shop.components.layouts.account.index",
+    "props": []
+  },
+  "shop::layouts.account.breadcrumb": {
+    "view": "shop.components.layouts.account.breadcrumb",
+    "props": []
+  },
+  "shop::layouts.account.navigation": {
+    "view": "shop.components.layouts.account.navigation",
+    "props": []
+  },
+  "shop::layouts.cookie": {
+    "view": "shop.components.layouts.cookie.index",
+    "props": []
+  },
+  "shop::layouts.cookie.consent": {
+    "view": "shop.components.layouts.cookie.consent",
+    "props": []
+  },
+  "shop::layouts.footer": {
+    "view": "shop.components.layouts.footer.index",
+    "props": []
+  },
+  "shop::layouts.footer.copyright": {
+    "view": "shop.components.layouts.footer.copyright",
+    "props": []
+  },
+  "shop::layouts.header": {
+    "view": "shop.components.layouts.header.index",
+    "props": []
+  },
+  "shop::layouts.header.desktop": {
+    "view": "shop.components.layouts.header.desktop.index",
+    "props": []
+  },
+  "shop::layouts.header.desktop.bottom": {
+    "view": "shop.components.layouts.header.desktop.bottom",
+    "props": []
+  },
+  "shop::layouts.header.desktop.top": {
+    "view": "shop.components.layouts.header.desktop.top",
+    "props": []
+  },
+  "shop::layouts.header.mobile": {
+    "view": "shop.components.layouts.header.mobile.index",
+    "props": []
+  },
+  "shop::layouts.services": {
+    "view": "shop.components.layouts.services",
+    "props": []
+  },
+  "shop::layouts.webmcp": {
+    "view": "shop.components.layouts.webmcp",
+    "props": []
+  },
+  "shop::media": {
+    "view": "shop.components.media.index",
+    "props": [
+      [
+        "width",
+        "200px"
+      ],
+      [
+        "height",
+        "200px"
+      ]
+    ]
+  },
+  "shop::media.images.lazy": {
+    "view": "shop.components.media.images.lazy",
+    "props": []
+  },
+  "shop::modal": {
+    "view": "shop.components.modal.index",
+    "props": [
+      [
+        "isActive",
+        false
+      ]
+    ]
+  },
+  "shop::modal.confirm": {
+    "view": "shop.components.modal.confirm",
+    "props": []
+  },
+  "shop::products.card": {
+    "view": "shop.components.products.card",
+    "props": []
+  },
+  "shop::products.carousel": {
+    "view": "shop.components.products.carousel",
+    "props": []
+  },
+  "shop::products.ratings": {
+    "view": "shop.components.products.ratings",
+    "props": [
+      [
+        "average",
+        0
+      ],
+      [
+        "total",
+        0
+      ],
+      [
+        "rating",
+        true
+      ]
+    ]
+  },
+  "shop::quantity-changer": {
+    "view": "shop.components.quantity-changer.index",
+    "props": [
+      [
+        "name",
+        ""
+      ],
+      [
+        "value",
+        1
+      ],
+      [
+        "minValue",
+        1
+      ],
+      [
+        "removable",
+        false
+      ]
+    ]
+  },
+  "shop::range-slider": {
+    "view": "shop.components.range-slider.index",
+    "props": []
+  },
+  "shop::shimmer.categories.carousel": {
+    "view": "shop.components.shimmer.categories.carousel",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.categories.filters": {
+    "view": "shop.components.shimmer.categories.filters",
+    "props": []
+  },
+  "shop::shimmer.categories.toolbar": {
+    "view": "shop.components.shimmer.categories.toolbar",
+    "props": []
+  },
+  "shop::shimmer.categories.view": {
+    "view": "shop.components.shimmer.categories.view",
+    "props": []
+  },
+  "shop::shimmer.checkout.cart": {
+    "view": "shop.components.shimmer.checkout.cart.index",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.checkout.onepage": {
+    "view": "shop.components.shimmer.checkout.onepage.index",
+    "props": []
+  },
+  "shop::shimmer.checkout.onepage.address": {
+    "view": "shop.components.shimmer.checkout.onepage.address",
+    "props": []
+  },
+  "shop::shimmer.checkout.onepage.cart-summary": {
+    "view": "shop.components.shimmer.checkout.onepage.cart-summary",
+    "props": []
+  },
+  "shop::shimmer.checkout.onepage.payment-method": {
+    "view": "shop.components.shimmer.checkout.onepage.payment-method",
+    "props": []
+  },
+  "shop::shimmer.checkout.onepage.shipping-method": {
+    "view": "shop.components.shimmer.checkout.onepage.shipping-method",
+    "props": []
+  },
+  "shop::shimmer.compare": {
+    "view": "shop.components.shimmer.compare.index",
+    "props": [
+      [
+        "attributeCount",
+        3
+      ],
+      [
+        "productCount",
+        3
+      ]
+    ]
+  },
+  "shop::shimmer.compare.attribute": {
+    "view": "shop.components.shimmer.compare.attribute",
+    "props": [
+      [
+        "attributeCount",
+        3
+      ],
+      [
+        "productCount",
+        3
+      ]
+    ]
+  },
+  "shop::shimmer.customers.account.downloadable-products": {
+    "view": "shop.components.shimmer.customers.account.downloadable-products.index",
+    "props": [
+      [
+        "count",
+        10
+      ]
+    ]
+  },
+  "shop::shimmer.customers.account.gdpr": {
+    "view": "shop.components.shimmer.customers.account.gdpr.index",
+    "props": [
+      [
+        "count",
+        10
+      ]
+    ]
+  },
+  "shop::shimmer.customers.account.orders": {
+    "view": "shop.components.shimmer.customers.account.orders.index",
+    "props": [
+      [
+        "count",
+        10
+      ]
+    ]
+  },
+  "shop::shimmer.customers.account.reviews": {
+    "view": "shop.components.shimmer.customers.account.reviews.index",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.customers.account.rma": {
+    "view": "shop.components.shimmer.customers.account.rma.index",
+    "props": [
+      [
+        "count",
+        10
+      ]
+    ]
+  },
+  "shop::shimmer.customers.account.rma.order-items": {
+    "view": "shop.components.shimmer.customers.account.rma.order-items",
+    "props": [
+      [
+        "count",
+        2
+      ]
+    ]
+  },
+  "shop::shimmer.customers.account.wishlist": {
+    "view": "shop.components.shimmer.customers.account.wishlist.index",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.datagrid": {
+    "view": "shop.components.shimmer.datagrid.index",
+    "props": [
+      [
+        "isMultiRow",
+        false
+      ]
+    ]
+  },
+  "shop::shimmer.datagrid.table.body": {
+    "view": "shop.components.shimmer.datagrid.table.body",
+    "props": [
+      [
+        "columns",
+        6
+      ],
+      [
+        "isMultiRow",
+        false
+      ]
+    ]
+  },
+  "shop::shimmer.datagrid.table.footer": {
+    "view": "shop.components.shimmer.datagrid.table.footer",
+    "props": []
+  },
+  "shop::shimmer.datagrid.table.head": {
+    "view": "shop.components.shimmer.datagrid.table.head",
+    "props": [
+      [
+        "columns",
+        6
+      ],
+      [
+        "isMultiRow",
+        false
+      ]
+    ]
+  },
+  "shop::shimmer.datagrid.toolbar": {
+    "view": "shop.components.shimmer.datagrid.toolbar",
+    "props": []
+  },
+  "shop::shimmer.datagrid.toolbar.filter": {
+    "view": "shop.components.shimmer.datagrid.toolbar.filter",
+    "props": []
+  },
+  "shop::shimmer.datagrid.toolbar.pagination": {
+    "view": "shop.components.shimmer.datagrid.toolbar.pagination",
+    "props": []
+  },
+  "shop::shimmer.datagrid.toolbar.search": {
+    "view": "shop.components.shimmer.datagrid.toolbar.search",
+    "props": []
+  },
+  "shop::shimmer.form.control-group": {
+    "view": "shop.components.shimmer.form.control-group.index",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.products.cards.grid": {
+    "view": "shop.components.shimmer.products.cards.grid",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.products.cards.list": {
+    "view": "shop.components.shimmer.products.cards.list",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.products.carousel": {
+    "view": "shop.components.shimmer.products.carousel",
+    "props": []
+  },
+  "shop::shimmer.products.gallery": {
+    "view": "shop.components.shimmer.products.gallery",
+    "props": []
+  },
+  "shop::shimmer.products.reviews": {
+    "view": "shop.components.shimmer.products.reviews.index",
+    "props": []
+  },
+  "shop::shimmer.products.reviews.card": {
+    "view": "shop.components.shimmer.products.reviews.card",
+    "props": [
+      [
+        "count",
+        0
+      ]
+    ]
+  },
+  "shop::shimmer.products.view": {
+    "view": "shop.components.shimmer.products.view",
+    "props": []
+  },
+  "shop::shimmer.range-slider": {
+    "view": "shop.components.shimmer.range-slider.index",
+    "props": []
+  },
+  "shop::shimmer.tabs": {
+    "view": "shop.components.shimmer.tabs.index",
+    "props": []
+  },
+  "shop::table": {
+    "view": "shop.components.table.index",
+    "props": []
+  },
+  "shop::table.tbody": {
+    "view": "shop.components.table.tbody",
+    "props": []
+  },
+  "shop::table.td": {
+    "view": "shop.components.table.td",
+    "props": []
+  },
+  "shop::table.th": {
+    "view": "shop.components.table.th",
+    "props": []
+  },
+  "shop::table.thead": {
+    "view": "shop.components.table.thead",
+    "props": []
+  },
+  "shop::table.tr": {
+    "view": "shop.components.table.tr",
+    "props": []
+  },
+  "shop::tabs": {
+    "view": "shop.components.tabs.index",
+    "props": [
+      [
+        "position",
+        "left"
+      ]
+    ]
+  },
+  "shop::tabs.item": {
+    "view": "shop.components.tabs.item",
+    "props": [
+      [
+        "title",
+        ""
+      ],
+      [
+        "isSelected",
+        false
+      ]
+    ]
+  },
+  "shop::tinymce": {
+    "view": "shop.components.tinymce.index",
+    "props": []
+  }
+}

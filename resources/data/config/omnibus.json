@@ -1,0 +1,19 @@
+{
+    "enabled": false,
+    "snapshots": {
+        "lookback_days": 30,
+        "retention_days": 35
+    },
+    "providers": {
+        "default": "Webkul\\Omnibus\\PriceProviders\\DefaultOmnibusPriceProvider",
+        "types": {
+            "simple": "Webkul\\Omnibus\\PriceProviders\\DefaultOmnibusPriceProvider",
+            "virtual": "Webkul\\Omnibus\\PriceProviders\\DefaultOmnibusPriceProvider",
+            "downloadable": "Webkul\\Omnibus\\PriceProviders\\DefaultOmnibusPriceProvider",
+            "booking": "Webkul\\Omnibus\\PriceProviders\\DefaultOmnibusPriceProvider",
+            "configurable": "Webkul\\Omnibus\\PriceProviders\\ConfigurableOmnibusPriceProvider",
+            "grouped": "Webkul\\Omnibus\\PriceProviders\\GroupedOmnibusPriceProvider",
+            "bundle": "Webkul\\Omnibus\\PriceProviders\\BundleOmnibusPriceProvider"
+        }
+    }
+}

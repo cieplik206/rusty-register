@@ -1,0 +1,26 @@
+{
+  "view": "admin.marketing.communications.subscribers.index",
+  "page": "Admin/Marketing/Communications/Subscribers/Index",
+  "file": "resources/js/pages/Admin/Marketing/Communications/Subscribers/Index.vue",
+  "components": [
+    "resources/js/admin/screens/marketing/communications/subscribers/index/VSubscribers.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

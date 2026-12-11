@@ -1,0 +1,15 @@
+[package]
+name = "acceptance-seed"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+description = "Test data for the admin panel's acceptance run: orders by payment method, a restricted role and its admin."
+
+[lib]
+doctest = false
+
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false, features = ["database-postgres"] }
+rusty-register = { path = "../../.." }
+serde_json = "1"

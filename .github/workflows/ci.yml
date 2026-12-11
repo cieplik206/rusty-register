@@ -1,0 +1,286 @@
+name: CI
+
+on:
+    push:
+        branches: [main, 'integration/**']
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+
+jobs:
+    lint:
+        name: Format and lint
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+            - uses: Swatinem/rust-cache@v2
+            - run: cargo fmt --all --check
+            - run: cargo clippy --workspace --all-targets -- -D warnings
+
+    package:
+        name: Package the crates
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+            # The publishable crates, packaged together so each finds its unpublished siblings;
+            # verifying builds them from the packaged files alone. crates.io refuses a crate over
+            # 10 MiB, compressed.
+            - name: cargo package
+              run: |
+                  cargo package --workspace --locked \
+                      --exclude testbench --exclude rusty-register-schema \
+                      --exclude acceptance-seed --exclude acme-notes --exclude acme-pay
+            - name: Package sizes
+              run: |
+                  for crate in target/package/*.crate; do
+                      size=$(stat -c %s "$crate")
+                      echo "$crate: $size bytes"
+                      if [ "$size" -gt 10485760 ]; then
+                          echo "::error::$crate is over crates.io's 10 MiB limit"
+                          exit 1
+                      fi
+                  done
+
+    scripts:
+        name: Runner scripts
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+            - name: Reporter exit codes
+              run: node --test tools/e2e/test/report.test.mjs
+            - name: Starter directory guard
+              run: node --test tools/starter/check.test.mjs
+            - name: Database guard
+              run: |
+                  sudo apt-get update && sudo apt-get install -y lsof
+                  tools/e2e/test/database-guard.sh
+
+
+    admin-panel:
+        name: Admin panel (typecheck, build, screens)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: package-lock.json
+            - run: npm ci
+            - name: Typecheck (strict)
+              run: npm run typecheck:admin
+            - name: The committed build is the sources' build
+              run: |
+                  npm run build:admin
+                  git diff --exit-code -- public/themes/admin/panel
+                  test -z "$(git status --porcelain -- public/themes/admin/panel)"
+            # The converter (tools/admin-port) reads the Blade-era views from a ref the published
+            # history doesn't have, so CI only checks that every single-file component compiles.
+            - name: The screens compile
+              run: node tools/admin-port/check-sfc.mjs
+
+    backend:
+        name: Backend (${{ matrix.suite }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                suite: [lib, core_context, installer_seeders, sales, checkout, gateways, catalog, platform, shop, admin, rma, doc]
+        # The suites are verified on a cluster whose default collation is ICU pl-PL: the test runner
+        # copies template1 for each thread's database.
+        services:
+            postgres:
+                image: postgres:19
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                    POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=pl-PL
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/rusty_register_testing
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  shared-key: test
+            - uses: ./.github/actions/catalog-images
+              if: matrix.suite == 'admin' || matrix.suite == 'shop'
+            - name: Test
+              run: |
+                  case "${{ matrix.suite }}" in
+                      lib) cargo test -p rusty-register --lib --no-fail-fast ;;
+                      doc) cargo test --workspace --doc --no-fail-fast ;;
+                      rma) cargo test -p rusty-register-rma --test rma --no-fail-fast ;;
+                      *) cargo test -p rusty-register --test "${{ matrix.suite }}" --no-fail-fast ;;
+                  esac
+
+    e2e:
+        name: Playwright (${{ matrix.suite }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                suite: [installer, shop, admin]
+        services:
+            postgres:
+                image: postgres:19
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                    POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=pl-PL
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            POSTGRES_URL: postgres://postgres@127.0.0.1:5432
+            E2E_PARALLEL: 3
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  shared-key: e2e
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: tests/e2e/package-lock.json
+            - uses: ./.github/actions/catalog-images
+            - name: Install the PostgreSQL client and Playwright
+              run: |
+                  sudo apt-get update && sudo apt-get install -y postgresql-client lsof
+                  cd tests/e2e && npm ci && npx playwright install --with-deps chromium
+            - name: Run the suite
+              run: tools/e2e/e2e-sharded.sh ${{ matrix.suite }}
+            - uses: actions/upload-artifact@v5
+              if: always()
+              with:
+                  name: playwright-${{ matrix.suite }}
+                  path: |
+                      storage/e2e/results/
+                      storage/e2e/${{ matrix.suite }}/shard-*/test-results/
+                      storage/e2e/${{ matrix.suite }}/shard-*/logs/
+                      storage/e2e/${{ matrix.suite }}/shard-*/*.log
+                      storage/e2e/${{ matrix.suite }}/shard-*/status.json
+                  if-no-files-found: ignore
+
+    acceptance:
+        name: Admin acceptance (fresh shop)
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:19
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                    POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=pl-PL
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            POSTGRES_URL: postgres://postgres@127.0.0.1:5432
+        steps:
+            # The upgrade phase installs a shop from a ref before the admin panel's port, which the
+            # published history doesn't have, so CI runs the fresh shop only.
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  shared-key: e2e
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: tests/e2e/package-lock.json
+            - uses: ./.github/actions/catalog-images
+            - name: Install the PostgreSQL client and Playwright
+              run: |
+                  sudo apt-get update && sudo apt-get install -y postgresql-client
+                  cd tests/e2e && npm ci && npx playwright install --with-deps chromium
+            - name: Fresh shop
+              env:
+                  ACCEPTANCE_WORK: ${{ runner.temp }}/acceptance
+              run: tools/acceptance/run.sh fresh
+            - uses: actions/upload-artifact@v5
+              if: always()
+              with:
+                  name: acceptance
+                  path: |
+                      ${{ runner.temp }}/acceptance/report.txt
+                      ${{ runner.temp }}/acceptance/shots/
+                      ${{ runner.temp }}/acceptance/logs/
+                      ${{ runner.temp }}/acceptance/test-results/
+                  if-no-files-found: ignore
+
+    starter:
+        name: Install into the Laravel for Rust starter
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:19
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                    POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=pl-PL
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            POSTGRES_URL: postgres://postgres@127.0.0.1:5432
+            CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  shared-key: starter
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: tests/e2e/package-lock.json
+            - uses: ./.github/actions/catalog-images
+            - name: Install the PostgreSQL client and Playwright
+              run: |
+                  sudo apt-get update && sudo apt-get install -y postgresql-client
+                  cd tests/e2e && npm ci && npx playwright install --with-deps chromium
+            - name: Install the package by README.md and check the store
+              run: tools/starter/check.sh storage/starter/shop
+            - uses: actions/upload-artifact@v5
+              if: always()
+              with:
+                  name: starter
+                  path: storage/starter/shop/storage/logs/
+                  if-no-files-found: ignore

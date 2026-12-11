@@ -1,0 +1,35 @@
+{
+  "view": "admin.components.tree.view",
+  "page": null,
+  "file": "resources/js/admin/screens/components/tree/view/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/tree/view/VTreeView.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.tree",
+    "admin::tree.checkbox",
+    "admin::tree.radio"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "except()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "component-without-template",
+      "detail": "v-tree-view",
+      "line": 0
+    }
+  ]
+}

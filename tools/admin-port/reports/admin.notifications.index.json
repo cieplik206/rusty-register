@@ -1,0 +1,20 @@
+{
+  "view": "admin.notifications.index",
+  "page": "Admin/Notifications/Index",
+  "file": "resources/js/pages/Admin/Notifications/Index.vue",
+  "components": [
+    "resources/js/admin/screens/notifications/index/VNotificationList.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.notifications.create.before",
+    "bagisto.admin.marketing.notifications.create.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.notifications"
+  ],
+  "notes": []
+}

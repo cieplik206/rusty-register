@@ -1,0 +1,61 @@
+{
+  "view": "admin.configuration.custom-views.search-engine-connection",
+  "page": null,
+  "file": "resources/js/admin/screens/configuration/custom-views/search-engine-connection/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/configuration/custom-views/search-engine-connection/VSearchEngineConnection.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getNameField()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getKey()",
+      "line": 0
+    }
+  ]
+}

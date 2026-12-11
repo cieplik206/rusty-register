@@ -1,0 +1,18 @@
+{
+  "view": "admin.settings.roles.index",
+  "page": "Admin/Settings/Roles/Index",
+  "file": "resources/js/pages/Admin/Settings/Roles/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.roles.list.before",
+    "bagisto.admin.settings.roles.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

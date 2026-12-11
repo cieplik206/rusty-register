@@ -1,0 +1,15 @@
+{
+  "view": "admin.settings.data-transfer.imports.index",
+  "page": "Admin/Settings/DataTransfer/Imports/Index",
+  "file": "resources/js/pages/Admin/Settings/DataTransfer/Imports/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

@@ -1,0 +1,206 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/checkout/onepage/address/form.blade.php #}{% call push_once("scripts", "shop::checkout.onepage.address.form#1") %}    <script
+        type="text/x-template"
+        id="v-checkout-address-form-template"
+    >
+        <div class="mt-2 max-md:mt-3">
+            {% call(slot) component("shop::form.control-group", {"class": "hidden"}) %}
+                {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.id'", ":value": "address.id"}) }}            {% endcall %}
+            <!-- Company Name -->
+            {% call(slot) component("shop::form.control-group", {}) %}
+                {% call(slot) component("shop::form.control-group.label", {":for": "controlName + '_company_name'"}) %}
+                    {{ trans("shop::app.checkout.onepage.address.company-name")|safe }}                {% endcall %}
+                {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.company_name'", ":value": "address.company_name", "placeholder": trans("shop::app.checkout.onepage.address.company-name"), ":id": "controlName + '_company_name'"}) }}            {% endcall %}
+            {{ view_render_event("bagisto.shop.checkout.onepage.address.form.company_name.after")|safe }}
+
+            <!-- First Name -->
+            <div class="grid grid-cols-2 gap-x-5 max-md:grid-cols-1">
+                {% call(slot) component("shop::form.control-group", {}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": "required mt-0!", ":for": "controlName + '_first_name'"}) %}
+                        {{ trans("shop::app.checkout.onepage.address.first-name")|safe }}                    {% endcall %}
+                    {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.first_name'", ":value": "address.first_name", "rules": "required", "label": trans("shop::app.checkout.onepage.address.first-name"), "placeholder": trans("shop::app.checkout.onepage.address.first-name"), ":id": "controlName + '_first_name'"}) }}
+                    {{ component("shop::form.control-group.error", {":name": "controlName + '.first_name'"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.first_name.after")|safe }}
+
+                <!-- Last Name -->
+                {% call(slot) component("shop::form.control-group", {}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": "required mt-0!", ":for": "controlName + '_last_name'"}) %}
+                        {{ trans("shop::app.checkout.onepage.address.last-name")|safe }}                    {% endcall %}
+                    {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.last_name'", ":value": "address.last_name", "rules": "required", "label": trans("shop::app.checkout.onepage.address.last-name"), "placeholder": trans("shop::app.checkout.onepage.address.last-name"), ":id": "controlName + '_last_name'"}) }}
+                    {{ component("shop::form.control-group.error", {":name": "controlName + '.last_name'"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.last_name.after")|safe }}
+            </div>
+
+            <!-- Email -->
+            {% call(slot) component("shop::form.control-group", {}) %}
+                {% call(slot) component("shop::form.control-group.label", {"class": "required mt-0!", ":for": "controlName + '_email'"}) %}
+                    {{ trans("shop::app.checkout.onepage.address.email")|safe }}                {% endcall %}
+                {{ component("shop::form.control-group.control", {"type": "email", ":name": "controlName + '.email'", ":value": "address.email", "rules": "required|email", "label": trans("shop::app.checkout.onepage.address.email"), "placeholder": "email@example.com", ":id": "controlName + '_email'"}) }}
+                {{ component("shop::form.control-group.error", {":name": "controlName + '.email'"}) }}            {% endcall %}
+            {{ view_render_event("bagisto.shop.checkout.onepage.address.form.email.after")|safe }}
+
+            <!-- Vat ID -->
+            <template v-if="controlName=='billing'">
+                {% call(slot) component("shop::form.control-group", {}) %}
+                    {% call(slot) component("shop::form.control-group.label", {":for": "controlName + '_vat_id'"}) %}
+                        {{ trans("shop::app.checkout.onepage.address.vat-id")|safe }}                    {% endcall %}
+                    {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.vat_id'", ":value": "address.vat_id", "label": trans("shop::app.checkout.onepage.address.vat-id"), "placeholder": trans("shop::app.checkout.onepage.address.vat-id"), ":id": "controlName + '_vat_id'"}) }}
+                    {{ component("shop::form.control-group.error", {":name": "controlName + '.vat_id'"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.vat_id.after")|safe }}
+            </template>
+
+            <!-- Street Address -->
+            {% call(slot) component("shop::form.control-group", {}) %}
+                {% call(slot) component("shop::form.control-group.label", {"class": "required mt-0!", ":for": "controlName + '_address_0'"}) %}
+                    {{ trans("shop::app.checkout.onepage.address.street-address")|safe }}                {% endcall %}
+                {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.address.[0]'", ":value": "address.address[0]", "rules": "required|address", "label": trans("shop::app.checkout.onepage.address.street-address"), "placeholder": trans("shop::app.checkout.onepage.address.street-address"), ":id": "controlName + '_address_0'"}) }}
+                {{ component("shop::form.control-group.error", {"class": "mb-2", ":name": "controlName + '.address.[0]'"}) }}
+                {% if core().getConfigData("customer.address.information.street_lines") > 1 %}                    {% for i in range(1, core().getConfigData("customer.address.information.street_lines")) %}                        {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.address.[" ~ (i) ~ "]'", "rules": "address", "label": trans("shop::app.checkout.onepage.address.street-address"), "placeholder": trans("shop::app.checkout.onepage.address.street-address"), ":id": "controlName + '_address_" ~ (i) ~ "'"}) }}
+                        {{ component("shop::form.control-group.error", {"class": "mb-2", ":name": "controlName + '.address.[" ~ (i) ~ "]'"}) }}                    {% endfor %}                {% endif %}            {% endcall %}
+            {{ view_render_event("bagisto.shop.checkout.onepage.address.form.address.after")|safe }}
+
+            <div class="grid grid-cols-2 gap-x-5 max-md:grid-cols-1">
+                <!-- Country -->
+                {% call(slot) component("shop::form.control-group", {"class": "mb-4!", ":for": "controlName + '_country'"}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isCountryRequired()) is truthy else "")) ~ " mt-0!"}) %}
+                        {{ trans("shop::app.checkout.onepage.address.country")|safe }}                    {% endcall %}
+                    {% call(slot) component("shop::form.control-group.control", {"type": "select", ":name": "controlName + '.country'", ":value": "address.country", "v-model": "selectedCountry", "rules": (("required" if (core().isCountryRequired()) is truthy else "")), "label": trans("shop::app.checkout.onepage.address.country"), "placeholder": trans("shop::app.checkout.onepage.address.country"), ":id": "controlName + '_country'", "@change": "selectedState = ''"}) %}
+                        <option value="">
+                            {{ trans("shop::app.checkout.onepage.address.select-country")|safe }}                        </option>
+
+                        <option
+                            v-for="country in countries"
+                            :value="country.code"
+                        >
+                            {{ "{{" }} country.name }}
+                        </option>
+                    {% endcall %}
+                    {{ component("shop::form.control-group.error", {":name": "controlName + '.country'"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.country.after")|safe }}
+
+                <!-- State -->
+                {% call(slot) component("shop::form.control-group", {}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isStateRequired()) is truthy else "")) ~ " mt-0!", ":for": "controlName + '_state'"}) %}
+                        {{ trans("shop::app.checkout.onepage.address.state")|safe }}                    {% endcall %}
+                    <template v-if="states">
+                        <template v-if="haveStates">
+                            {% call(slot) component("shop::form.control-group.control", {"type": "select", ":name": "controlName + '.state'", "rules": (("required" if (core().isStateRequired()) is truthy else "")), ":value": "address.state", "v-model": "selectedState", "label": trans("shop::app.checkout.onepage.address.state"), "placeholder": trans("shop::app.checkout.onepage.address.state"), ":id": "controlName + '_state'"}) %}
+                                <option value="">
+                                    {{ trans("shop::app.checkout.onepage.address.select-state")|safe }}                                </option>
+
+                                <option
+                                    v-for='(state, index) in states[selectedCountry]'
+                                    :value="state.code"
+                                >
+                                    {{ "{{" }} state.default_name }}
+                                </option>
+                            {% endcall %}                        </template>
+
+                        <template v-else>
+                            {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.state'", ":value": "address.state", "v-model": "selectedState", "rules": (("required" if (core().isStateRequired()) is truthy else "")), "label": trans("shop::app.checkout.onepage.address.state"), "placeholder": trans("shop::app.checkout.onepage.address.state"), ":id": "controlName + '_state'"}) }}                        </template>
+                    </template>
+
+                    {{ component("shop::form.control-group.error", {":name": "controlName + '.state'"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.state.after")|safe }}
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-5 max-md:grid-cols-1">
+                <!-- City -->
+                {% call(slot) component("shop::form.control-group", {}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": "required mt-0!", ":for": "controlName + '_city'"}) %}
+                        {{ trans("shop::app.checkout.onepage.address.city")|safe }}                    {% endcall %}
+                    {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.city'", ":value": "address.city", "rules": "required", "label": trans("shop::app.checkout.onepage.address.city"), "placeholder": trans("shop::app.checkout.onepage.address.city"), ":id": "controlName + '_city'"}) }}
+                    {{ component("shop::form.control-group.error", {":name": "controlName + '.city'"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.city.after")|safe }}
+
+                <!-- Postcode -->
+                {% call(slot) component("shop::form.control-group", {}) %}
+                    {% call(slot) component("shop::form.control-group.label", {"class": (("required" if (core().isPostCodeRequired()) is truthy else "")) ~ " mt-0!", ":for": "controlName + '_postcode'"}) %}
+                        {{ trans("shop::app.checkout.onepage.address.postcode")|safe }}                    {% endcall %}
+                    {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.postcode'", ":value": "address.postcode", "rules": (("required" if (core().isPostCodeRequired()) is truthy else "")) ~ "|postcode", "label": trans("shop::app.checkout.onepage.address.postcode"), "placeholder": trans("shop::app.checkout.onepage.address.postcode"), ":id": "controlName + '_postcode'"}) }}
+                    {{ component("shop::form.control-group.error", {":name": "controlName + '.postcode'"}) }}                {% endcall %}
+                {{ view_render_event("bagisto.shop.checkout.onepage.address.form.postcode.after")|safe }}
+            </div>
+
+            <!-- Phone Number -->
+            {% call(slot) component("shop::form.control-group", {}) %}
+                {% call(slot) component("shop::form.control-group.label", {"class": "required mt-0!", ":for": "controlName + '_phone'"}) %}
+                    {{ trans("shop::app.checkout.onepage.address.phone")|safe }}                {% endcall %}
+                {{ component("shop::form.control-group.control", {"type": "text", ":name": "controlName + '.phone'", ":value": "address.phone", "rules": "required|phone", "label": trans("shop::app.checkout.onepage.address.phone"), "placeholder": trans("shop::app.checkout.onepage.address.phone"), ":id": "controlName + '_phone'"}) }}
+                {{ component("shop::form.control-group.error", {":name": "controlName + '.phone'"}) }}            {% endcall %}
+            {{ view_render_event("bagisto.shop.checkout.onepage.address.form.phone.after")|safe }}
+        </div>
+    </script>
+
+    <script type="module">
+        app.component('v-checkout-address-form', {
+            template: '#v-checkout-address-form-template',
+
+            props: {
+                controlName: {
+                    type: String,
+                    required: true,
+                },
+
+                address: {
+                    type: Object,
+
+                    default: () => ({
+                        id: 0,
+                        company_name: '',
+                        first_name: '',
+                        last_name: '',
+                        email: '',
+                        address: [],
+                        country: '',
+                        state: '',
+                        city: '',
+                        postcode: '',
+                        phone: '',
+                    }),
+                },
+            },
+
+            data() {
+                return {
+                    selectedCountry: this.address.country,
+
+                    selectedState: this.address.state,
+
+                    countries: [],
+
+                    states: null,
+                }
+            },
+
+            computed: {
+                haveStates() {
+                    return !! this.states[this.selectedCountry]?.length;
+                },
+            },
+
+            mounted() {
+                this.getCountries();
+
+                this.getStates();
+            },
+
+            methods: {
+                getCountries() {
+                    this.$axios.get("{{ route("shop.api.core.countries") }}")
+                        .then(response => {
+                            this.countries = response.data.data;
+                        })
+                        .catch(() => {});
+                },
+
+                getStates() {
+                    this.$axios.get("{{ route("shop.api.core.states") }}")
+                        .then(response => {
+                            this.states = response.data.data;
+                        })
+                        .catch(() => {});
+                },
+            }
+        });
+    </script>
+{% endcall %}

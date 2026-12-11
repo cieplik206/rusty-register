@@ -1,0 +1,42 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/checkout/success.blade.php #}{% call(slot) component("shop::layouts", {"has-header": true, "has-feature": false, "has-footer": true}, slots=["title"]) %}{% if slot == "title" %}
+		{{ trans("shop::app.checkout.success.thanks")|safe }}    {% else %}
+    <!-- Page Title -->
+    
+
+	<!-- Page content -->
+	<div class="container mt-8 px-15 max-lg:px-8">
+		<div class="grid place-items-center gap-y-5 max-md:gap-y-2.5">
+			{{ view_render_event("bagisto.shop.checkout.success.image.before", {"order": order}) }}
+
+			<img
+				class="max-md:h-25 max-md:w-25"
+				src="{{ bagisto_asset("images/thank-you.png") }}"
+				alt="{{ trans("shop::app.checkout.success.thanks")|safe }}"
+				title="{{ trans("shop::app.checkout.success.thanks")|safe }}"
+                loading="lazy"
+                decoding="async"
+			>
+
+			{{ view_render_event("bagisto.shop.checkout.success.image.after", {"order": order}) }}
+
+			<p class="text-xl max-md:text-sm">
+				{% if (auth_user("customer")) is truthy %}					{{ trans("shop::app.checkout.success.order-id-info", {"order_id": "<a class=\"text-blue-700\" href=\"" ~ route("shop.customers.account.orders.view", order.id) ~ "\">" ~ order.increment_id ~ "</a>"})|safe }}				{% else %}					{{ trans("shop::app.checkout.success.order-id-info", {"order_id": order.increment_id})|safe }}				{% endif %}			</p>
+
+			<p class="font-medium md:text-2xl">
+				{{ trans("shop::app.checkout.success.thanks")|safe }}			</p>
+
+			<p class="text-xl text-zinc-500 max-md:text-center max-md:text-xs">
+				{% if not (not (order.checkout_message) is truthy) %}					{{ ((order.checkout_message)|escape)|nl2br|safe }}
+				{% else %}					{{ trans("shop::app.checkout.success.info")|safe }}				{% endif %}			</p>
+
+			{{ view_render_event("bagisto.shop.checkout.success.continue-shopping.before", {"order": order}) }}
+
+			<a href="{{ route("shop.home.index") }}">
+				<div class="w-max cursor-pointer rounded-2xl bg-navyBlue px-11 py-3 text-center text-base font-medium text-white max-md:rounded-lg max-md:px-6 max-md:py-1.5">
+             		{{ trans("shop::app.checkout.cart.index.continue-shopping")|safe }}				</div>
+			</a>
+
+			{{ view_render_event("bagisto.shop.checkout.success.continue-shopping.after", {"order": order}) }}
+		</div>
+	</div>
+{% endif %}{% endcall %}

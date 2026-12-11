@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.customers.most-sales",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/customers/most-sales/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/customers/most-sales/VReportingCustomersWithMostSales.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.customers.most-sales"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

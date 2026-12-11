@@ -1,0 +1,23 @@
+{
+  "view": "admin.components.flash-group.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/flash-group/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/flash-group/VFlashGroup.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::flash-group.item"
+  ],
+  "notes": [
+    {
+      "kind": "for-outside-markup",
+      "detail": "('filter', 'php_values', ('list', [('const', 'success'), ('const', 'warning'), ('const', 'error'), (",
+      "line": 34
+    }
+  ]
+}

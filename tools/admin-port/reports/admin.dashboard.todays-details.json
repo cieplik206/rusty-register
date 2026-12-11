@@ -1,0 +1,17 @@
+{
+  "view": "admin.dashboard.todays-details",
+  "page": null,
+  "file": "resources/js/admin/screens/dashboard/todays-details/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/dashboard/todays-details/VDashboardTodaysDetails.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.dashboard.todays-details"
+  ],
+  "notes": []
+}

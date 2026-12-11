@@ -1,0 +1,30 @@
+{
+  "view": "admin.components.appearance.sections.editor",
+  "page": null,
+  "file": "resources/js/admin/screens/components/appearance/sections/editor/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/appearance/sections/editor/VSectionEditor.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getCurrentLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::appearance.sections.fields",
+    "admin::drawer",
+    "admin::dropdown",
+    "admin::dropdown.menu.item",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.advance.multiselect",
+    "admin::form.control-group.advance.select",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.appearance.sections"
+  ],
+  "notes": []
+}

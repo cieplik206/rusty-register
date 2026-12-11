@@ -1,0 +1,16 @@
+{
+  "view": "admin.settings.taxes.rates.index",
+  "page": "Admin/Settings/Taxes/Rates/Index",
+  "file": "resources/js/pages/Admin/Settings/Taxes/Rates/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export"
+  ],
+  "notes": []
+}

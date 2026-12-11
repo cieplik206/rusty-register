@@ -1,0 +1,6 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/breadcrumbs/index.blade.php #}
+<div class="mt-8.5 flex justify-start max-lg:hidden">
+    <div class="flex items-center gap-x-3.5">        
+        {% with breadcrumbs = breadcrumbs_trail(name if name is defined else "", entity if entity is defined else none) %}{% include "shop.partials.breadcrumbs" %}{% endwith %}
+    </div>
+</div>

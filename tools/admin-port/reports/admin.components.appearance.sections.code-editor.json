@@ -1,0 +1,41 @@
+{
+  "view": "admin.components.appearance.sections.code-editor",
+  "page": null,
+  "file": "resources/js/admin/screens/components/appearance/sections/code-editor/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/appearance/sections/code-editor/VCodeEditor.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "external-script",
+      "detail": " src=\"https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.13.4/codemirror.js\"",
+      "line": 0
+    },
+    {
+      "kind": "external-script",
+      "detail": " src=\"https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.13.4/mode/xml/xml.js\"",
+      "line": 0
+    },
+    {
+      "kind": "external-script",
+      "detail": " src=\"https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.13.4/mode/javascript/javascript.js\"",
+      "line": 0
+    },
+    {
+      "kind": "external-script",
+      "detail": " src=\"https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.13.4/mode/css/css.js\"",
+      "line": 0
+    },
+    {
+      "kind": "external-script",
+      "detail": " src=\"https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.13.4/mode/htmlmixed/htmlmixed.js\"",
+      "line": 0
+    }
+  ]
+}

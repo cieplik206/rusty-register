@@ -1,0 +1,33 @@
+{
+  "view": "admin.marketing.communications.events.index",
+  "page": "Admin/Marketing/Communications/Events/Index",
+  "file": "resources/js/pages/Admin/Marketing/Communications/Events/Index.vue",
+  "components": [
+    "resources/js/admin/screens/marketing/communications/events/index/VEvents.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.communications.events.list.before",
+    "bagisto.admin.marketing.communications.events.list.after",
+    "bagisto.admin.marketing.communications.events.create.before",
+    "bagisto.admin.marketing.communications.events.create_form_controls.before",
+    "bagisto.admin.marketing.communications.events.create_form_controls.after",
+    "bagisto.admin.marketing.communications.events.create.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

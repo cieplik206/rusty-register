@@ -1,0 +1,25 @@
+{
+  "view": "admin.sales.orders.create.cart-items",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/cart-items/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/cart-items/VPreviousCartItems.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.cart_items.before",
+    "bagisto.admin.sales.order.create.cart_items.after"
+  ],
+  "core_methods": [
+    "getConfigData"
+  ],
+  "config_keys": [
+    "sales.taxes.shopping_cart.display_prices",
+    "sales.taxes.shopping_cart.display_subtotal"
+  ],
+  "blade_components": [
+    "admin::shimmer.sales.orders.create.items"
+  ],
+  "notes": []
+}

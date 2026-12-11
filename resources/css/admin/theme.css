@@ -1,0 +1,210 @@
+/**
+ * The admin panel's theme: every colour, font, radius and size the panel draws with.
+ *
+ * Screens, shared controls and add-on sections never name a colour of their own. They use
+ * Tailwind utilities, and every utility the panel uses resolves to one of the variables below
+ * through `@theme inline` (see the end of this file). Change a variable here, or override it in
+ * a palette of your own, and lists, forms, dialogs and add-on sections all follow.
+ *
+ * A shop supplies its own palette without touching this file: publish a stylesheet that sets the
+ * variables under a `[data-theme="<name>"]` selector, and set `admin.theme` (the
+ * `ADMIN_THEME` environment variable) to `<name>`. The root element carries that `data-theme`
+ * attribute, so dialogs and drawers teleported to `<body>` inherit the palette too.
+ */
+
+:root {
+    /* Palette: the neutral scale (backgrounds, borders, text) from lightest to darkest. */
+    --rr-gray-50: #f9fafb;
+    --rr-gray-100: #f3f4f6;
+    --rr-gray-200: #e5e7eb;
+    --rr-gray-300: #d1d5db;
+    --rr-gray-400: #9ca3af;
+    --rr-gray-500: #6b7280;
+    --rr-gray-600: #4b5563;
+    --rr-gray-700: #374151;
+    --rr-gray-800: #1f2937;
+    --rr-gray-900: #111827;
+    --rr-gray-950: #030712;
+
+    /* Palette: the brand scale, which actions, links and selections use. */
+    --rr-brand-50: #eff6ff;
+    --rr-brand-100: #dbeafe;
+    --rr-brand-200: #bfdbfe;
+    --rr-brand-300: #93c5fd;
+    --rr-brand-400: #60a5fa;
+    --rr-brand-500: #3b82f6;
+    --rr-brand-600: #2563eb;
+    --rr-brand-700: #1d4ed8;
+    --rr-brand-800: #1e40af;
+    --rr-brand-900: #1e3a8a;
+
+    /* Statuses: success, warning, danger and info, each a strong and a soft tone. */
+    --rr-success: #16a34a;
+    --rr-success-soft: #dcfce7;
+    --rr-warning: #eab308;
+    --rr-warning-soft: #fef9c3;
+    --rr-danger: #dc2626;
+    --rr-danger-soft: #fee2e2;
+    --rr-info: #0891b2;
+    --rr-info-soft: #cffafe;
+
+    /* Surfaces: the page background, raised panels, and overlays behind dialogs. */
+    --rr-background: var(--rr-gray-50);
+    --rr-surface: #ffffff;
+    --rr-surface-muted: var(--rr-gray-50);
+    --rr-overlay: rgb(107 114 128 / 0.5);
+
+    /* Text. */
+    --rr-text: var(--rr-gray-800);
+    --rr-text-muted: var(--rr-gray-600);
+    --rr-text-subtle: var(--rr-gray-400);
+    --rr-text-on-action: #f9fafb;
+
+    /* Borders. */
+    --rr-border: var(--rr-gray-200);
+    --rr-border-strong: var(--rr-gray-300);
+
+    /* Actions: the primary button, links and the selected item. */
+    --rr-action: var(--rr-brand-600);
+    --rr-action-border: var(--rr-brand-700);
+    --rr-action-soft: var(--rr-brand-50);
+    --rr-link: var(--rr-brand-600);
+
+    /* Focus: the ring every focusable control shows for the keyboard. */
+    --rr-focus: var(--rr-brand-500);
+    --rr-focus-width: 2px;
+    --rr-focus-offset: 2px;
+
+    /* Typography. */
+    --rr-font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --rr-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --rr-text-body: 14px;
+
+    /* Radii. */
+    --rr-radius-sm: 0.25rem;
+    --rr-radius: 0.375rem;
+    --rr-radius-lg: 0.5rem;
+    --rr-radius-full: 9999px;
+
+    /* Controls: the height of buttons and of single-line inputs. */
+    --rr-control-height: 2.25rem;
+    --rr-button-height: 2.25rem;
+}
+
+/* Dark mode, which the header's toggle switches with the `dark` class on the root element. */
+.dark {
+    --rr-background: var(--rr-gray-950);
+    --rr-surface: var(--rr-gray-900);
+    --rr-surface-muted: var(--rr-gray-950);
+    --rr-text: #ffffff;
+    --rr-text-muted: var(--rr-gray-300);
+    --rr-text-subtle: var(--rr-gray-500);
+    --rr-border: var(--rr-gray-800);
+    --rr-border-strong: var(--rr-gray-700);
+    --rr-action-soft: var(--rr-gray-800);
+}
+
+/**
+ * A second palette, shipped as an example of a shop palette and used by the acceptance tests:
+ * `data-theme="forest"` on the root element (set `ADMIN_THEME=forest`).
+ */
+[data-theme="forest"] {
+    --rr-brand-50: #ecfdf5;
+    --rr-brand-100: #d1fae5;
+    --rr-brand-200: #a7f3d0;
+    --rr-brand-300: #6ee7b7;
+    --rr-brand-400: #34d399;
+    --rr-brand-500: #10b981;
+    --rr-brand-600: #047857;
+    --rr-brand-700: #065f46;
+    --rr-brand-800: #064e3b;
+    --rr-brand-900: #022c22;
+    --rr-radius: 0.125rem;
+    --rr-radius-lg: 0.25rem;
+}
+
+/**
+ * Binds Tailwind's utilities to the variables above. `inline` makes each utility use the
+ * variable itself, so a palette set on any ancestor (`data-theme`, `.dark`) takes effect where
+ * the utility is used, teleported dialogs included.
+ *
+ * The panel's markup names Tailwind's default colours (`bg-blue-600`, `text-gray-800`,
+ * `bg-white`): those names are rebound here to the brand and neutral scales, so the theme
+ * reaches every screen without rewriting its classes.
+ */
+@theme inline {
+    --color-white: var(--rr-surface);
+
+    --color-gray-50: var(--rr-gray-50);
+    --color-gray-100: var(--rr-gray-100);
+    --color-gray-200: var(--rr-gray-200);
+    --color-gray-300: var(--rr-gray-300);
+    --color-gray-400: var(--rr-gray-400);
+    --color-gray-500: var(--rr-gray-500);
+    --color-gray-600: var(--rr-gray-600);
+    --color-gray-700: var(--rr-gray-700);
+    --color-gray-800: var(--rr-gray-800);
+    --color-gray-900: var(--rr-gray-900);
+    --color-gray-950: var(--rr-gray-950);
+
+    --color-blue-50: var(--rr-brand-50);
+    --color-blue-100: var(--rr-brand-100);
+    --color-blue-200: var(--rr-brand-200);
+    --color-blue-300: var(--rr-brand-300);
+    --color-blue-400: var(--rr-brand-400);
+    --color-blue-500: var(--rr-brand-500);
+    --color-blue-600: var(--rr-brand-600);
+    --color-blue-700: var(--rr-brand-700);
+    --color-blue-800: var(--rr-brand-800);
+    --color-blue-900: var(--rr-brand-900);
+    --color-darkBlue: var(--rr-brand-700);
+
+    /* Semantic names, for new markup: `bg-surface`, `text-muted`, `bg-action`, `ring-focus`... */
+    --color-background: var(--rr-background);
+    --color-surface: var(--rr-surface);
+    --color-surface-muted: var(--rr-surface-muted);
+    --color-overlay: var(--rr-overlay);
+    --color-fg: var(--rr-text);
+    --color-muted: var(--rr-text-muted);
+    --color-subtle: var(--rr-text-subtle);
+    --color-on-action: var(--rr-text-on-action);
+    --color-line: var(--rr-border);
+    --color-line-strong: var(--rr-border-strong);
+    --color-action: var(--rr-action);
+    --color-action-border: var(--rr-action-border);
+    --color-action-soft: var(--rr-action-soft);
+    --color-link: var(--rr-link);
+    --color-focus: var(--rr-focus);
+    --color-success: var(--rr-success);
+    --color-success-soft: var(--rr-success-soft);
+    --color-warning: var(--rr-warning);
+    --color-warning-soft: var(--rr-warning-soft);
+    --color-danger: var(--rr-danger);
+    --color-danger-soft: var(--rr-danger-soft);
+    --color-info: var(--rr-info);
+    --color-info-soft: var(--rr-info-soft);
+
+    --font-sans: var(--rr-font-sans);
+    --font-mono: var(--rr-font-mono);
+    --text-body: var(--rr-text-body);
+
+    --radius-sm: var(--rr-radius-sm);
+    --radius-md: var(--rr-radius);
+    --radius-lg: var(--rr-radius-lg);
+    --radius-full: var(--rr-radius-full);
+
+    --spacing-control: var(--rr-control-height);
+    --spacing-button: var(--rr-button-height);
+}
+
+/* Dark mode follows the `dark` class the panel sets on the root element. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Breakpoints: the widths at which the layout changes. */
+@theme {
+    --breakpoint-sm: 525px;
+    --breakpoint-md: 768px;
+    --breakpoint-lg: 1024px;
+    --breakpoint-xl: 1240px;
+    --breakpoint-2xl: 1920px;
+}

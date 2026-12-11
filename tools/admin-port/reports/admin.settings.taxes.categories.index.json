@@ -1,0 +1,26 @@
+{
+  "view": "admin.settings.taxes.categories.index",
+  "page": "Admin/Settings/Taxes/Categories/Index",
+  "file": "resources/js/pages/Admin/Settings/Taxes/Categories/Index.vue",
+  "components": [
+    "resources/js/admin/screens/settings/taxes/categories/index/VTaxCategories.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

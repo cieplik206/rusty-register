@@ -1,0 +1,26 @@
+{
+  "view": "admin.configuration.custom-views.storage-sync",
+  "page": null,
+  "file": "resources/js/admin/screens/configuration/custom-views/storage-sync/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/configuration/custom-views/storage-sync/VStorageSync.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getDependFieldName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getDependFieldValue()",
+      "line": 0
+    }
+  ]
+}

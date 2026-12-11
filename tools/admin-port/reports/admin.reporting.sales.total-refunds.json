@@ -1,0 +1,18 @@
+{
+  "view": "admin.reporting.sales.total-refunds",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/sales/total-refunds/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/sales/total-refunds/VReportingSalesTotalRefunds.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::charts.line",
+    "admin::shimmer.reporting.sales.total-refunds"
+  ],
+  "notes": []
+}

@@ -1,0 +1,23 @@
+{
+  "view": "admin.components.products.search",
+  "page": null,
+  "file": "resources/js/admin/screens/components/products/search/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/products/search/VProductSearch.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::drawer"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

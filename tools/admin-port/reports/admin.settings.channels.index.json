@@ -1,0 +1,18 @@
+{
+  "view": "admin.settings.channels.index",
+  "page": "Admin/Settings/Channels/Index",
+  "file": "resources/js/pages/Admin/Settings/Channels/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.settings.channels.list.before",
+    "bagisto.settings.channels.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

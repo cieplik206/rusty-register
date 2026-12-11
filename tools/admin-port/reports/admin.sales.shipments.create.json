@@ -1,0 +1,30 @@
+{
+  "view": "admin.sales.shipments.create",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/shipments/create/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/shipments/create/VCreateShipment.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "formatBasePrice"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "component-code-attr",
+      "detail": ":disabled=('concat', [('const', \"'\"), ('cond', ('test', 'truthy', ('name', 'sourceQty'), []), ('const', ''), ('const', '1')), ('const', \"' || source != '\"), ('attr', ('name', 'inventorySource'), 'id')",
+      "line": 166
+    }
+  ]
+}

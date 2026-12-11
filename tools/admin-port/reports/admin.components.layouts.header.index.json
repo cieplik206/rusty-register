@@ -1,0 +1,156 @@
+{
+  "view": "admin.components.layouts.header.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/layouts/header/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/layouts/header/VDark.vue",
+    "resources/js/admin/components/internal/layouts/header/VMegaSearch.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getConfigData",
+    "getCurrentLocale",
+    "version"
+  ],
+  "config_keys": [
+    "general.design.admin_logo.logo_image"
+  ],
+  "blade_components": [
+    "admin::drawer",
+    "admin::dropdown",
+    "admin::form",
+    "admin::shimmer.header.mega-search.categories",
+    "admin::shimmer.header.mega-search.customers",
+    "admin::shimmer.header.mega-search.orders",
+    "admin::shimmer.header.mega-search.products"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "filter",
+      "detail": "substr",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getUrl()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getIcon()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "haveChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getUrl()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "haveChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "haveChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getUrl()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "script-parse-error",
+      "detail": "script does not parse: Unexpected token (49:24) :: \n        app.component('v-notifications', {\n            template: '#v-notifications-template',\n\n            props: [\n                'getReadAllUrl',\n                'readAllTitle',\n            ],\n\n            data() {\n                return {\n     ",
+      "line": 0
+    },
+    {
+      "kind": "template-without-component",
+      "detail": "v-notifications-template",
+      "line": 0
+    },
+    {
+      "kind": "module-code",
+      "detail": "app.component('v-notifications', {\n    template: '#v-notifications-template',\n\n    props: [\n        'getReadAllUrl',\n        'readAllTitle',\n    ],\n\n    data() {\n        return {\n            notificat",
+      "line": 0
+    }
+  ]
+}

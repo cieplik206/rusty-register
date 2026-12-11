@@ -1,0 +1,26 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/customers/account/index.blade.php #}{% call(slot) component("shop::layouts.account", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.layouts.my-account")|safe }}    {% else %}
+    <!-- Page Title -->
+    
+
+    <!-- Breadcrumbs -->
+    {% if (core().getConfigData("general.general.breadcrumbs.shop")) is truthy %}        {% call section("breadcrumbs") %}            {{ component("shop::breadcrumbs", {"name": "account"}) }}        {% endcall %}    {% endif %}
+    <div class="mx-4">
+        {{ component("shop::layouts.account.navigation", {}) }}    </div>
+
+    <span class="mb-5 mt-2 w-full border-t border-zinc-300 md:hidden"></span>
+
+    <!--Customers logout-->
+    {% if auth_check("customer") %}        <div class="mx-4">
+            <div class="mx-auto w-100 rounded-lg border border-navyBlue py-2.5 text-center max-sm:w-full max-sm:py-1.5">
+                {{ component("shop::form", {"method": "DELETE", "action": (route("shop.customer.session.destroy")), "id": "customerLogout"}) }}
+                <a
+                    class="flex items-center justify-center gap-1.5 text-base hover:bg-gray-100"
+                    href="{{ route("shop.customer.session.destroy") }}"
+                    onclick="event.preventDefault(); document.getElementById('customerLogout').submit();"
+                >
+                    {{ trans("shop::app.components.layouts.header.desktop.bottom.logout")|safe }}                </a>
+            </div>
+        </div>
+    {% endif %}
+{% endif %}{% endcall %}

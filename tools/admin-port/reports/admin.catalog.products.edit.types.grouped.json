@@ -1,0 +1,22 @@
+{
+  "view": "admin.catalog.products.edit.types.grouped",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/grouped/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/grouped/VGroupProducts.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.types.grouped.before",
+    "bagisto.admin.catalog.product.edit.form.types.grouped.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.label",
+    "admin::products.search"
+  ],
+  "notes": []
+}

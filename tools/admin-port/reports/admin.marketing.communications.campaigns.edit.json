@@ -1,0 +1,31 @@
+{
+  "view": "admin.marketing.communications.campaigns.edit",
+  "page": "Admin/Marketing/Communications/Campaigns/Edit",
+  "file": "resources/js/pages/Admin/Marketing/Communications/Campaigns/Edit.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.communications.campaigns.edit.before",
+    "bagisto.admin.marketing.communications.campaigns.create.create_form_controls.before",
+    "bagisto.admin.marketing.communications.campaigns.edit.card.general.before",
+    "bagisto.admin.marketing.communications.campaigns.edit.card.general.after",
+    "bagisto.admin.marketing.communications.campaigns.edit.card.accordion.setting.before",
+    "bagisto.admin.marketing.communications.campaigns.edit.card.accordion.setting.after",
+    "bagisto.admin.marketing.communications.campaigns.create.create_form_controls.after",
+    "bagisto.admin.marketing.communications.campaigns.edit.after"
+  ],
+  "core_methods": [
+    "getChannelName"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

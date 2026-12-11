@@ -1,0 +1,13 @@
+name: Install the catalogue image processor
+description: Provide the ImageMagick 7 executable used by Spatie conversions.
+runs:
+    using: composite
+    steps:
+        - shell: bash
+          run: |
+              set -euo pipefail
+              if ! command -v magick >/dev/null; then
+                  sudo apt-get update -qq
+                  sudo apt-get install -y --no-install-recommends imagemagick-7.q16
+              fi
+              magick -size 2x2 xc:red webp:- | magick webp:- null:

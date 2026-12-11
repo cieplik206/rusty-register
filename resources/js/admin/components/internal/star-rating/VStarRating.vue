@@ -1,0 +1,54 @@
+<!-- `v-star-rating`, ported from resources/views/admin/components/star-rating/index.html -->
+<script>
+import { defineComponent } from 'vue'
+
+export default defineComponent({
+    name: 'VStarRating',
+    props: [
+        "name",
+        "value",
+        "disabled",
+    ],
+
+    data() {
+        return {
+            availableRatings: [1, 2, 3, 4, 5],
+
+            appliedRatings: this.value,
+        };
+    },
+
+    methods: {
+        change(rating) {
+            this.appliedRatings = rating;
+
+            this.$emit('change', this.appliedRatings);
+        },
+    },
+})
+</script>
+
+<template>
+    <div class="flex">
+        <span
+            class="icon-star-fill cursor-pointer text-2xl"
+            v-for="rating in availableRatings"
+            v-if="! disabled"
+            :style="[`color: ${appliedRatings >= rating ? '#ffb600' : '#7d7d7d'}`]"
+            @click="change(rating)"
+        ></span>
+
+        <span
+            class="icon-star text-lg"
+            v-for="rating in availableRatings"
+            :style="[`color: ${appliedRatings >= rating ? '#ffb600' : '#7d7d7d'}`]"
+            v-else
+        ></span>
+
+        <v-field
+            type="hidden"
+            :name="name"
+            v-model="appliedRatings"
+        ></v-field>
+    </div>
+</template>

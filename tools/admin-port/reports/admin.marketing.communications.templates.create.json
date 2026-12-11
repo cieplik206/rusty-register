@@ -1,0 +1,29 @@
+{
+  "view": "admin.marketing.communications.templates.create",
+  "page": "Admin/Marketing/Communications/Templates/Create",
+  "file": "resources/js/pages/Admin/Marketing/Communications/Templates/Create.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.communications.templates.create.before",
+    "bagisto.admin.marketing.communications.templates.create.create_form_controls.before",
+    "bagisto.admin.marketing.communications.templates.create.card.content.before",
+    "bagisto.admin.marketing.communications.templates.create.card.content.after",
+    "bagisto.admin.marketing.communications.templates.create.card.accordion.general.before",
+    "bagisto.admin.marketing.communications.templates.create.card.accordion.general.after",
+    "bagisto.admin.marketing.communications.templates.create.create_form_controls.after",
+    "bagisto.admin.marketing.communications.templates.create.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

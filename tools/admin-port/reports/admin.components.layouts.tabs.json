@@ -1,0 +1,44 @@
+{
+  "view": "admin.components.layouts.tabs",
+  "page": null,
+  "file": "resources/js/admin/screens/components/layouts/tabs/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getUrl()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isActive()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    }
+  ]
+}

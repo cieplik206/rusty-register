@@ -1,0 +1,84 @@
+{
+    "pagination": {
+        "limit": 15
+    },
+    "fractal": {
+        "params": {
+            "include": "include"
+        },
+        "serializer": "League\\Fractal\\Serializer\\DataArraySerializer"
+    },
+    "cache": {
+        "enabled": false,
+        "minutes": 10080,
+        "repository": "cache",
+        "clean": {
+            "enabled": true,
+            "on": {
+                "created": true,
+                "updated": true,
+                "deleted": true
+            }
+        },
+        "params": {
+            "skipCache": "skipCache"
+        },
+        "allowed": {
+            "only": null,
+            "except": null
+        },
+        "repositories": {
+            "Webkul\\Core\\Repositories\\CoreConfigRepository": {
+                "enabled": true
+            },
+            "Webkul\\Core\\Repositories\\ChannelRepository": {
+                "enabled": true
+            },
+            "Webkul\\Core\\Repositories\\CountryRepository": {
+                "enabled": true
+            },
+            "Webkul\\Core\\Repositories\\CountryStateRepository": {
+                "enabled": true
+            },
+            "Webkul\\Core\\Repositories\\CurrencyRepository": {
+                "enabled": true
+            },
+            "Webkul\\Core\\Repositories\\LocaleRepository": {
+                "enabled": true
+            }
+        }
+    },
+    "criteria": {
+        "acceptedConditions": [
+            "=",
+            "like",
+            "in"
+        ],
+        "params": {
+            "search": "search",
+            "searchFields": "searchFields",
+            "filter": "filter",
+            "orderBy": "orderBy",
+            "sortedBy": "sortedBy",
+            "with": "with",
+            "searchJoin": "searchJoin",
+            "withCount": "withCount"
+        }
+    },
+    "generator": {
+        "basePath": "app",
+        "rootNamespace": "App\\",
+        "stubsOverridePath": "app",
+        "paths": {
+            "models": "Entities",
+            "repositories": "Repositories",
+            "interfaces": "Repositories",
+            "transformers": "Transformers",
+            "presenters": "Presenters",
+            "validators": "Validators",
+            "controllers": "Http/Controllers",
+            "provider": "RepositoryServiceProvider",
+            "criteria": "Criteria"
+        }
+    }
+}

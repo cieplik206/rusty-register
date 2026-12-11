@@ -1,0 +1,28 @@
+{
+  "view": "admin.sales.transactions.index",
+  "page": "Admin/Sales/Transactions/Index",
+  "file": "resources/js/pages/Admin/Sales/Transactions/Index.vue",
+  "components": [
+    "resources/js/admin/screens/sales/transactions/index/VCreateTransactionForm.vue",
+    "resources/js/admin/screens/sales/transactions/index/VTransactionDrawer.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::datagrid.export",
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

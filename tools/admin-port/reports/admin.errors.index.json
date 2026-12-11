@@ -1,0 +1,18 @@
+{
+  "view": "admin.errors.index",
+  "page": "Admin/Errors/Index",
+  "file": "resources/js/pages/Admin/Errors/Index.vue",
+  "components": [],
+  "layout": "GuestLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getAdminEmailDetails",
+    "getConfigData"
+  ],
+  "config_keys": [
+    "general.design.admin_logo.logo_image"
+  ],
+  "blade_components": [],
+  "notes": []
+}

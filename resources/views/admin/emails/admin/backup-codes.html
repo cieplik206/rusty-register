@@ -1,0 +1,34 @@
+{# Converted from packages/Webkul/Admin/src/Resources/views/emails/admin/backup-codes.blade.php #}{% call(slot) component("admin::emails.layout", {}) %}{% if slot == "" %}    <div style="margin-bottom: 34px;">
+        <p style="font-weight: bold;font-size: 20px;color: #121A26;line-height: 24px;margin-bottom: 24px">
+            {{ trans("admin::app.account.emails.common.dear", {"admin_name": admin.name})|safe }},
+        </p>
+
+        <p style="font-size: 16px;color: #384860;line-height: 24px;">
+            {{ trans("admin::app.account.emails.backup-codes.greeting")|safe }}        </p>
+    </div>
+
+    <p style="font-size: 16px;color: #384860;line-height: 24px;margin-bottom: 40px">
+        {{ trans("admin::app.account.emails.backup-codes.description")|safe }}    </p>
+
+    <div style="margin-bottom: 40px;">
+        <p style="font-weight: bold;font-size: 18px;color: #121A26;line-height: 24px;margin-bottom: 16px">
+            {{ trans("admin::app.account.emails.backup-codes.codes-title")|safe }}        </p>
+
+        <p style="font-size: 14px;color: #384860;line-height: 20px;margin-bottom: 20px">
+            {{ trans("admin::app.account.emails.backup-codes.codes-subtitle")|safe }}        </p>
+
+        <div style="display: grid;grid-template-columns: repeat(2, 1fr);gap: 12px;margin-bottom: 24px;">
+            {% for code in (backupCodes)|php_values %}                <div style="background: #F8F9FA;border: 2px solid #060C3B;border-radius: 4px;padding: 12px;text-align: center;font-family: monospace;font-size: 16px;font-weight: bold;color: #060C3B;">
+                    {{ code }}
+                </div>
+            {% endfor %}        </div>
+    </div>
+
+    <div style="background: #FFF3CD;border: 1px solid #F59E0B;border-radius: 4px;padding: 20px;margin-bottom: 40px;">
+        <p style="font-weight: bold;font-size: 16px;color: #92400E;line-height: 24px;margin-bottom: 8px;">
+            {{ trans("admin::app.account.emails.backup-codes.warning-title")|safe }}        </p>
+        
+        <p style="font-size: 14px;color: #92400E;line-height: 20px;margin: 0;">
+            {{ trans("admin::app.account.emails.backup-codes.warning-description")|safe }}        </p>
+    </div>
+{% endif %}{% endcall %}

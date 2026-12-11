@@ -1,0 +1,44 @@
+{
+  "view": "admin.sales.rma.returns.view",
+  "page": "Admin/Sales/Rma/Returns/View",
+  "file": "resources/js/pages/Admin/Sales/Rma/Returns/View.vue",
+  "components": [
+    "resources/js/admin/screens/sales/rma/returns/view/VAdminRmaView.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.rma.view.before",
+    "bagisto.admin.rma.view.after",
+    "bagisto.admin.sales.rma.requests.view.message.attachment.modal.content.before",
+    "bagisto.admin.sales.rma.requests.view.message.attachment.modal.content.after"
+  ],
+  "core_methods": [
+    "formatBasePrice",
+    "getConfigData"
+  ],
+  "config_keys": [
+    "sales.rma.setting.allowed_file_extension"
+  ],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "format()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "format()",
+      "line": 0
+    }
+  ]
+}

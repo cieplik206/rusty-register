@@ -1,0 +1,25 @@
+{
+  "view": "admin.sales.orders.create.types.bundle",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/types/bundle/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/types/bundle/VProductBundleOptionItem.vue",
+    "resources/js/admin/screens/sales/orders/create/types/bundle/VProductBundleOptions.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.types.bundle.before",
+    "bagisto.admin.sales.order.create.types.bundle.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::quantity-changer"
+  ],
+  "notes": []
+}

@@ -1,0 +1,23 @@
+{
+  "view": "admin.catalog.products.edit.types.booking.table",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/booking/table/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/booking/table/VTableBooking.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.booking.table.before",
+    "bagisto.admin.catalog.product.edit.booking.table.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

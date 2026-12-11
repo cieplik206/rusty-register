@@ -1,0 +1,38 @@
+{
+  "view": "admin.reporting.sales.index",
+  "page": "Admin/Reporting/Sales/Index",
+  "file": "resources/js/pages/Admin/Reporting/Sales/Index.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/sales/index/VReportingFilters.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.reporting.sales.total-sales",
+    "admin.reporting.sales.purchase-funnel",
+    "admin.reporting.sales.abandoned-carts",
+    "admin.reporting.sales.total-orders",
+    "admin.reporting.sales.average-order-value",
+    "admin.reporting.sales.tax-collected",
+    "admin.reporting.sales.shipping-collected",
+    "admin.reporting.sales.total-refunds",
+    "admin.reporting.sales.top-payment-methods",
+    "admin.reporting.sales.sales-by-coupon"
+  ],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getAllChannels"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::date-range-picker",
+    "admin::dropdown",
+    "admin::dropdown.menu.item"
+  ],
+  "notes": [
+    {
+      "kind": "external-script",
+      "detail": " type=\"module\" :src=\"$asset('js/chart.js')\"",
+      "line": 0
+    }
+  ]
+}

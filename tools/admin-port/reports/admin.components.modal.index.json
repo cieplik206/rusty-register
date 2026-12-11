@@ -1,0 +1,51 @@
+{
+  "view": "admin.components.modal.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/modal/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/modal/VModal.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "merge()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

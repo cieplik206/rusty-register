@@ -1,0 +1,33 @@
+{
+  "view": "admin.cms.create",
+  "page": "Admin/Cms/Create",
+  "file": "resources/js/pages/Admin/Cms/Create.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.cms.pages.create.create_form_controls.before",
+    "bagisto.admin.cms.pages.create.card.description.before",
+    "bagisto.admin.cms.pages.create.card.description.after",
+    "bagisto.admin.cms.pages.create.card.seo.before",
+    "bagisto.admin.cms.pages.create.card.seo.after",
+    "bagisto.admin.cms.pages.create.card.accordion.general.before",
+    "bagisto.admin.cms.pages.create.card.accordion.general.after",
+    "bagisto.admin.cms.pages.create.create_form_controls.after"
+  ],
+  "core_methods": [
+    "getAllChannels",
+    "getChannelName"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::seo"
+  ],
+  "notes": []
+}

@@ -1,0 +1,23 @@
+{
+  "view": "admin.components.media.upload",
+  "page": null,
+  "file": "resources/js/admin/screens/components/media/upload/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/media/upload/VMediaUpload.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getMaxUploadSize"
+  ],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

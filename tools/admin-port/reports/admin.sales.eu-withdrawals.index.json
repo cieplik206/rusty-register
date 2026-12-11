@@ -1,0 +1,19 @@
+{
+  "view": "admin.sales.eu-withdrawals.index",
+  "page": "Admin/Sales/EuWithdrawals/Index",
+  "file": "resources/js/pages/Admin/Sales/EuWithdrawals/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.eu_withdrawals.index.datagrid.before",
+    "bagisto.admin.sales.eu_withdrawals.index.datagrid.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export"
+  ],
+  "notes": []
+}

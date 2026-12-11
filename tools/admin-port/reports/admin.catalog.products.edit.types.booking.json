@@ -1,0 +1,37 @@
+{
+  "view": "admin.catalog.products.edit.types.booking",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/booking/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/booking/VBookingInformation.vue"
+  ],
+  "layout": null,
+  "includes": [
+    "admin.catalog.products.edit.types.booking.slots",
+    "admin.catalog.products.edit.types.booking.empty-info"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.types.booking.before",
+    "bagisto.admin.catalog.product.edit.form.types.booking.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "dynamic-include",
+      "detail": "('concat', [('const', 'admin.catalog.products.edit.types.booking.'), ('name', 'type')])",
+      "line": 89
+    },
+    {
+      "kind": "module-code",
+      "detail": "defineRule('required_if', (value, { condition = true } = {}) => {\n    if (condition) {\n        if (\n            value === null\n            || value === undefined\n            || value === ''\n        ) ",
+      "line": 0
+    }
+  ]
+}

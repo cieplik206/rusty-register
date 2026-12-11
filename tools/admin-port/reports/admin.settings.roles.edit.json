@@ -1,0 +1,33 @@
+{
+  "view": "admin.settings.roles.edit",
+  "page": "Admin/Settings/Roles/Edit",
+  "file": "resources/js/pages/Admin/Settings/Roles/Edit.vue",
+  "components": [
+    "resources/js/admin/screens/settings/roles/edit/VAccessControl.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.roles.edit.before",
+    "bagisto.admin.settings.roles.edit.edit_form_controls.before",
+    "bagisto.admin.settings.roles.edit.card.access-control.before",
+    "bagisto.admin.settings.roles.edit.card.access-control.after",
+    "bagisto.admin.settings.roles.edit.card.accordion.general.before",
+    "bagisto.admin.settings.roles.edit.card.accordion.general.after",
+    "bagisto.admin.settings.roles.edit.edit_form_controls.after",
+    "bagisto.admin.settings.roles.edit.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.tree",
+    "admin::tree.view"
+  ],
+  "notes": []
+}

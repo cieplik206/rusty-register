@@ -1,0 +1,26 @@
+{
+  "view": "admin.customers.customers.index.create",
+  "page": null,
+  "file": "resources/js/admin/screens/customers/customers/index/create/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/customers/customers/index/create/VCreateCustomerForm.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.customers.create.before",
+    "bagisto.admin.customers.create.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal"
+  ],
+  "notes": []
+}

@@ -1,0 +1,134 @@
+{
+  "view": "admin.settings.channels.edit",
+  "page": "Admin/Settings/Channels/Edit",
+  "file": "resources/js/pages/Admin/Settings/Channels/Edit.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.channels.edit.before",
+    "bagisto.admin.settings.channels.edit.edit_form_controls.before",
+    "bagisto.admin.settings.channels.edit.card.general.before",
+    "bagisto.admin.settings.channels.edit.card.general.after",
+    "bagisto.admin.settings.channels.edit.card.design.before",
+    "bagisto.admin.settings.channels.edit.card.design.after",
+    "bagisto.admin.settings.channels.edit.card.seo.before",
+    "bagisto.admin.settings.channels.edit.card.seo.after",
+    "bagisto.admin.settings.channels.edit.card.accordion.currencies_and_locales.before",
+    "bagisto.admin.settings.channels.edit.card.accordion.currencies_and_locales.after",
+    "bagisto.admin.settings.channels.edit.card.accordion.settings.before",
+    "bagisto.admin.settings.channels.edit.card.accordion.settings.after",
+    "bagisto.admin.settings.channels.edit.edit_form_controls.after",
+    "bagisto.admin.settings.channels.edit.after"
+  ],
+  "core_methods": [
+    "getAllCurrencies",
+    "getAllLocales",
+    "getCurrentLocale",
+    "getRequestedLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::dropdown",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::seo"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "view": "admin.dashboard.top-customers",
+  "page": null,
+  "file": "resources/js/admin/screens/dashboard/top-customers/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/dashboard/top-customers/VDashboardTopCustomers.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.dashboard.top-customers"
+  ],
+  "notes": []
+}

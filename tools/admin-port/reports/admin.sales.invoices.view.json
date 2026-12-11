@@ -1,0 +1,46 @@
+{
+  "view": "admin.sales.invoices.view",
+  "page": "Admin/Sales/Invoices/View",
+  "file": "resources/js/pages/Admin/Sales/Invoices/View.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.sales.address",
+    "admin.sales.address"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.sales.invoice.title.before",
+    "bagisto.admin.sales.invoice.title.after",
+    "bagisto.admin.sales.invoice.page_action.before",
+    "bagisto.admin.sales.invoice.page_action.after",
+    "bagisto.admin.sales.invoice.customer_name.after",
+    "bagisto.admin.sales.invoice.customer_email.after",
+    "bagisto.admin.sales.invoice.billing_address.after",
+    "bagisto.admin.sales.invoice.shipping_address.after",
+    "bagisto.admin.sales.invoice.increment_id.after",
+    "bagisto.admin.sales.invoice.created_at.after",
+    "bagisto.admin.sales.invoice.status_label.after",
+    "bagisto.admin.sales.invoice.channel_name.after"
+  ],
+  "core_methods": [
+    "formatBasePrice",
+    "formatDate",
+    "getConfigData"
+  ],
+  "config_keys": [
+    "sales.taxes.sales.display_prices",
+    "sales.taxes.sales.display_shipping_amount",
+    "sales.taxes.sales.display_subtotal"
+  ],
+  "blade_components": [
+    "admin::accordion",
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal"
+  ],
+  "notes": []
+}

@@ -1,0 +1,14 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/layouts/account/index.blade.php #}{% call(slot_name) component("shop::layouts", {"has-feature": false}, slots=["title"]) %}{% if slot_name == "title" %}
+        {{ (title if title is defined and title is not none else "") }}
+    {% else %}
+    <!-- Page Title -->
+    
+
+    <!-- Page Content -->
+    <div class="container px-15 max-lg:px-8 max-md:px-0">
+        {{ component("shop::layouts.account.breadcrumb", {}) }}
+        <div class="mt-8 flex items-start gap-10 max-lg:gap-5 max-md:mt-5 max-md:grid ltr:max-md:gap-0 rtl:max-md:gap-0">
+            {{ slot }}
+        </div>
+    </div>
+{% endif %}{% endcall %}

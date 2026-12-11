@@ -1,0 +1,17 @@
+[package]
+name = "rusty-register-schema"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Rusty Register's migrations as a crate of their own, for the tests of the crates split out of the package."
+license = "MIT"
+repository = "https://github.com/cieplik206/rusty-register"
+# It compiles the workspace's migrations from outside its own directory, so it can't be packaged.
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false, features = ["database-postgres"] }

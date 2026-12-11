@@ -1,0 +1,137 @@
+{
+  "view": "admin.configuration.field-type",
+  "page": null,
+  "file": "resources/js/admin/screens/configuration/field-type/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/configuration/field-type/VConfigurable.vue",
+    "resources/js/admin/screens/configuration/field-type/VCountry.vue",
+    "resources/js/admin/screens/configuration/field-type/VState.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [
+    "countries",
+    "groupedStatesByCountries"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.label",
+    "admin::media.upload",
+    "admin::tinymce"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getNameField()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getConfigData()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getNameKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getTitle()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getInfo()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getValidations()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "isRequired()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getDependFieldName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getDependFieldValue()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getPlaceholder()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getType()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getConfigData()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getNameKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getConfigData()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getNameKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getConfigData()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getNameKey()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getType()",
+      "line": 0
+    }
+  ]
+}

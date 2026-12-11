@@ -1,0 +1,28 @@
+{
+  "view": "admin.customers.customers.view.edit",
+  "page": null,
+  "file": "resources/js/admin/screens/customers/customers/view/edit/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/customers/customers/view/edit/VCustomerEdit.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.customers.customers.view.edit.edit_form_controls.before",
+    "bagisto.admin.customers.customers.view.edit.before",
+    "bagisto.admin.customers.customers.view.edit.after",
+    "bagisto.admin.customers.customers.view.edit.edit_form_controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal"
+  ],
+  "notes": []
+}

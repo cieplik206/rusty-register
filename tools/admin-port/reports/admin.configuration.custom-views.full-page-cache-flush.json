@@ -1,0 +1,21 @@
+{
+  "view": "admin.configuration.custom-views.full-page-cache-flush",
+  "page": null,
+  "file": "resources/js/admin/screens/configuration/custom-views/full-page-cache-flush/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/configuration/custom-views/full-page-cache-flush/VFullPageCacheFlush.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getDependFieldName()",
+      "line": 0
+    }
+  ]
+}

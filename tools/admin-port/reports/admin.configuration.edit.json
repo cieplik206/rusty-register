@@ -1,0 +1,263 @@
+{
+  "view": "admin.configuration.edit",
+  "page": "Admin/Configuration/Edit",
+  "file": "resources/js/pages/Admin/Configuration/Edit.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.configuration.field-type"
+  ],
+  "dropped_render_events": [],
+  "core_methods": [
+    "getAllChannels",
+    "getRequestedChannel",
+    "getRequestedLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::dropdown",
+    "admin::form"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "showsSaveButton()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "showsChannelSwitcher()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "showsLocaleSwitcher()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "showsChannelSwitcher()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "showsLocaleSwitcher()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "showsTitleSection()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getChildren()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "showsTitleSection()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "safe-output",
+      "detail": "('filter', 'safe', ('call', ('attr', ('name', 'child'), 'getInfo'), [], {}), [], {})",
+      "line": 112
+    },
+    {
+      "kind": "method",
+      "detail": "getInfo()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getFields()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getType()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getPath()",
+      "line": 0
+    },
+    {
+      "kind": "dynamic-include",
+      "detail": "('filter', 'replace', ('call', ('attr', ('name', 'field'), 'getPath'), [], {}), [('const', '::'), ('const', '.')], {})",
+      "line": 117
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getPath()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getName()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "getActiveConfigurationItem()",
+      "line": 0
+    },
+    {
+      "kind": "function",
+      "detail": "system_config",
+      "line": 0
+    }
+  ]
+}

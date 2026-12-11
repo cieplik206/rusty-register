@@ -1,0 +1,29 @@
+{
+  "view": "admin.catalog.products.edit.inventories",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/inventories/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/inventories/VInventories.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.inventories.controls.before",
+    "bagisto.admin.catalog.product.edit.form.inventories.controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "component-code-attr",
+      "detail": "v-pre=('const', True)",
+      "line": 19
+    }
+  ]
+}

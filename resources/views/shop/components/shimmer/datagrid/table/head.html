@@ -1,0 +1,20 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/components/shimmer/datagrid/table/head.blade.php #}
+{% if not ((isMultiRow) is truthy) %}    <div
+        class="row grid items-center gap-2.5 border-b border-zinc-200 bg-gray-50 px-6 py-4"
+        style="grid-template-columns: repeat({{ (columns)|int }}, minmax(0, 1fr))"
+    >
+        {% for i in range(0, columns) %}            <div class="{{ class_list({0: "shimmer h-5.25 w-25", "place-self-end": i == columns - 1}) }}"></div>
+        {% endfor %}    </div>
+{% else %}    <div class="row tems-center grid grid-cols-[2fr_1fr_1fr] items-center gap-2.5 border-b border-zinc-200 px-6 py-4">
+        <!-- Mass Actions -->
+        <div class="flex items-center gap-2.5">
+            <div class="shimmer h-6 w-6"></div>
+
+            <div class="shimmer h-5.25 w-50"></div>
+        </div>
+
+        <div class="shimmer h-5.25 w-50"></div>
+
+        <div class="shimmer h-5.25 w-50"></div>
+    </div>
+{% endif %}

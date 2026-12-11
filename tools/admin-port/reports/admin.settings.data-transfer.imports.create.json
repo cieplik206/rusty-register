@@ -1,0 +1,31 @@
+{
+  "view": "admin.settings.data-transfer.imports.create",
+  "page": "Admin/Settings/DataTransfer/Imports/Create",
+  "file": "resources/js/pages/Admin/Settings/DataTransfer/Imports/Create.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.settings.data-transfer.imports.images"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.settings.data_transfer.imports.create.before",
+    "bagisto.admin.settings.data_transfer.imports.create.create_form_controls.before",
+    "bagisto.admin.settings.data_transfer.imports.create.card.general.before",
+    "bagisto.admin.settings.data_transfer.imports.create.card.general.after",
+    "bagisto.admin.settings.data_transfer.imports.create.card.accordion.settings.before",
+    "bagisto.admin.settings.data_transfer.imports.create.card.accordion.settings.after",
+    "bagisto.admin.settings.data_transfer.imports.create.create_form_controls.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::dropdown",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

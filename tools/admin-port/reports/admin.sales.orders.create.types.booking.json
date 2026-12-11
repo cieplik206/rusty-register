@@ -1,0 +1,23 @@
+{
+  "view": "admin.sales.orders.create.types.booking",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/types/booking/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/types/booking/VBookingProductOptions.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.types.booking.before",
+    "bagisto.admin.sales.order.create.types.booking.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

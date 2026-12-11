@@ -1,0 +1,29 @@
+{
+  "view": "admin.marketing.communications.templates.edit",
+  "page": "Admin/Marketing/Communications/Templates/Edit",
+  "file": "resources/js/pages/Admin/Marketing/Communications/Templates/Edit.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.communications.templates.edit.before",
+    "bagisto.admin.marketing.communications.templates.edit.edit_form_controls.before",
+    "bagisto.admin.marketing.communications.templates.edit.card.content.before",
+    "bagisto.admin.marketing.communications.templates.edit.card.content.after",
+    "bagisto.admin.marketing.communications.templates.edit.card.accordion.general.before",
+    "bagisto.admin.marketing.communications.templates.edit.card.accordion.general.after",
+    "bagisto.admin.marketing.communications.templates.edit.edit_form_controls.before",
+    "bagisto.admin.marketing.communications.templates.edit.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": []
+}

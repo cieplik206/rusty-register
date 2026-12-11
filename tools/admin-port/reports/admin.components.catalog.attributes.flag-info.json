@@ -1,0 +1,13 @@
+{
+  "view": "admin.components.catalog.attributes.flag-info",
+  "page": null,
+  "file": "resources/js/admin/screens/components/catalog/attributes/flag-info/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

@@ -1,0 +1,16 @@
+{
+  "view": "admin.sales.invoices.index",
+  "page": "Admin/Sales/Invoices/Index",
+  "file": "resources/js/pages/Admin/Sales/Invoices/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export"
+  ],
+  "notes": []
+}

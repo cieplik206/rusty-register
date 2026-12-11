@@ -1,0 +1,20 @@
+{
+  "view": "admin.sales.orders.create.compare-items",
+  "page": null,
+  "file": "resources/js/admin/screens/sales/orders/create/compare-items/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/sales/orders/create/compare-items/VCompareItems.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.sales.order.create.compare_items.before",
+    "bagisto.admin.sales.order.create.compare_items.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.sales.orders.create.items"
+  ],
+  "notes": []
+}

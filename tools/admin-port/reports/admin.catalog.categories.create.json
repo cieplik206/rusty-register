@@ -1,0 +1,40 @@
+{
+  "view": "admin.catalog.categories.create",
+  "page": "Admin/Catalog/Categories/Create",
+  "file": "resources/js/pages/Admin/Catalog/Categories/Create.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/categories/create/VDescription.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.categories.create.before",
+    "bagisto.admin.catalog.categories.create.create_form_controls.before",
+    "bagisto.admin.catalog.categories.create.card.general.before",
+    "bagisto.admin.catalog.categories.create.card.general.after",
+    "bagisto.admin.catalog.categories.create.card.description_images.before",
+    "bagisto.admin.catalog.categories.create.card.description_images.after",
+    "bagisto.admin.catalog.categories.create.card.seo.before",
+    "bagisto.admin.catalog.categories.create.card.seo.after",
+    "bagisto.admin.catalog.categories.create.card.accordion.settings.before",
+    "bagisto.admin.catalog.categories.create.card.accordion.settings.after",
+    "bagisto.admin.catalog.categories.create.card.accordion.filterable_attributes.before",
+    "bagisto.admin.catalog.categories.create.card.accordion.filterable_attributes.after",
+    "bagisto.admin.catalog.categories.create.create_form_controls.after",
+    "bagisto.admin.catalog.categories.create.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::seo",
+    "admin::tree.view"
+  ],
+  "notes": []
+}

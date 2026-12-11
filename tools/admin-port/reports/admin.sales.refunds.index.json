@@ -1,0 +1,16 @@
+{
+  "view": "admin.sales.refunds.index",
+  "page": "Admin/Sales/Refunds/Index",
+  "file": "resources/js/pages/Admin/Sales/Refunds/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid",
+    "admin::datagrid.export"
+  ],
+  "notes": []
+}

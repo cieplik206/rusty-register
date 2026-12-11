@@ -1,0 +1,23 @@
+{
+  "view": "admin.reporting.products.top-selling-by-revenue",
+  "page": null,
+  "file": "resources/js/admin/screens/reporting/products/top-selling-by-revenue/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/reporting/products/top-selling-by-revenue/VReportingProductTopSellingByRevenue.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.reporting.products.top-selling-by-revenue"
+  ],
+  "notes": [
+    {
+      "kind": "inlined-include",
+      "detail": "admin.reporting.empty",
+      "line": 0
+    }
+  ]
+}

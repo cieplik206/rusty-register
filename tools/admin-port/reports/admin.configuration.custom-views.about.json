@@ -1,0 +1,19 @@
+{
+  "view": "admin.configuration.custom-views.about",
+  "page": null,
+  "file": "resources/js/admin/screens/configuration/custom-views/about/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "class_list",
+      "line": 0
+    }
+  ]
+}

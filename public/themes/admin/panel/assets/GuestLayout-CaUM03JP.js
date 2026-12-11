@@ -1,0 +1,1 @@
+import{Ct as e,K as t,Qt as n,Wt as r,Y as i,Zt as a,nt as o}from"./vue.runtime.esm-bundler-Vo_RXHPz.js";import{t as s}from"./_plugin-vue_export-helper-BDNMzG2s.js";e();var c={},l={class:`min-h-full`},u={id:`admin-main`};function d(e,s){let c=n(`FlashGroup`);return r(),i(`div`,l,[o(c),t(`main`,u,[a(e.$slots,`default`)])])}var f=s(c,[[`render`,d]]);export{f as t};

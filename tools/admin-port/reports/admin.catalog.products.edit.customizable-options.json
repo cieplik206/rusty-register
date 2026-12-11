@@ -1,0 +1,33 @@
+{
+  "view": "admin.catalog.products.edit.customizable-options",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/customizable-options/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/customizable-options/VCustomizableOptionItem.vue",
+    "resources/js/admin/screens/catalog/products/edit/customizable-options/VCustomizableOptions.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.types.simple.customizable-options.before",
+    "bagisto.admin.catalog.product.edit.form.types.simple.customizable-options.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal"
+  ],
+  "notes": [
+    {
+      "kind": "module-code",
+      "detail": "/**\n * Build the id of a new row from the prefix, skipping any id a row still carries after others were removed.\n */\nfunction newCustomizableRowId(prefix, rows) {\n    let count = rows.length;\n\n    whi",
+      "line": 0
+    }
+  ]
+}

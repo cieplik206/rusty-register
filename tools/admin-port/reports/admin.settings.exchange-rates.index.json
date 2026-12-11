@@ -1,0 +1,32 @@
+{
+  "view": "admin.settings.exchange-rates.index",
+  "page": "Admin/Settings/ExchangeRates/Index",
+  "file": "resources/js/pages/Admin/Settings/ExchangeRates/Index.vue",
+  "components": [
+    "resources/js/admin/screens/settings/exchange-rates/index/VExchangeRates.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.exchange_rates.create.before",
+    "bagisto.admin.settings.exchange_rates.create.after",
+    "bagisto.admin.settings.exchangerate.create.before"
+  ],
+  "core_methods": [
+    "getBaseCurrencyCode"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::datagrid",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::modal",
+    "admin::shimmer.datagrid",
+    "admin::shimmer.datagrid.table.body"
+  ],
+  "notes": []
+}

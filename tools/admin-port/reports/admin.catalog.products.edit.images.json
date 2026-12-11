@@ -1,0 +1,18 @@
+{
+  "view": "admin.catalog.products.edit.images",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/images/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.form.images.before",
+    "bagisto.admin.catalog.product.edit.form.images.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::media.images"
+  ],
+  "notes": []
+}

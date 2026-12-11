@@ -1,0 +1,15 @@
+{
+  "view": "admin.catalog.products.edit.types.booking.empty-info",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/booking/empty-info/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/booking/empty-info/VEmptyInfo.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [],
+  "notes": []
+}

@@ -1,0 +1,15 @@
+{
+  "view": "admin.configuration.custom-views.category-menu",
+  "page": null,
+  "file": "resources/js/admin/screens/configuration/custom-views/category-menu/Partial.vue",
+  "components": [],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::modal"
+  ],
+  "notes": []
+}

@@ -1,0 +1,18 @@
+{
+  "view": "admin.catalog.attributes.index",
+  "page": "Admin/Catalog/Attributes/Index",
+  "file": "resources/js/pages/Admin/Catalog/Attributes/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.attributes.list.before",
+    "bagisto.admin.catalog.attributes.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

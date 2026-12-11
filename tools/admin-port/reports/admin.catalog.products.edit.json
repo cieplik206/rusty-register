@@ -1,0 +1,74 @@
+{
+  "view": "admin.catalog.products.edit",
+  "page": "Admin/Catalog/Products/Edit",
+  "file": "resources/js/pages/Admin/Catalog/Products/Edit.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [
+    "admin.catalog.products.edit.controls",
+    "admin.catalog.products.edit.price.group",
+    "admin.catalog.products.edit.inventories",
+    "admin.catalog.products.edit.images",
+    "admin.catalog.products.edit.videos",
+    "admin.catalog.products.edit.links",
+    "admin.catalog.products.edit.channels",
+    "admin.catalog.products.edit.categories",
+    "admin.catalog.products.edit.images",
+    "admin.catalog.products.edit.videos",
+    "admin.catalog.products.edit.links",
+    "admin.catalog.products.edit.channels",
+    "admin.catalog.products.edit.categories"
+  ],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.before",
+    "bagisto.admin.catalog.product.edit.actions.before",
+    "bagisto.admin.catalog.product.edit.actions.after",
+    "bagisto.admin.catalog.product.edit.form.before",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?",
+    "bagisto.admin.catalog.product.edit.form.after",
+    "bagisto.admin.catalog.product.edit.after"
+  ],
+  "core_methods": [
+    "getAllChannels",
+    "getConfigData",
+    "getRequestedChannel"
+  ],
+  "config_keys": [
+    "sales.rma.setting.select_allowed_product_type"
+  ],
+  "blade_components": [
+    "admin::dropdown",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::seo"
+  ],
+  "notes": [
+    {
+      "kind": "dynamic-include",
+      "detail": "('concat', [('const', 'admin.catalog.products.edit.types.'), ('attr', ('name', 'product'), 'type')])",
+      "line": 171
+    },
+    {
+      "kind": "dynamic-include",
+      "detail": "('name', 'view')",
+      "line": 175
+    },
+    {
+      "kind": "dynamic-include",
+      "detail": "('concat', [('const', 'admin.catalog.products.edit.types.'), ('attr', ('name', 'product'), 'type')])",
+      "line": 186
+    },
+    {
+      "kind": "dynamic-include",
+      "detail": "('name', 'view')",
+      "line": 190
+    }
+  ]
+}

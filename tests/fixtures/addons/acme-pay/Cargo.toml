@@ -1,0 +1,17 @@
+[package]
+name = "acme-pay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+description = "A test add-on: a declarative section on the admin order screen for bank-transfer orders, with an action."
+
+# A package outside the core: it depends on the core like any shop's add-on, and the core builds
+# without it.
+[lib]
+doctest = false
+
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false, features = ["database-postgres"] }
+rusty-register = { path = "../../../.." }
+serde_json = "1"

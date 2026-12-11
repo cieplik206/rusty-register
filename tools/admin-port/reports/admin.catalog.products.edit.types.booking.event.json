@@ -1,0 +1,43 @@
+{
+  "view": "admin.catalog.products.edit.types.booking.event",
+  "page": null,
+  "file": "resources/js/admin/screens/catalog/products/edit/types/booking/event/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/products/edit/types/booking/event/VEventBooking.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.product.edit.booking.event.before",
+    "bagisto.admin.catalog.product.edit.booking.event.after"
+  ],
+  "core_methods": [
+    "getCurrentLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::drawer",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label"
+  ],
+  "notes": [
+    {
+      "kind": "component-code-attr",
+      "detail": ":rules=('concat', [('const', \"ticketItem.special_price_from ? 'required|after:\"), ('call', ('name', 'date'), [('const', 'Y-m-d H:i:s'), ('bin', '-', ('call', ('attr', ('call', ('name', 'carbon_parse')",
+      "line": 215
+    },
+    {
+      "kind": "method",
+      "detail": "timestamp()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "toDateString()",
+      "line": 0
+    }
+  ]
+}

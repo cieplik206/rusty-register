@@ -1,0 +1,78 @@
+{
+  "view": "admin.cms.edit",
+  "page": "Admin/Cms/Edit",
+  "file": "resources/js/pages/Admin/Cms/Edit.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.cms.pages.edit.create_form_controls.before",
+    "bagisto.admin.cms.pages.edit.card.content.before",
+    "bagisto.admin.cms.pages.edit.card.content.after",
+    "bagisto.admin.cms.pages.edit.card.seo.before",
+    "bagisto.admin.cms.pages.edit.card.seo.after",
+    "bagisto.admin.cms.pages.edit.card.accordion.seo.before",
+    "bagisto.admin.cms.pages.edit.card.accordion.seo.after",
+    "bagisto.admin.cms.pages.edit.create_form_controls.after"
+  ],
+  "core_methods": [
+    "getAllChannels",
+    "getAllLocales",
+    "getChannelName",
+    "getCurrentLocale",
+    "getRequestedLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::dropdown",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::seo"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    }
+  ]
+}

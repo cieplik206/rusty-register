@@ -1,0 +1,1 @@
+import{Ct as e,Wt as t,it as n,q as r}from"./vue.runtime.esm-bundler-Vo_RXHPz.js";import{t as i}from"./Partial-CduxA5w_.js";e();var a=n({__name:`Partial`,setup(e){return(e,n)=>(t(),r(i))}});export{a as default};

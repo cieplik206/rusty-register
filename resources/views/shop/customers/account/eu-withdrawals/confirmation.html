@@ -1,0 +1,11 @@
+{# Converted from packages/Webkul/Shop/src/Resources/views/customers/account/eu-withdrawals/confirmation.blade.php #}{% call(slot) component("shop::layouts.account", {}, slots=["title"]) %}{% if slot == "title" %}
+        {{ trans("shop::app.eu-withdrawal.confirmation.page-title")|safe }}    {% else %}
+    
+
+    {% if (core().getConfigData("general.general.breadcrumbs.shop")) is truthy %}        {% call section("breadcrumbs") %}            {{ component("shop::breadcrumbs", {"name": "account.eu-withdrawal.show"}) }}        {% endcall %}    {% endif %}
+    <div class="max-md:hidden">
+        {{ component("shop::layouts.account.navigation", {}) }}    </div>
+
+    <div class="mx-4 flex-auto max-md:mx-6 max-sm:mx-4">
+        {% with withdrawal = withdrawal, isGuest = false %}{% include "shop.customers.account.eu-withdrawals.receipt" %}{% endwith %}    </div>
+{% endif %}{% endcall %}

@@ -1,0 +1,18 @@
+{
+  "view": "admin.marketing.communications.campaigns.index",
+  "page": "Admin/Marketing/Communications/Campaigns/Index",
+  "file": "resources/js/pages/Admin/Marketing/Communications/Campaigns/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.communications.campaigns.list.before",
+    "bagisto.admin.marketing.communications.campaigns.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

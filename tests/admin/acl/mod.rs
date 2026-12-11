@@ -1,0 +1,12 @@
+mod appearance;
+mod catalog;
+mod cms;
+mod configuration_acl;
+mod customers;
+mod dashboard_acl;
+mod marketing;
+mod permission_coverage;
+mod reporting;
+mod sales;
+mod settings;
+mod sidebar_menu;

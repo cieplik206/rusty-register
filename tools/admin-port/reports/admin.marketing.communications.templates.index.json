@@ -1,0 +1,18 @@
+{
+  "view": "admin.marketing.communications.templates.index",
+  "page": "Admin/Marketing/Communications/Templates/Index",
+  "file": "resources/js/pages/Admin/Marketing/Communications/Templates/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.marketing.communications.templates.list.before",
+    "bagisto.admin.marketing.communications.templates.list.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::datagrid"
+  ],
+  "notes": []
+}

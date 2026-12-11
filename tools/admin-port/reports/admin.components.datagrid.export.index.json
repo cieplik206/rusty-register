@@ -1,0 +1,27 @@
+{
+  "view": "admin.components.datagrid.export.index",
+  "page": null,
+  "file": "resources/js/admin/screens/components/datagrid/export/index/Partial.vue",
+  "components": [
+    "resources/js/admin/components/internal/datagrid/export/VDatagridExport.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::button",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::modal"
+  ],
+  "notes": [
+    {
+      "kind": "function",
+      "detail": "attributes",
+      "line": 0
+    }
+  ]
+}

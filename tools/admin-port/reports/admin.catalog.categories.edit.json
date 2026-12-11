@@ -1,0 +1,76 @@
+{
+  "view": "admin.catalog.categories.edit",
+  "page": "Admin/Catalog/Categories/Edit",
+  "file": "resources/js/pages/Admin/Catalog/Categories/Edit.vue",
+  "components": [
+    "resources/js/admin/screens/catalog/categories/edit/VDescription.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.catalog.categories.edit.before",
+    "bagisto.admin.catalog.categories.edit.edit_form_controls.before",
+    "bagisto.admin.catalog.categories.edit.card.general.before",
+    "bagisto.admin.catalog.categories.edit.card.general.after",
+    "bagisto.admin.catalog.categories.edit.card.description_images.before",
+    "bagisto.admin.catalog.categories.edit.card.description_images.after",
+    "bagisto.admin.catalog.categories.edit.card.seo.before",
+    "bagisto.admin.catalog.categories.edit.card.seo.after",
+    "bagisto.admin.catalog.categories.edit.card.accordion.settings.before",
+    "bagisto.admin.catalog.categories.edit.card.accordion.settings.after",
+    "bagisto.admin.catalog.categories.edit.card.accordion.filterable_attributes.before",
+    "bagisto.admin.catalog.categories.edit.card.accordion.filterable_attributes.after",
+    "bagisto.admin.catalog.categories.edit.edit_form_controls.after",
+    "bagisto.admin.catalog.categories.edit.after"
+  ],
+  "core_methods": [
+    "getAllLocales",
+    "getCurrentLocale",
+    "getRequestedLocale"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::dropdown",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::media.images",
+    "admin::seo",
+    "admin::tree.view"
+  ],
+  "notes": [
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    },
+    {
+      "kind": "method",
+      "detail": "translate()",
+      "line": 0
+    }
+  ]
+}

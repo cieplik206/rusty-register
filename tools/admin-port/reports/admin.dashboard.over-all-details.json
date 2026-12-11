@@ -1,0 +1,17 @@
+{
+  "view": "admin.dashboard.over-all-details",
+  "page": null,
+  "file": "resources/js/admin/screens/dashboard/over-all-details/Partial.vue",
+  "components": [
+    "resources/js/admin/screens/dashboard/over-all-details/VDashboardOverallDetails.vue"
+  ],
+  "layout": null,
+  "includes": [],
+  "dropped_render_events": [],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::shimmer.dashboard.over-all-details"
+  ],
+  "notes": []
+}

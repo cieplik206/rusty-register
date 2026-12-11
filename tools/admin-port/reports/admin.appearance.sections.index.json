@@ -1,0 +1,18 @@
+{
+  "view": "admin.appearance.sections.index",
+  "page": "Admin/Appearance/Sections/Index",
+  "file": "resources/js/pages/Admin/Appearance/Sections/Index.vue",
+  "components": [],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.appearance.sections.index.before",
+    "bagisto.admin.appearance.sections.index.after"
+  ],
+  "core_methods": [],
+  "config_keys": [],
+  "blade_components": [
+    "admin::appearance.sections.editor"
+  ],
+  "notes": []
+}

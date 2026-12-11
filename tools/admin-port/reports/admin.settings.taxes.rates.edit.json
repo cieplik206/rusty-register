@@ -1,0 +1,33 @@
+{
+  "view": "admin.settings.taxes.rates.edit",
+  "page": "Admin/Settings/Taxes/Rates/Edit",
+  "file": "resources/js/pages/Admin/Settings/Taxes/Rates/Edit.vue",
+  "components": [
+    "resources/js/admin/screens/settings/taxes/rates/edit/VEditTaxrate.vue"
+  ],
+  "layout": "AdminLayout",
+  "includes": [],
+  "dropped_render_events": [
+    "bagisto.admin.settings.taxes.rates.edit.before",
+    "bagisto.admin.settings.taxes.rates.edit.after",
+    "bagisto.admin.settings.taxes.rates.edit.edit_form_controls.before",
+    "bagisto.admin.settings.taxes.rates.edit.card.accordion.basic_settings.before",
+    "bagisto.admin.settings.taxes.rates.edit.card.accordion.basic_settings.after",
+    "bagisto.admin.settings.taxes.rates.edit.edit_form_controls.after"
+  ],
+  "core_methods": [
+    "countries",
+    "groupedStatesByCountries"
+  ],
+  "config_keys": [],
+  "blade_components": [
+    "admin::accordion",
+    "admin::form",
+    "admin::form.control-group",
+    "admin::form.control-group.control",
+    "admin::form.control-group.error",
+    "admin::form.control-group.label",
+    "admin::shimmer.settings.taxes.rates"
+  ],
+  "notes": []
+}
