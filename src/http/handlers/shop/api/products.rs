@@ -14,7 +14,7 @@ use crate::models::product::Product;
 use crate::product::listing::{self, ProductPage};
 use crate::product::search::storefront_suggestions;
 use crate::shop::catalog_api_cache::CatalogApiCache;
-use crate::shop::resources::{paginated_collection, product_card_resource};
+use crate::shop::resources::{paginated_collection, product_card_resources};
 use crate::support::core::{self, config::display};
 use crate::support::translator;
 
@@ -48,12 +48,7 @@ fn query() -> Map<String, Value> {
 async fn product_cards(products: &[Product]) -> laravel::Result<Vec<Value>> {
     let customer_id = current_customer().await.map(|customer| customer.id);
 
-    let mut cards = Vec::with_capacity(products.len());
-    for product in products {
-        cards.push(product_card_resource(product, customer_id).await?);
-    }
-
-    Ok(cards)
+    product_card_resources(products, customer_id).await
 }
 
 async fn page_collection(page: ProductPage) -> laravel::Result<Value> {

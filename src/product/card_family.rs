@@ -149,6 +149,11 @@ pub async fn for_storefront(product: &Product, channel: &Channel) -> laravel::Re
         images.entry(image.product_id).or_insert(image);
     }
 
+    let media = if image_cache::route().is_some() && !images.is_empty() {
+        crate::product::media_variants::stored_many(&images.values().collect::<Vec<_>>()).await?
+    } else {
+        HashMap::new()
+    };
     let mut cards = Vec::new();
     for member in members {
         let Some(flat) = flats.get(&member.product_id) else {
@@ -158,7 +163,7 @@ pub async fn for_storefront(product: &Product, channel: &Channel) -> laravel::Re
             continue;
         };
         let gallery = match images.get(&member.product_id) {
-            Some(im) => crate::product::helpers::product_image::image_urls(im).await?,
+            Some(im) => crate::product::helpers::product_image::image_urls_with_media(im, media.get(&im.id)).await?,
             None => serde_json::Map::new(),
         };
         let image = match text(member.image_path.as_deref()) {

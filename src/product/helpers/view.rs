@@ -51,57 +51,85 @@ async fn option_translation(
 /// Port of `View::getAdditionalData`: the product's attributes shown on the storefront, each with
 /// its value as the shopper reads it (option labels, `Yes`/`No`).
 pub async fn get_additional_data(product: &ProductData) -> laravel::Result<Vec<Value>> {
-    let mut data = Vec::new();
+    use std::collections::{BTreeSet, HashMap};
 
-    for attribute in product
+    let visible: Vec<_> = product
         .attributes
         .iter()
         .filter(|attribute| attribute.is_visible_on_front)
+        .map(|attribute| (attribute, product.value(&attribute.code)))
+        .collect();
+    if visible.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids: Vec<_> = visible.iter().map(|(attribute, _)| attribute.id).collect();
+    let mut names = HashMap::<_, Vec<_>>::new();
+    for row in AttributeTranslation::query()
+        .filter(AttributeTranslation::attribute_id.is_in(&ids))
+        .get()
+        .await?
     {
-        let mut value = product.value(&attribute.code);
+        names.entry(row.attribute_id).or_default().push(row);
+    }
+    let option_ids: BTreeSet<_> = visible
+        .iter()
+        .filter(|(a, _)| matches!(a.r#type.as_str(), "select" | "multiselect" | "checkbox"))
+        .flat_map(|(_, value)| selected_ids(value))
+        .collect();
+    let mut labels = HashMap::new();
+    if !option_ids.is_empty() {
+        let ids: Vec<_> = option_ids.into_iter().collect();
+        let existing: Vec<u32> = AttributeOption::query()
+            .filter(AttributeOption::id.is_in(&ids))
+            .pluck(AttributeOption::id)
+            .await?;
+        let mut translations = HashMap::<_, Vec<_>>::new();
+        for row in AttributeOptionTranslation::query()
+            .filter(AttributeOptionTranslation::attribute_option_id.is_in(&existing))
+            .get()
+            .await?
+        {
+            translations.entry(row.attribute_option_id).or_default().push(row);
+        }
+        for id in existing {
+            let label = translated(
+                translations.get(&id).map(Vec::as_slice).unwrap_or_default(),
+                |t| t.locale.as_str(),
+                |t| t.label.clone(),
+            );
+            labels.insert(id, label.filter(|label| !label.is_empty()));
+        }
+    }
 
+    let mut data = Vec::new();
+    for (attribute, mut value) in visible {
         if attribute.r#type == "boolean" {
             value = json!(if is_empty(&value) { "No" } else { "Yes" });
         } else if !is_empty(&value) {
             if attribute.r#type == "select" {
-                let option = match display(&value).parse::<u32>() {
-                    Ok(id) => AttributeOption::find(id).await?,
-                    Err(_) => None,
-                };
-
-                if let Some(option) = option {
-                    match option_label(&option).await?.filter(|label| !label.is_empty()) {
+                if let Some(label) = display(&value).parse::<u32>().ok().and_then(|id| labels.get(&id)) {
+                    match label {
                         Some(label) => value = json!(label),
                         None => continue,
                     }
                 }
             } else if attribute.r#type == "multiselect" || attribute.r#type == "checkbox" {
-                let ids: Vec<u32> = display(&value)
-                    .split(',')
-                    .filter_map(|id| id.trim().parse().ok())
+                let values: Vec<_> = selected_ids(&value)
+                    .iter()
+                    .filter_map(|id| labels.get(id)?.as_deref())
                     .collect();
-
-                let options = AttributeOption::query()
-                    .filter(AttributeOption::id.is_in(ids))
-                    .order_by(AttributeOption::id)
-                    .get()
-                    .await?;
-
-                let mut labels = Vec::new();
-                for option in &options {
-                    if let Some(label) = option_label(option).await?.filter(|label| !label.is_empty()) {
-                        labels.push(label);
-                    }
-                }
-
-                value = json!(labels.join(", "));
+                value = json!(values.join(", "));
             }
         }
-
+        let name = translated(
+            names.get(&attribute.id).map(Vec::as_slice).unwrap_or_default(),
+            |t| t.locale.as_str(),
+            |t| t.name.clone(),
+        );
         data.push(json!({
             "id": attribute.id,
             "code": attribute.code,
-            "label": attribute_name(attribute).await?,
+            "label": name,
             "value": value,
             "admin_name": attribute.admin_name,
             "type": attribute.r#type,
@@ -109,4 +137,11 @@ pub async fn get_additional_data(product: &ProductData) -> laravel::Result<Vec<V
     }
 
     Ok(data)
+}
+
+fn selected_ids(value: &Value) -> std::collections::BTreeSet<u32> {
+    display(value)
+        .split(',')
+        .filter_map(|id| id.trim().parse().ok())
+        .collect()
 }

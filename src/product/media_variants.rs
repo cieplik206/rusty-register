@@ -289,6 +289,21 @@ pub async fn stored(id: u32, path: &str) -> laravel::Result<Option<Media>> {
         .filter(|m| m.custom_properties["path"].as_str() == Some(path)))
 }
 
+pub(crate) async fn stored_many(
+    images: &[&crate::models::product::ProductImage],
+) -> laravel::Result<std::collections::HashMap<u32, Media>> {
+    let owners: Vec<_> = images.iter().map(|image| owner(image.id)).collect();
+    let groups = library().get_media_for_owners(&owners, COLLECTION).await?;
+    Ok(images
+        .iter()
+        .zip(groups)
+        .filter_map(|(image, group)| {
+            let media = group.into_iter().next()?;
+            (media.custom_properties["path"].as_str() == Some(image.path.as_str())).then_some((image.id, media))
+        })
+        .collect())
+}
+
 /// A stored thumbnail when the worker is done, or the existing original during backfill.
 pub async fn admin_preview_url(id: u32, path: &str) -> laravel::Result<String> {
     if let Some(media) = stored(id, path).await? {

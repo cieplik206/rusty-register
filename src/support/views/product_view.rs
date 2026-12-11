@@ -157,14 +157,9 @@ async fn product_data(
             );
         }
         "configurable" => {
-            attributes.insert(
-                "display_configuration".to_owned(),
-                configurable_option::display_configuration(data).await?,
-            );
-            attributes.insert(
-                "configuration_config".to_owned(),
-                configurable_option::get_configuration_config(product).await?,
-            );
+            let (display, configuration) = configurable_option::configurations(data).await?;
+            attributes.insert("display_configuration".to_owned(), display);
+            attributes.insert("configuration_config".to_owned(), configuration);
         }
         "booking" => {
             let booking_products = match booking_product {

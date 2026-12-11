@@ -2,6 +2,8 @@
 
 pub mod cart;
 
+use std::collections::{HashMap, HashSet};
+
 use laravel::pagination::Paginator;
 use laravel::storage;
 use serde_json::{Map, Value, json};
@@ -192,7 +194,6 @@ async fn product_fields(
     product: &Product,
     customer_id: Option<u32>,
 ) -> laravel::Result<(ProductData, Map<String, Value>)> {
-    let core = core::load().await?;
     let data = Loader::new().load(product).await?;
     let (channel_id, group_id) = types::current_pricing().await?;
 
@@ -209,25 +210,39 @@ async fn product_fields(
         None => false,
     };
 
-    let minimal = types::minimal_price_of(&data, channel_id, group_id);
+    let image = product_image::get_product_base_image(product).await?;
+    let fields = loaded_fields(&data, channel_id, group_id, is_wishlist, image).await?;
+    Ok((data, fields))
+}
+
+async fn loaded_fields(
+    data: &ProductData,
+    channel_id: u32,
+    group_id: u32,
+    is_wishlist: bool,
+    image: Map<String, Value>,
+) -> laravel::Result<Map<String, Value>> {
+    let core = core::load().await?;
+    let product = &data.product;
+    let minimal = types::minimal_price_of(data, channel_id, group_id);
 
     let mut fields = Map::new();
     fields.insert(String::from("id"), json!(product.id));
     fields.insert(String::from("sku"), json!(product.sku));
     fields.insert(String::from("name"), data.value("name"));
     fields.insert(String::from("url_key"), data.value("url_key"));
-    fields.insert(
-        String::from("base_image"),
-        Value::Object(product_image::get_product_base_image(product).await?),
-    );
+    fields.insert(String::from("base_image"), Value::Object(image));
     fields.insert(String::from("is_new"), json!(data.flag("new")));
     fields.insert(String::from("is_featured"), json!(data.flag("featured")));
-    fields.insert(String::from("on_sale"), json!(prices::have_discount(&data).await?));
+    fields.insert(
+        String::from("on_sale"),
+        json!(prices::have_discount_for(data, channel_id, group_id).await?),
+    );
     fields.insert(String::from("is_saleable"), json!(types::is_saleable(&data)));
     fields.insert(String::from("is_wishlist"), json!(is_wishlist));
     fields.insert(String::from("min_price"), json!(core.format_price(Some(minimal), None)));
 
-    Ok((data, fields))
+    Ok(fields)
 }
 
 async fn reviews(product: &Product) -> laravel::Result<(Value, Value)> {
@@ -279,18 +294,62 @@ pub async fn product_resource(product: &Product, customer_id: Option<u32>) -> la
 /// Port of `Webkul\Shop\Http\Resources\ProductCardResource::toArray`: the product resource
 /// with a plain-text summary and no gallery.
 pub async fn product_card_resource(product: &Product, customer_id: Option<u32>) -> laravel::Result<Value> {
-    let (data, mut fields) = product_fields(product, customer_id).await?;
-    let (ratings, reviews) = reviews(product).await?;
+    Ok(product_card_resources(std::slice::from_ref(product), customer_id)
+        .await?
+        .pop()
+        .expect("one input product"))
+}
 
-    let description = php::strip_tags(&data.text("short_description").unwrap_or_default());
-    let summary = description.split_whitespace().collect::<Vec<_>>().join(" ");
-    fields.insert(
-        String::from("short_description"),
-        json!(php::str_limit(&summary, 200, "...")),
-    );
-    fields.insert(String::from("price_html"), json!(prices::price_html(&data).await?));
-    fields.insert(String::from("ratings"), ratings);
-    fields.insert(String::from("reviews"), reviews);
+/// A full page of cards, sharing its pricing context and reads of related records.
+pub async fn product_card_resources(products: &[Product], customer_id: Option<u32>) -> laravel::Result<Vec<Value>> {
+    if products.is_empty() {
+        return Ok(Vec::new());
+    }
+    let records = Loader::new().load_many(products).await?;
+    let images = product_image::card_images(&records).await?;
+    let context = prices::StorefrontPrices::load().await?;
+    let (channel_id, group_id) = (context.channel_id, context.group_id);
+    let ids: Vec<_> = products.iter().map(|p| p.id).collect();
+    let wishlist: HashSet<u32> = if let Some(customer_id) = customer_id {
+        Wishlist::query()
+            .filter(Wishlist::customer_id.eq(customer_id))
+            .filter(Wishlist::channel_id.eq(channel_id))
+            .filter(Wishlist::product_id.is_in(&ids))
+            .pluck(Wishlist::product_id)
+            .await?
+            .into_iter()
+            .collect()
+    } else {
+        HashSet::new()
+    };
+    let mut totals = HashMap::new();
+    for row in laravel::db::query!("SELECT product_id, SUM(rating)::bigint AS stars, COUNT(*) AS reviews FROM product_reviews WHERE status='approved' AND product_id IN ({...ids}) GROUP BY product_id").select().await? {
+        totals.insert(row.try_get::<u32>("product_id")?, (row.try_get::<i64>("stars")?, row.try_get::<i64>("reviews")?));
+    }
+    let mut cards = Vec::with_capacity(records.len());
+    for data in records {
+        let id = data.product.id;
+        let mut fields =
+            loaded_fields(&data, channel_id, group_id, wishlist.contains(&id), images[&id].clone()).await?;
+        let (stars, count) = totals.get(&id).copied().unwrap_or_default();
+        let average = if count == 0 { 0.0 } else { stars as f64 / count as f64 };
+        let ratings =
+            json!({"average":php::number_format((average * 100.0).round() / 100.0, 1, ".", ","), "total":stars});
+        let reviews = json!({"total":count});
+        let description = php::strip_tags(&data.text("short_description").unwrap_or_default());
+        let summary = description.split_whitespace().collect::<Vec<_>>().join(" ");
+        fields.insert(
+            String::from("short_description"),
+            json!(php::str_limit(&summary, 200, "...")),
+        );
+        fields.insert(
+            String::from("price_html"),
+            json!(prices::price_html_for(&data, &context).await?),
+        );
+        fields.insert(String::from("ratings"), ratings);
+        fields.insert(String::from("reviews"), reviews);
 
-    Ok(Value::Object(fields))
+        cards.push(Value::Object(fields));
+    }
+    Ok(cards)
 }

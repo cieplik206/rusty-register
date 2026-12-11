@@ -85,123 +85,192 @@ impl Loader {
 
     /// The product with its relations and, for a composite type, the products it is built from.
     pub async fn load(&mut self, product: &Product) -> laravel::Result<ProductData> {
-        let mut data = self.load_flat(product).await?;
+        let mut products = self.load_many(std::slice::from_ref(product)).await?;
+        Ok(products.pop().expect("one input product"))
+    }
 
-        data.children = match product.r#type.as_str() {
-            "configurable" => {
-                let variants = Product::query()
-                    .filter(Product::parent_id.eq(product.id))
-                    .order_by(Product::id)
-                    .get()
-                    .await?;
-
-                let mut loaded = Vec::with_capacity(variants.len());
-                for variant in &variants {
-                    loaded.push(self.load_flat(variant).await?);
-                }
-
-                Children::Variants(loaded)
+    /// Loads a storefront page and all its configurable variants with one read per relation.
+    pub async fn load_many(&mut self, products: &[Product]) -> laravel::Result<Vec<ProductData>> {
+        let parents: Vec<_> = products
+            .iter()
+            .filter(|p| p.r#type == "configurable")
+            .map(|p| p.id)
+            .collect();
+        let variants = if parents.is_empty() {
+            Vec::new()
+        } else {
+            Product::query()
+                .filter(Product::parent_id.is_in(&parents))
+                .order_by(Product::id)
+                .get()
+                .await?
+        };
+        let mut all = products.to_vec();
+        all.extend(variants);
+        let mut loaded = self.load_flat_many(&all).await?;
+        let mut by_parent: HashMap<u32, Vec<ProductData>> = HashMap::new();
+        for variant in loaded.split_off(products.len()) {
+            if let Some(parent) = variant.product.parent_id {
+                by_parent.entry(parent).or_default().push(variant);
             }
-            "grouped" => {
-                let links = ProductGroupedProduct::query()
-                    .filter(ProductGroupedProduct::product_id.eq(product.id))
-                    .order_by(ProductGroupedProduct::id)
-                    .get()
-                    .await?;
-
-                let mut loaded = Vec::with_capacity(links.len());
-                for link in links {
-                    if let Some(associated) = Product::find(link.associated_product_id).await? {
-                        let associated = self.load_flat(&associated).await?;
-                        loaded.push((link, associated));
-                    }
-                }
-
-                Children::Grouped(loaded)
-            }
-            "bundle" => {
-                let options = ProductBundleOption::query()
-                    .filter(ProductBundleOption::product_id.eq(product.id))
-                    .order_by(ProductBundleOption::id)
-                    .get()
-                    .await?;
-
-                let mut loaded = Vec::with_capacity(options.len());
-                for option in options {
-                    let option_products = ProductBundleOptionProduct::query()
-                        .filter(ProductBundleOptionProduct::product_bundle_option_id.eq(option.id))
-                        .order_by(ProductBundleOptionProduct::id)
+        }
+        for data in &mut loaded {
+            let product = &data.product;
+            data.children = match product.r#type.as_str() {
+                "configurable" => Children::Variants(by_parent.get(&product.id).cloned().unwrap_or_default()),
+                "grouped" => {
+                    let links = ProductGroupedProduct::query()
+                        .filter(ProductGroupedProduct::product_id.eq(product.id))
+                        .order_by(ProductGroupedProduct::id)
                         .get()
                         .await?;
 
-                    let mut products = Vec::with_capacity(option_products.len());
-                    for option_product in option_products {
-                        if let Some(child) = Product::find(option_product.product_id).await? {
-                            let child = self.load_flat(&child).await?;
-                            products.push((option_product, child));
+                    let mut loaded = Vec::with_capacity(links.len());
+                    for link in links {
+                        if let Some(associated) = Product::find(link.associated_product_id).await? {
+                            let associated = self.load_flat(&associated).await?;
+                            loaded.push((link, associated));
                         }
                     }
 
-                    loaded.push(BundleOption { option, products });
+                    Children::Grouped(loaded)
                 }
+                "bundle" => {
+                    let options = ProductBundleOption::query()
+                        .filter(ProductBundleOption::product_id.eq(product.id))
+                        .order_by(ProductBundleOption::id)
+                        .get()
+                        .await?;
 
-                Children::Bundle(loaded)
-            }
-            _ => Children::None,
-        };
+                    let mut loaded = Vec::with_capacity(options.len());
+                    for option in options {
+                        let option_products = ProductBundleOptionProduct::query()
+                            .filter(ProductBundleOptionProduct::product_bundle_option_id.eq(option.id))
+                            .order_by(ProductBundleOptionProduct::id)
+                            .get()
+                            .await?;
 
-        Ok(data)
+                        let mut products = Vec::with_capacity(option_products.len());
+                        for option_product in option_products {
+                            if let Some(child) = Product::find(option_product.product_id).await? {
+                                let child = self.load_flat(&child).await?;
+                                products.push((option_product, child));
+                            }
+                        }
+
+                        loaded.push(BundleOption { option, products });
+                    }
+
+                    Children::Bundle(loaded)
+                }
+                _ => Children::None,
+            };
+        }
+        Ok(loaded)
     }
 
-    /// The product with its own relations only.
     pub async fn load_flat(&mut self, product: &Product) -> laravel::Result<ProductData> {
-        let attributes = self.family_attributes(product.attribute_family_id).await?;
+        Ok(self
+            .load_flat_many(std::slice::from_ref(product))
+            .await?
+            .pop()
+            .expect("one input product"))
+    }
 
-        Ok(ProductData {
-            product: product.clone(),
-            attributes,
-            attribute_values: ProductAttributeValue::query()
-                .filter(ProductAttributeValue::product_id.eq(product.id))
+    async fn load_flat_many(&mut self, products: &[Product]) -> laravel::Result<Vec<ProductData>> {
+        if products.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids: Vec<_> = products.iter().map(|p| p.id).collect();
+        let attribute_values = by_product(
+            ProductAttributeValue::query()
+                .filter(ProductAttributeValue::product_id.is_in(&ids))
                 .order_by(ProductAttributeValue::id)
                 .get()
                 .await?,
-            price_indices: ProductPriceIndex::query()
-                .filter(ProductPriceIndex::product_id.eq(product.id))
+            |row| row.product_id,
+        );
+        let price_indices = by_product(
+            ProductPriceIndex::query()
+                .filter(ProductPriceIndex::product_id.is_in(&ids))
                 .order_by(ProductPriceIndex::id)
                 .get()
                 .await?,
-            inventory_indices: ProductInventoryIndex::query()
-                .filter(ProductInventoryIndex::product_id.eq(product.id))
+            |row| row.product_id,
+        );
+        let inventory_indices = by_product(
+            ProductInventoryIndex::query()
+                .filter(ProductInventoryIndex::product_id.is_in(&ids))
                 .order_by(ProductInventoryIndex::id)
                 .get()
                 .await?,
-            customer_group_prices: ProductCustomerGroupPrice::query()
-                .filter(ProductCustomerGroupPrice::product_id.eq(product.id))
+            |row| row.product_id,
+        );
+        let customer_group_prices = by_product(
+            ProductCustomerGroupPrice::query()
+                .filter(ProductCustomerGroupPrice::product_id.is_in(&ids))
                 .order_by(ProductCustomerGroupPrice::id)
                 .get()
                 .await?,
-            catalog_rule_prices: CatalogRuleProductPrice::query()
-                .filter(CatalogRuleProductPrice::product_id.eq(product.id))
+            |row| row.product_id,
+        );
+        let catalog_rule_prices = by_product(
+            CatalogRuleProductPrice::query()
+                .filter(CatalogRuleProductPrice::product_id.is_in(&ids))
                 .order_by(CatalogRuleProductPrice::id)
                 .get()
                 .await?,
-            channel_ids: product_channel_ids(product.id).await?,
-            downloadable_links_count: if product.r#type == "downloadable" {
-                ProductDownloadableLink::query()
-                    .filter(ProductDownloadableLink::product_id.eq(product.id))
-                    .count()
-                    .await?
-            } else {
-                0
-            },
-            booking: if product.r#type == "booking" {
-                crate::booking_product::cart::LoadedBooking::of(product.id).await?
-            } else {
-                None
-            },
-            children: Children::None,
-        })
+            |row| row.product_id,
+        );
+        let mut channels: HashMap<u32, Vec<u32>> = HashMap::new();
+        for row in laravel::db::query!(
+            "SELECT product_id, channel_id FROM product_channels WHERE product_id IN ({...ids}) ORDER BY channel_id"
+        )
+        .select()
+        .await?
+        {
+            channels
+                .entry(row.try_get("product_id")?)
+                .or_default()
+                .push(row.try_get("channel_id")?);
+        }
+        let mut result = Vec::with_capacity(products.len());
+        for product in products {
+            result.push(ProductData {
+                product: product.clone(),
+                attributes: self.family_attributes(product.attribute_family_id).await?,
+                attribute_values: attribute_values.get(&product.id).cloned().unwrap_or_default(),
+                price_indices: price_indices.get(&product.id).cloned().unwrap_or_default(),
+                inventory_indices: inventory_indices.get(&product.id).cloned().unwrap_or_default(),
+                customer_group_prices: customer_group_prices.get(&product.id).cloned().unwrap_or_default(),
+                catalog_rule_prices: catalog_rule_prices.get(&product.id).cloned().unwrap_or_default(),
+                channel_ids: channels.get(&product.id).cloned().unwrap_or_default(),
+                downloadable_links_count: if product.r#type == "downloadable" {
+                    ProductDownloadableLink::query()
+                        .filter(ProductDownloadableLink::product_id.eq(product.id))
+                        .count()
+                        .await?
+                } else {
+                    0
+                },
+                booking: if product.r#type == "booking" {
+                    crate::booking_product::cart::LoadedBooking::of(product.id).await?
+                } else {
+                    None
+                },
+                children: Children::None,
+            });
+        }
+        Ok(result)
     }
+}
+
+fn by_product<T>(rows: Vec<T>, id: impl Fn(&T) -> u32) -> HashMap<u32, Vec<T>> {
+    let mut groups = HashMap::<_, Vec<_>>::new();
+    for row in rows {
+        groups.entry(id(&row)).or_default().push(row);
+    }
+    groups
 }
 
 /// `$product->channels->pluck('id')`.
