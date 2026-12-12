@@ -10,7 +10,7 @@ The changes from the release:
 
 ## Running
 
-The suites run against the `testbench` application, which installs the package the way an application does: a Cargo dependency, the service provider, and `rusty-register:publish`.
+The suites run against the `testbench` application, which installs the package the way an application does: a Cargo dependency, the service provider, and `rusty-register:publish`. The core ships no payment method, so the testbench also installs the test manual methods of `tests/fixtures/addons/test-payments` (`cashondelivery`, `moneytransfer`) that the checkout and order scenarios pay with. The payment plugins test their own methods and settings screens.
 
 ```bash
 tools/services.sh start                 # PostgreSQL 19 with ICU pl-PL, in Docker

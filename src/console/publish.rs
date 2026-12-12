@@ -67,6 +67,22 @@ const SHOP_FILES: [(&str, &str); 3] = [
     ("stubs/admin-extensions/package.json", "package.json"),
 ];
 
+/// What versions that shipped payment methods published, and payment plugins now ship: kept
+/// copies only lead the panel to show sections of methods the shop may no longer have, so the
+/// command points them out and leaves them to the shop (see `docs/payment-plugins.md`).
+const RETIRED_PAYMENT_FILES: [&str; 10] = [
+    "resources/data/config/payment_methods.json",
+    "resources/views/paypal",
+    "resources/views/payu",
+    "resources/views/razorpay",
+    "resources/lang/payglocal",
+    "resources/lang/paypal",
+    "resources/lang/payu",
+    "resources/lang/phonepe",
+    "resources/lang/razorpay",
+    "resources/lang/stripe",
+];
+
 #[derive(Default)]
 struct Tally {
     copied: usize,
@@ -182,6 +198,13 @@ async fn publish(
         );
     }
 
+    for retired in retired_payment_files(&application) {
+        console.warn(format!(
+            "{retired} was published by a version with built-in payment methods, which payment plugins \
+             now provide: remove it once the shop's plugins are installed (see docs/payment-plugins.md)."
+        ));
+    }
+
     for build in MANAGED_BUILDS {
         let manifest = Path::new(build).join("manifest.json");
         let ours = std::fs::read(package.join(&manifest)).ok();
@@ -199,6 +222,30 @@ async fn publish(
 }
 
 /// A translation catalogue: `resources/lang/<namespace>/<locale>.json`.
+/// The copies of retired payment files the application keeps, and the payment method sections its
+/// `config('core')` copy still declares (the package's declares none: plugins add theirs at run
+/// time).
+fn retired_payment_files(application: &Path) -> Vec<String> {
+    let mut found: Vec<String> = RETIRED_PAYMENT_FILES
+        .iter()
+        .filter(|path| application.join(path).exists())
+        .map(|path| (*path).to_owned())
+        .collect();
+
+    let core = std::fs::read_to_string(application.join("resources/data/config/core.json")).unwrap_or_default();
+    if let Ok(serde_json::Value::Array(sections)) = serde_json::from_str::<serde_json::Value>(&core) {
+        found.extend(
+            sections
+                .iter()
+                .filter_map(|section| section["key"].as_str())
+                .filter(|key| key.starts_with("sales.payment_methods."))
+                .map(|key| format!("resources/data/config/core.json section `{key}`")),
+        );
+    }
+
+    found
+}
+
 fn is_translation_catalog(relative: &Path) -> bool {
     relative.starts_with("resources/lang") && relative.extension().is_some_and(|extension| extension == "json")
 }
@@ -446,6 +493,38 @@ mod tests {
             })
         );
         assert_eq!(add_missing(&mut theirs, &ours), 0);
+    }
+
+    #[test]
+    fn points_out_the_retired_payment_files_an_application_kept() -> std::io::Result<()> {
+        use super::retired_payment_files;
+        use std::fs;
+
+        let root = tempfile::tempdir()?;
+        let config = root.path().join("resources/data/config");
+        fs::create_dir_all(&config)?;
+        fs::create_dir_all(root.path().join("resources/views/shop"))?;
+        fs::write(
+            config.join("core.json"),
+            json!([{ "key": "sales.payment_methods" }, { "key": "sales.carriers.free" }]).to_string(),
+        )?;
+        assert!(retired_payment_files(root.path()).is_empty());
+
+        fs::create_dir_all(root.path().join("resources/views/paypal"))?;
+        fs::write(config.join("payment_methods.json"), "{}")?;
+        fs::write(
+            config.join("core.json"),
+            json!([{ "key": "sales.payment_methods" }, { "key": "sales.payment_methods.cashondelivery" }]).to_string(),
+        )?;
+        assert_eq!(
+            retired_payment_files(root.path()),
+            [
+                "resources/data/config/payment_methods.json",
+                "resources/views/paypal",
+                "resources/data/config/core.json section `sales.payment_methods.cashondelivery`",
+            ]
+        );
+        Ok(())
     }
 
     #[test]

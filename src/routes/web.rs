@@ -81,7 +81,6 @@ pub fn routes(route: &mut Router, admin_url: &str) {
         });
 
     super::shop::routes(route);
-    super::gateways::routes(route);
     social_login_routes(route);
 
     // Laravel Sanctum's route, in the `web` group only.

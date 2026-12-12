@@ -10,7 +10,10 @@ use crate::config::bagisto::Bagisto;
 
 static FILES: OnceLock<HashMap<String, Value>> = OnceLock::new();
 
-static FIELDS: OnceLock<HashMap<String, Value>> = OnceLock::new();
+/// The field index of each `config('core')` value seen, by the value's address: the file on disk,
+/// and each version an application set at run time (a package adding its section from its
+/// provider's `boot`). Both live as long as the process, so an address names one value.
+static FIELDS: OnceLock<RwLock<HashMap<usize, &'static HashMap<String, Value>>>> = OnceLock::new();
 
 /// The configuration files an application changed at run time with [`set`], kept in the
 /// application's configuration so its requests, commands and tests share them.
@@ -184,26 +187,50 @@ fn files_on_disk() -> &'static HashMap<String, Value> {
     })
 }
 
+/// The fields of `config('core')` as the current application has it: the sections packages added
+/// with [`set`] count too, whichever application of the process built an index first.
 fn fields() -> &'static HashMap<String, Value> {
-    FIELDS.get_or_init(|| {
-        let mut index = HashMap::new();
-        let Some(Value::Array(items)) = get("core") else {
-            return index;
-        };
+    static NONE: OnceLock<HashMap<String, Value>> = OnceLock::new();
 
-        for item in items {
-            let (Some(key), Some(Value::Array(fields))) = (item["key"].as_str(), item.get("fields")) else {
-                continue;
-            };
-            for field in fields {
-                if let Some(name) = field["name"].as_str() {
-                    index.entry(format!("{key}.{name}")).or_insert_with(|| field.clone());
-                }
+    let Some(core @ Value::Array(_)) = get("core") else {
+        return NONE.get_or_init(HashMap::new);
+    };
+    let key = std::ptr::from_ref(core) as usize;
+    let cache = FIELDS.get_or_init(RwLock::default);
+
+    if let Some(index) = cache.read().unwrap_or_else(PoisonError::into_inner).get(&key).copied() {
+        return index;
+    }
+
+    let mut cache = cache.write().unwrap_or_else(PoisonError::into_inner);
+    if let Some(index) = cache.get(&key).copied() {
+        return index;
+    }
+
+    let index: &'static HashMap<String, Value> = Box::leak(Box::new(index_fields(core)));
+    cache.insert(key, index);
+    index
+}
+
+/// `section.group.subgroup.field` to its declaration, for every section of `config('core')`.
+fn index_fields(core: &Value) -> HashMap<String, Value> {
+    let mut index = HashMap::new();
+    let Value::Array(items) = core else {
+        return index;
+    };
+
+    for item in items {
+        let (Some(key), Some(Value::Array(fields))) = (item["key"].as_str(), item.get("fields")) else {
+            continue;
+        };
+        for field in fields {
+            if let Some(name) = field["name"].as_str() {
+                index.entry(format!("{key}.{name}")).or_insert_with(|| field.clone());
             }
         }
+    }
 
-        index
-    })
+    index
 }
 
 #[cfg(test)]

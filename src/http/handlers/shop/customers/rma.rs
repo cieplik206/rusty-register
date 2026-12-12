@@ -147,7 +147,7 @@ pub async fn create(session: Session, request: Request) -> laravel::Result<Respo
     if request.ajax() {
         let customer = signed_in_customer(&session).await?;
 
-        return datagrid(RMAOrderDataGrid::data_grid(customer.id)).await;
+        return datagrid(RMAOrderDataGrid::data_grid(customer.id).await?).await;
     }
 
     Ok(view(

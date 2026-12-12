@@ -71,14 +71,16 @@ fn with_formatted(rows: &mut [Map<String, Value>], key: &str, formatted: &str) {
     }
 }
 
-/// `$method->title ?? core()->getConfigData('sales.payment_methods.'.$method->method.'.title')`.
+/// `$method->title ?? core()->getConfigData('sales.payment_methods.'.$method->method.'.title')`,
+/// else the method's code: a method whose package is since removed keeps a name in the report.
 fn with_payment_title(rows: &mut [Map<String, Value>]) {
     for row in rows {
-        if row.get("title").is_none_or(Value::is_null) {
+        if row.get("title").is_none_or(|title| display(title).is_empty()) {
             let method = display(row.get("method").unwrap_or(&Value::Null));
-            let title = core::try_current()
-                .map(|core| core.config_data(&format!("sales.payment_methods.{method}.title")))
-                .unwrap_or(Value::Null);
+            let title = match core::try_current() {
+                Some(core) => json!(crate::payment::display_title(&core, &method, None)),
+                None => json!(method),
+            };
 
             row.insert("title".to_owned(), title);
         }

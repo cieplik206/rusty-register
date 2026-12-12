@@ -1,6 +1,7 @@
 //! The contract between checkout and the payment methods packages register through
 //! `payment::gateways`: listing, server-side selection, one order per cart, and the redirect the
-//! package gives for it. Two providers register methods, as two installed packages would.
+//! package gives for it. Two providers register methods, as two installed packages would — the
+//! shape Paynow, Przelewy24 and InPost Pay register theirs in — beside the manual methods.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
@@ -137,6 +138,8 @@ fn app_with_packages(recorded: &Recorded) -> Application {
         .with_providers(move |providers| {
             providers.add(FirstPackage(first.clone()));
             providers.add(SecondPackage(second.clone()));
+            // The manual methods, as a shop installs them beside the online ones.
+            providers.add(crate::support::payments::TestPaymentsServiceProvider);
         })
         .create()
 }

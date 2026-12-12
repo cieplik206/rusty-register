@@ -63,6 +63,7 @@ impl Grid for OrderDataGrid {
                 "orders.id",
                 "orders.increment_id",
                 "order_payment.method",
+                "order_payment.method_title",
                 "orders.base_grand_total",
                 "orders.created_at",
                 "channel_name",
@@ -134,7 +135,11 @@ impl Grid for OrderDataGrid {
                 "type": "string",
             }))
             .closure(|row| {
-                core::current().config_data(&format!("sales.payment_methods.{}.title", display(&row["method"])))
+                json!(crate::payment::display_title(
+                    &core::current(),
+                    &display(&row["method"]),
+                    row["method_title"].as_str(),
+                ))
             }),
         )?;
 

@@ -1,6 +1,6 @@
 //! Port of `packages/Webkul/Admin/tests/Feature/Sales/Orders/CreateOrderTest.php`.
 
-use app::models::checkout::{Cart, CartAddress, CartItem};
+use app::models::checkout::{Cart, CartAddress, CartItem, CartPayment};
 use app::models::customer::{Customer, CustomerAddress, Wishlist};
 use app::models::product::{Product, ProductDownloadableLink};
 use app::models::sales::Order;
@@ -140,7 +140,7 @@ async fn add_to_cart(app: &Application, session: &Value, cart: &Cart, data: Valu
 
 // Customer Search
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_search_customers_via_email_or_name(app: Application) -> laravel::Result<()> {
     let customer = Customer::factory().create().await?;
 
@@ -160,7 +160,7 @@ async fn should_search_customers_via_email_or_name(app: Application) -> laravel:
 
 // Cart Creation
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_create_an_inactive_cart_for_the_customer_to_build_the_order_in(
     app: Application,
 ) -> laravel::Result<()> {
@@ -196,7 +196,7 @@ async fn should_create_an_inactive_cart_for_the_customer_to_build_the_order_in(
 
 // Order Create Page
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_return_the_admin_order_create_page(app: Application) -> laravel::Result<()> {
     let AdminCart { customer, cart } = create_admin_cart().await?;
 
@@ -220,7 +220,7 @@ async fn should_return_the_admin_order_create_page(app: Application) -> laravel:
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_send_the_admin_to_the_orders_listing_when_the_cart_does_not_exist(
     app: Application,
 ) -> laravel::Result<()> {
@@ -240,7 +240,7 @@ async fn should_send_the_admin_to_the_orders_listing_when_the_cart_does_not_exis
 
 // Product Search
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_search_products_for_adding_to_cart(app: Application) -> laravel::Result<()> {
     let product = create_simple_product(json!({})).await?;
 
@@ -262,7 +262,7 @@ async fn should_search_products_for_adding_to_cart(app: Application) -> laravel:
 
 // Cart Item Management
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_add_a_product_to_the_admin_cart(app: Application) -> laravel::Result<()> {
     let AdminCart { cart, .. } = create_admin_cart().await?;
 
@@ -298,7 +298,7 @@ async fn should_add_a_product_to_the_admin_cart(app: Application) -> laravel::Re
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_update_the_cart_item_quantity(app: Application) -> laravel::Result<()> {
     let AdminCart { cart, .. } = create_admin_cart().await?;
 
@@ -344,7 +344,7 @@ async fn should_update_the_cart_item_quantity(app: Application) -> laravel::Resu
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_an_item_from_the_admin_cart(app: Application) -> laravel::Result<()> {
     let AdminCart { cart, .. } = create_admin_cart().await?;
 
@@ -383,7 +383,7 @@ async fn should_remove_an_item_from_the_admin_cart(app: Application) -> laravel:
 
 // Addresses
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_a_stockable_cart_is_given_no_shipping_address(
     app: Application,
 ) -> laravel::Result<()> {
@@ -418,7 +418,7 @@ async fn should_fail_validation_when_a_stockable_cart_is_given_no_shipping_addre
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_billing_address_is_incomplete(app: Application) -> laravel::Result<()> {
     let AdminCart { cart, .. } = create_admin_cart().await?;
 
@@ -454,7 +454,7 @@ async fn should_fail_validation_when_the_billing_address_is_incomplete(app: Appl
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_billing_address_fields_longer_than_the_address_columns_hold(
     app: Application,
 ) -> laravel::Result<()> {
@@ -497,7 +497,7 @@ async fn should_refuse_billing_address_fields_longer_than_the_address_columns_ho
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_copy_the_billing_address_to_the_shipping_address_and_offer_the_shipping_methods(
     app: Application,
 ) -> laravel::Result<()> {
@@ -551,7 +551,7 @@ async fn should_copy_the_billing_address_to_the_shipping_address_and_offer_the_s
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_only_a_billing_address_for_a_non_stockable_cart_when_use_for_shipping_is_false(
     app: Application,
 ) -> laravel::Result<()> {
@@ -606,7 +606,7 @@ async fn should_store_only_a_billing_address_for_a_non_stockable_cart_when_use_f
 
 // Place Order
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_the_order_from_the_admin_cart_and_remove_the_cart(app: Application) -> laravel::Result<()> {
     let AdminCart { customer, cart } = create_admin_cart().await?;
 
@@ -671,10 +671,12 @@ async fn should_place_the_order_from_the_admin_cart_and_remove_the_cart(app: App
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app_with_online)]
 async fn should_refuse_to_place_an_order_paid_through_an_online_payment_method(
     app: Application,
 ) -> laravel::Result<()> {
+    use crate::support::payments::{CASH_ON_DELIVERY, ONLINE};
+
     let AdminCart { customer, cart } = create_admin_cart().await?;
 
     let product = create_simple_product(json!({})).await?;
@@ -682,7 +684,37 @@ async fn should_refuse_to_place_an_order_paid_through_an_online_payment_method(
     let admin = login_as_admin().await?;
     let session = admin_session(&admin);
 
-    prepare_admin_cart_for_order(&app, &session, &cart, &customer, &product, "paypal_smart_button").await?;
+    prepare_admin_cart_for_order(&app, &session, &cart, &customer, &product, CASH_ON_DELIVERY).await?;
+
+    // The order screen offers the methods paid offline, never the online one.
+    let offered = get_json(app.post(route_with(
+        "admin.sales.cart.shipping_methods.store",
+        vec![cart.id.into()],
+    )))
+    .with_session(session.clone())
+    .json(json!({ "shipping_method": "free_free" }))
+    .await;
+    offered.assert_ok();
+    let codes: Vec<String> = offered.json()["payment_methods"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|method| method["method"].as_str().map(str::to_owned))
+        .collect();
+    assert!(codes.contains(&CASH_ON_DELIVERY.to_owned()), "{codes:?}");
+    assert!(!codes.contains(&ONLINE.to_owned()), "{codes:?}");
+
+    // Choosing it is refused, and so is an order whose cart was given it some other way.
+    get_json(app.post(route_with(
+        "admin.sales.cart.payment_methods.store",
+        vec![cart.id.into()],
+    )))
+    .with_session(session.clone())
+    .json(json!({ "payment": { "method": ONLINE } }))
+    .await
+    .assert_forbidden();
+
+    laravel::model::update!(CartPayment::query().filter(CartPayment::cart_id.eq(cart.id)) { method: ONLINE }).await?;
 
     get_json(app.post(route_with("admin.sales.orders.store", vec![cart.id.into()])))
         .with_session(session.clone())
@@ -699,7 +731,7 @@ async fn should_refuse_to_place_an_order_paid_through_an_online_payment_method(
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_place_an_order_before_a_shipping_address_is_given(app: Application) -> laravel::Result<()> {
     let AdminCart { cart, .. } = create_admin_cart().await?;
 
@@ -734,7 +766,7 @@ async fn should_refuse_to_place_an_order_before_a_shipping_address_is_given(app:
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_place_an_order_before_a_shipping_method_is_chosen(app: Application) -> laravel::Result<()> {
     let AdminCart { customer, cart } = create_admin_cart().await?;
 
@@ -774,7 +806,7 @@ async fn should_refuse_to_place_an_order_before_a_shipping_method_is_chosen(app:
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_place_an_order_before_a_payment_method_is_chosen(app: Application) -> laravel::Result<()> {
     let AdminCart { customer, cart } = create_admin_cart().await?;
 
@@ -824,7 +856,7 @@ async fn should_refuse_to_place_an_order_before_a_payment_method_is_chosen(app: 
 
 // Wishlist And Recent Orders
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_list_the_wishlist_items_of_the_customer(app: Application) -> laravel::Result<()> {
     let AdminCart { customer, .. } = create_admin_cart().await?;
 
@@ -857,7 +889,7 @@ async fn should_list_the_wishlist_items_of_the_customer(app: Application) -> lar
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_list_the_recently_ordered_items_of_the_customer(app: Application) -> laravel::Result<()> {
     let AdminCart { customer, .. } = create_admin_cart().await?;
 
@@ -886,7 +918,7 @@ async fn should_list_the_recently_ordered_items_of_the_customer(app: Application
 
 // Types That Offer No Quantity Box
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_add_a_downloadable_product_without_being_given_a_quantity(app: Application) -> laravel::Result<()> {
     let AdminCart { cart, .. } = create_admin_cart().await?;
 
@@ -911,7 +943,7 @@ async fn should_add_a_downloadable_product_without_being_given_a_quantity(app: A
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_hold_a_downloadable_product_at_one_however_many_the_admin_asks_for(
     app: Application,
 ) -> laravel::Result<()> {
@@ -942,7 +974,7 @@ async fn should_hold_a_downloadable_product_at_one_however_many_the_admin_asks_f
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_hold_a_downloadable_product_at_one_when_the_admin_updates_its_quantity(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1009,7 +1041,7 @@ async fn should_tell_the_admin_which_cart_items_may_have_their_quantity_changed(
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_tell_the_admin_which_cart_items_may_have_their_quantity_changed__dataset_downloadable(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1017,14 +1049,14 @@ async fn should_tell_the_admin_which_cart_items_may_have_their_quantity_changed_
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_tell_the_admin_which_cart_items_may_have_their_quantity_changed__dataset_simple(
     app: Application,
 ) -> laravel::Result<()> {
     should_tell_the_admin_which_cart_items_may_have_their_quantity_changed(app, "simple", true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_tell_the_admin_which_searched_products_may_have_their_quantity_changed(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1045,5 +1077,94 @@ async fn should_tell_the_admin_which_searched_products_may_have_their_quantity_c
     .assert_ok()
     .assert_json_path("data.0.id", downloadable.id)
     .assert_json_path("data.0.can_change_qty", false);
+    Ok(())
+}
+
+#[laravel::test(app = crate::support::payments::app)]
+async fn should_place_one_order_when_the_admin_submits_the_cart_twice(app: Application) -> laravel::Result<()> {
+    let AdminCart { customer, cart } = create_admin_cart().await?;
+
+    let product = create_simple_product(json!({})).await?;
+
+    let admin = login_as_admin().await?;
+    let session = admin_session(&admin);
+
+    prepare_admin_cart_for_order(&app, &session, &cart, &customer, &product, "moneytransfer").await?;
+
+    let submit = || {
+        get_json(app.post(route_with("admin.sales.orders.store", vec![cart.id.into()])))
+            .with_session(session.clone())
+            .json(json!({}))
+    };
+    let first = submit().await;
+    let second = submit().await;
+
+    first.assert_ok();
+    second.assert_ok();
+
+    let orders = Order::query()
+        .filter(Order::cart_id.eq(Some(cart.id as i32)))
+        .get()
+        .await?;
+    assert_eq!(orders.len(), 1, "one order for the cart");
+    let view = route_with("admin.sales.orders.view", vec![orders[0].id.into()]);
+    first.assert_json_path("data.redirect_url", &view);
+    second.assert_json_path("data.redirect_url", &view);
+    Ok(())
+}
+
+#[laravel::test(app = crate::support::payments::app)]
+async fn should_neither_offer_nor_accept_a_manual_method_switched_off(app: Application) -> laravel::Result<()> {
+    use crate::support::payments::{CASH_ON_DELIVERY, MONEY_TRANSFER};
+
+    let AdminCart { customer, cart } = create_admin_cart().await?;
+
+    let product = create_simple_product(json!({})).await?;
+
+    let admin = login_as_admin().await?;
+    let session = admin_session(&admin);
+
+    prepare_admin_cart_for_order(&app, &session, &cart, &customer, &product, MONEY_TRANSFER).await?;
+
+    crate::support::set_config(&[("sales.payment_methods.moneytransfer.active", json!("0"))]).await?;
+
+    let offered = get_json(app.post(route_with(
+        "admin.sales.cart.shipping_methods.store",
+        vec![cart.id.into()],
+    )))
+    .with_session(session.clone())
+    .json(json!({ "shipping_method": "free_free" }))
+    .await;
+    offered.assert_ok();
+    let codes: Vec<String> = offered.json()["payment_methods"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|method| method["method"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(codes, [CASH_ON_DELIVERY]);
+
+    get_json(app.post(route_with(
+        "admin.sales.cart.payment_methods.store",
+        vec![cart.id.into()],
+    )))
+    .with_session(session.clone())
+    .json(json!({ "payment": { "method": MONEY_TRANSFER } }))
+    .await
+    .assert_forbidden();
+
+    // The cart chose it before it was switched off: the order is refused all the same.
+    get_json(app.post(route_with("admin.sales.orders.store", vec![cart.id.into()])))
+        .with_session(session.clone())
+        .json(json!({}))
+        .await
+        .assert_bad_request()
+        .assert_json_path(
+            "message",
+            trans("admin::app.sales.orders.create.payment-not-supported", &[]),
+        );
+
+    app.assert_database_missing("orders", json!({ "cart_id": cart.id }))
+        .await;
     Ok(())
 }

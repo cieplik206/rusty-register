@@ -203,13 +203,13 @@ async fn country_name(code: &str) -> laravel::Result<String> {
 /// An order of today as `getTodayStats()` maps it, with its items rendered as the orders grid
 /// shows them.
 async fn today_order(order: &Order) -> laravel::Result<Value> {
-    let method = (*order.payment)
-        .as_ref()
-        .map(|payment| payment.method.clone())
-        .unwrap_or_default();
-    let payment_method = core::try_current()
-        .map(|core| core.config_data(&format!("sales.payment_methods.{method}.title")))
-        .unwrap_or(Value::Null);
+    let payment = (*order.payment).as_ref();
+    let method = payment.map(|payment| payment.method.clone()).unwrap_or_default();
+    let stored_title = payment.and_then(|payment| payment.method_title.as_deref());
+    let payment_method = match core::try_current() {
+        Some(core) if payment.is_some() => json!(crate::payment::display_title(&core, &method, stored_title)),
+        _ => Value::Null,
+    };
 
     let billing_address = match (*order.billing_address).as_ref() {
         Some(address) => {

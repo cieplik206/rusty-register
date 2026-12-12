@@ -946,7 +946,7 @@
     "isDynamicEntry": true
   },
   "resources/js/admin/app.ts": {
-    "file": "assets/app-DgQFI197.js",
+    "file": "assets/app-JBwxJdal.js",
     "name": "app",
     "src": "resources/js/admin/app.ts",
     "isEntry": true,
@@ -2127,7 +2127,7 @@
     ]
   },
   "resources/js/pages/Admin/Sales/Orders/View.vue": {
-    "file": "assets/View-DeXwgXQo.js",
+    "file": "assets/View-DOQ931Vd.js",
     "name": "View",
     "src": "resources/js/pages/Admin/Sales/Orders/View.vue",
     "isDynamicEntry": true,

@@ -67,7 +67,7 @@
                     {{ trans("admin::app.emails.orders.payment")|safe }}                </div>
 
                 <div style="font-size: 16px;font-weight: 400;color: #384860;">
-                    {{ core().getConfigData("sales.payment_methods." ~ order.payment.method ~ ".title") }}
+                    {{ core().getConfigData("sales.payment_methods." ~ order.payment.method ~ ".title") or order.payment.method_title or order.payment.method }}
                 </div>
 
                 {% set additionalDetails = payment_additional_details(order.payment.method) %}

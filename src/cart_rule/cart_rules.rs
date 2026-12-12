@@ -662,39 +662,51 @@ async fn shipping_methods() -> laravel::Result<Value> {
     ))
 }
 
-/// `getPaymentMethods()`: every method of `config('payment_methods')` with its title, the
-/// gateways falling back to their package's own title.
+/// `getPaymentMethods()`: the methods packages register, each with its title, then the methods
+/// orders were paid with or rules already test for whose package is since disabled or removed, so
+/// a rule naming one still shows its condition and keeps it when saved.
 async fn payment_methods() -> laravel::Result<Value> {
     let core = core::load().await?;
+    let mut options: Vec<(String, String)> = Vec::new();
+    let mut add = |code: String, title: String| {
+        if !code.is_empty() && !options.iter().any(|(known, _)| *known == code) {
+            options.push((code, title));
+        }
+    };
+
+    for gateway in crate::payment::gateways::all() {
+        let listed = gateway.listing().await?.title;
+        let title = crate::payment::display_title(&core, gateway.code(), Some(&listed));
+        add(gateway.code().to_owned(), title);
+    }
+
+    let paid_with = db::table("order_payment")
+        .select([col("method")])
+        .add_select([db::raw!("MAX(method_title) as title")])
+        .group_by(["method"])
+        .order_by(col("method").asc())
+        .get::<GridRow>()
+        .await?;
+    for GridRow(row) in paid_with {
+        let code = display(row.get("method").unwrap_or(&Value::Null));
+        let title = crate::payment::display_title(&core, &code, row.get("title").and_then(Value::as_str));
+        add(code, title);
+    }
+
+    for rule in CartRule::query().get().await? {
+        for condition in rule.conditions.iter().filter_map(Value::as_array).flatten() {
+            if condition["attribute"] == "cart|payment_method" {
+                let code = display(&condition["value"]);
+                let title = crate::payment::display_title(&core, &code, None);
+                add(code, title);
+            }
+        }
+    }
 
     Ok(Value::Array(
-        config::get("payment_methods")
-            .and_then(Value::as_object)
-            .map(|methods| {
-                methods
-                    .iter()
-                    .map(|(code, method)| {
-                        let code = method.get("code").map(display).unwrap_or_else(|| code.clone());
-                        let mut title = core.config_data(&format!("sales.payment_methods.{code}.title"));
-
-                        let fallback = match code.as_str() {
-                            "stripe" => Some("stripe::app.title"),
-                            "razorpay" => Some("razorpay::app.title"),
-                            "payu" => Some("payu::app.title"),
-                            "payglocal" => Some("payglocal::app.title"),
-                            _ => None,
-                        };
-
-                        if let Some(fallback) = fallback
-                            && title.is_null()
-                        {
-                            title = json!(trans(fallback, &[]));
-                        }
-
-                        json!({ "id": code, "admin_name": title })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
+        options
+            .into_iter()
+            .map(|(code, title)| json!({ "id": code, "admin_name": title }))
+            .collect(),
     ))
 }

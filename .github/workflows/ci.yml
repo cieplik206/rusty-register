@@ -43,7 +43,7 @@ jobs:
               run: |
                   cargo package --workspace --locked \
                       --exclude testbench --exclude rusty-register-schema \
-                      --exclude acceptance-seed --exclude acme-notes --exclude acme-pay
+                      --exclude acceptance-seed --exclude acme-notes --exclude acme-pay --exclude test-payments
             - name: Package sizes
               run: |
                   for crate in target/package/*.crate; do
@@ -102,7 +102,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                suite: [lib, core_context, installer_seeders, sales, checkout, gateways, catalog, platform, shop, admin, rma, doc]
+                suite: [lib, core_context, installer_seeders, sales, checkout, catalog, platform, shop, admin, rma, doc]
         # The suites are verified on a cluster whose default collation is ICU pl-PL: the test runner
         # copies template1 for each thread's database.
         services:

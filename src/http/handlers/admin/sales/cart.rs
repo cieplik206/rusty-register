@@ -176,8 +176,8 @@ pub async fn cart_resource(cart: &CartModel) -> laravel::Result<Value> {
         "shipping_address": address_resource(cart_address(cart.id, CartAddress::ADDRESS_TYPE_SHIPPING).await?.as_ref()),
         "have_stockable_items": cart.have_stockable_items().await?,
         "payment_method": payment_method,
-        "payment_method_title": payment_method.as_ref().map_or(Value::Null, |method| {
-            core.config_data(&format!("sales.payment_methods.{method}.title"))
+        "payment_method_title": payment.as_ref().map_or(Value::Null, |payment| {
+            json!(crate::payment::display_title(&core, &payment.method, payment.method_title.as_deref()))
         }),
     }))
 }
@@ -461,11 +461,11 @@ fn rates_json(rates: &shipping::CollectedRates) -> laravel::Result<Value> {
     }))
 }
 
-/// `Payment::getSupportedPaymentMethods()`.
+/// `Payment::getSupportedPaymentMethods()` of an order the admin places by hand: the methods
+/// packages register as paid offline that are available for the cart. An online method is
+/// never offered here.
 async fn payment_methods(cart_facade: &Cart) -> laravel::Result<Value> {
-    let cart = cart_facade.get_cart().await?;
-
-    Ok(json!({ "payment_methods": payment::supported_payment_methods(cart.as_ref()).await? }))
+    Ok(json!({ "payment_methods": payment::available_offline_methods(cart_facade).await? }))
 }
 
 /// `admin.sales.cart.addresses.store`: the addresses are saved, then the shipping rates or, for a
@@ -562,8 +562,11 @@ pub async fn store_payment_method(
     let cart = CartModel::find_or_fail(id).await?;
     let cart_facade = holding(cart).await?;
 
+    let method = form.payment.get("method").and_then(Value::as_str).unwrap_or_default();
+
     if cart_facade.has_error().await?
         || !is_truthy(&form.payment)
+        || !payment::is_offline_available(&cart_facade, method).await?
         || cart_facade.save_payment_method(&form.payment).await?.is_none()
     {
         return back_to_cart();

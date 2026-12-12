@@ -995,7 +995,6 @@
                 "minimum-order-message": "最小注文金額は です",
                 "missing-fields": "この製品にはいくつかの必須フィールドがありません。",
                 "missing-options": "この製品にはオプションがありません。",
-                "paypal-payment-cancelled": "PayPalの支払いがキャンセルされました。",
                 "qty-missing": "少なくとも1つの製品は1以上の数量を持つ必要があります。",
                 "return-to-shop": "ショップに戻る",
                 "rule-applied": "カートルールが適用されました",

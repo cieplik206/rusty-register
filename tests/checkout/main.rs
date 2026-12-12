@@ -19,6 +19,7 @@ mod eu_withdrawal;
 mod merge_cart;
 mod minimum_order_amount;
 mod payment_gateways;
+mod payment_registry;
 mod rule;
 mod shipping;
 mod tax;

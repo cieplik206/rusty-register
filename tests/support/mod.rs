@@ -6,6 +6,7 @@
 pub mod datasets;
 pub mod fpc;
 pub mod order;
+pub mod payments;
 pub mod product;
 pub mod shop;
 

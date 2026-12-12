@@ -10,7 +10,10 @@
 # STARTER_REF of https://github.com/laravel/rust, or the application already in the directory when
 # STARTER_GENERATED=1 (one `laravel new shop --rust` created). The script then applies README.md's
 # steps: the dependency, the provider and seeders, the stack size, the web routes and channels,
-# `rusty-register:publish` and `bagisto:install --no-interaction --demo-samples`.
+# `rusty-register:publish` and `bagisto:install --no-interaction --demo-samples`. The core ships no
+# payment method, so the starter also installs the test manual methods
+# (tests/fixtures/addons/test-payments) in place of the cash on delivery and money transfer plugins:
+# the panel order needs one.
 #
 # Env: POSTGRES_URL (default postgres://postgres@127.0.0.1:5432), STARTER_DATABASE (default
 # rusty_register_starter, dropped and created), STARTER_PORT (default 8700), E2E_CHROMIUM.
@@ -84,6 +87,7 @@ edit("src/app.rs", "use crate::http", "use rusty_register::RustyRegisterServiceP
 edit("src/app.rs", "    Application::configure()\n", """    Application::configure()
         .with_providers(|providers| {
             providers.add(RustyRegisterServiceProvider);
+            providers.add(test_payments::TestPaymentsServiceProvider);
         })
         .with_seeders(|seeders, _| {
             seeders.discover("rusty_register");
@@ -102,6 +106,7 @@ EOF
 
 step "add the package and build"
 cargo add --quiet rusty-register --path "$ROOT"
+cargo add --quiet test-payments --path "$ROOT/tests/fixtures/addons/test-payments"
 cargo build --quiet
 BIN="${CARGO_TARGET_DIR:-$APP/target}/debug/$(sed -n 's/^name = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 

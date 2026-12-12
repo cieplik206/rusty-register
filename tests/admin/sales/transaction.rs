@@ -51,7 +51,7 @@ async fn first_invoice(order: &Order) -> laravel::Result<Invoice> {
 
 // Index
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_return_the_transactions_index_page(app: Application) -> laravel::Result<()> {
     let admin = login_as_admin().await?;
 
@@ -65,7 +65,7 @@ async fn should_return_the_transactions_index_page(app: Application) -> laravel:
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_deny_guest_access_to_the_transactions_index_page(app: Application) -> laravel::Result<()> {
     app.get(route("admin.sales.transactions.index"))
         .await
@@ -75,7 +75,7 @@ async fn should_deny_guest_access_to_the_transactions_index_page(app: Applicatio
 
 // Store
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_record_a_full_payment_mark_the_invoice_paid_and_move_the_order_to_processing(
     app: Application,
 ) -> laravel::Result<()> {
@@ -130,7 +130,7 @@ async fn should_record_a_full_payment_mark_the_invoice_paid_and_move_the_order_t
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_complete_the_order_when_the_invoice_it_pays_was_already_shipped(
     app: Application,
 ) -> laravel::Result<()> {
@@ -161,7 +161,7 @@ async fn should_complete_the_order_when_the_invoice_it_pays_was_already_shipped(
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_leave_the_invoice_unpaid_after_a_partial_payment(app: Application) -> laravel::Result<()> {
     let order = order_awaiting_payment(100.0).await?;
 
@@ -208,7 +208,7 @@ async fn should_leave_the_invoice_unpaid_after_a_partial_payment(app: Applicatio
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_transaction_for_an_invoice_that_does_not_exist(app: Application) -> laravel::Result<()> {
     let admin = login_as_admin().await?;
 
@@ -230,7 +230,7 @@ async fn should_refuse_a_transaction_for_an_invoice_that_does_not_exist(app: App
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_transaction_for_an_invoice_that_is_already_paid(app: Application) -> laravel::Result<()> {
     let order = create_order(json!({}), vec![OrderItemEntry::default()], None).await?;
 
@@ -257,7 +257,7 @@ async fn should_refuse_a_transaction_for_an_invoice_that_is_already_paid(app: Ap
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_transaction_that_exceeds_the_invoice_total(app: Application) -> laravel::Result<()> {
     let order = order_awaiting_payment(100.0).await?;
 
@@ -316,7 +316,7 @@ async fn should_refuse_a_transaction_of_a_zero_or_negative_amount(
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_transaction_of_a_zero_or_negative_amount__dataset_zero(
     app: Application,
 ) -> laravel::Result<()> {
@@ -324,14 +324,14 @@ async fn should_refuse_a_transaction_of_a_zero_or_negative_amount__dataset_zero(
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_transaction_of_a_zero_or_negative_amount__dataset_negative(
     app: Application,
 ) -> laravel::Result<()> {
     should_refuse_a_transaction_of_a_zero_or_negative_amount(app, -10.0).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_required_fields_are_missing_on_store(app: Application) -> laravel::Result<()> {
     let admin = login_as_admin().await?;
 
@@ -348,7 +348,7 @@ async fn should_fail_validation_when_required_fields_are_missing_on_store(app: A
 
 // View
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_return_the_transaction_details(app: Application) -> laravel::Result<()> {
     let order = order_awaiting_payment(100.0).await?;
 
@@ -372,5 +372,46 @@ async fn should_return_the_transaction_details(app: Application) -> laravel::Res
         .assert_json_path("data.id", transaction.id)
         .assert_json_path("data.transaction_id", &transaction.transaction_id)
         .assert_json_path("data.order_id", order.id);
+    Ok(())
+}
+
+#[laravel::test(app = crate::support::payments::app_with_online)]
+async fn should_refuse_a_transaction_paid_with_a_method_that_is_not_manual(app: Application) -> laravel::Result<()> {
+    let order = order_awaiting_payment(100.0).await?;
+
+    let invoice = first_invoice(&order).await?;
+
+    let admin = login_as_admin().await?;
+    let session = admin_session(&admin);
+
+    // The index offers the manual methods only.
+    let index = app
+        .get(route("admin.sales.transactions.index"))
+        .with_session(session.clone())
+        .await;
+    index.assert_ok();
+    let offered = crate::support::page_props(&index)["paymentMethods"].to_string();
+    assert!(offered.contains("moneytransfer"), "{offered}");
+    assert!(!offered.contains(crate::support::payments::ONLINE), "{offered}");
+
+    for method in [crate::support::payments::ONLINE, "paypal_standard"] {
+        let response = get_json(app.post(route("admin.sales.transactions.store")))
+            .with_session(session.clone())
+            .json(json!({
+                "invoice_id": invoice.id,
+                "payment_method": method,
+                "amount": 100,
+            }))
+            .await;
+        response.assert_status(422);
+        assert!(
+            response.json()["errors"]["payment_method"].is_array(),
+            "{}",
+            response.text()
+        );
+    }
+
+    app.assert_database_missing("order_transactions", json!({ "order_id": order.id }))
+        .await;
     Ok(())
 }

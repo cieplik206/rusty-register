@@ -88,17 +88,11 @@
                             class="flex justify-end"
                             v-if="canPlaceOrder"
                         >
-                            <template v-if="(selectedPaymentMethod || cart.payment_method) == 'paypal_smart_button'">
-                                {{ view_render_event("bagisto.shop.checkout.onepage.summary.paypal_smart_button.before")|safe }}
+                            {{ view_render_event("bagisto.shop.checkout.onepage.summary.place_order.before")|safe }}
 
-                                <!-- Paypal Smart Button Vue Component -->
-                                <v-paypal-smart-button></v-paypal-smart-button>
+                            {{ component("shop::button", {"type": "button", "class": "primary-button w-max rounded-2xl bg-navyBlue px-11 py-3 max-md:mb-4 max-md:w-full max-md:max-w-full max-md:rounded-lg max-sm:py-1.5", "title": trans("shop::app.checkout.onepage.summary.place-order"), ":disabled": "isPlacingOrder", ":loading": "isPlacingOrder", "@click": "placeOrder"}) }}
 
-                                {{ view_render_event("bagisto.shop.checkout.onepage.summary.paypal_smart_button.after")|safe }}
-                            </template>
-
-                            <template v-else>
-                                {{ component("shop::button", {"type": "button", "class": "primary-button w-max rounded-2xl bg-navyBlue px-11 py-3 max-md:mb-4 max-md:w-full max-md:max-w-full max-md:rounded-lg max-sm:py-1.5", "title": trans("shop::app.checkout.onepage.summary.place-order"), ":disabled": "isPlacingOrder", ":loading": "isPlacingOrder", "@click": "placeOrder"}) }}                            </template>
+                            {{ view_render_event("bagisto.shop.checkout.onepage.summary.place_order.after")|safe }}
                         </div>
                     </div>
                 </div>
@@ -208,10 +202,6 @@
                     },
 
                     placeOrder() {
-                        if ((this.selectedPaymentMethod || this.cart.payment_method) == 'paypal_smart_button') {
-                            return;
-                        }
-
                         this.isPlacingOrder = true;
 
                         this.$axios.post('{{ route("shop.checkout.onepage.orders.store") }}')

@@ -39,7 +39,9 @@ impl Cart {
     }
 
     /// Port of `Webkul\Checkout\Cart::savePaymentMethod`: the cart's payment, replaced by one of
-    /// the method, titled as configured; `None` without a cart or a method.
+    /// the method, titled as checkout lists it (else as configured); `None` without a cart, or
+    /// for a method no package registers. Whether the method is available for the cart is the
+    /// caller's check.
     pub async fn save_payment_method(&self, params: &Value) -> laravel::Result<Option<CartPayment>> {
         let Some(cart) = self.get_cart().await? else {
             return Ok(None);
@@ -51,13 +53,11 @@ impl Cart {
             _ => return Ok(None),
         };
 
-        let core = core::load().await?;
-        let title = core.config_data(&format!("sales.payment_methods.{method}.title"));
-        let title = match (title, crate::payment::gateways::find(&method)) {
-            (Value::Null, Some(gateway)) => Some(gateway.listing().await?.title),
-            (Value::Null, None) => None,
-            (other, _) => Some(core::config::display(&other)),
-        };
+        if crate::payment::gateways::find(&method).is_none() {
+            return Ok(None);
+        }
+
+        let title = crate::payment::title(&method).await?;
 
         let payment = db::transaction(async |_| {
             CartPayment::query()

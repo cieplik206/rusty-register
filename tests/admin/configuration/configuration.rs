@@ -145,7 +145,7 @@ async fn should_save_a_shipping_configuration_that_keeps_one_carrier_enabled(app
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_payment_configuration_that_disables_every_method(app: Application) -> laravel::Result<()> {
     let admin = login_as_admin().await?;
 
@@ -176,7 +176,7 @@ async fn should_refuse_a_payment_configuration_that_disables_every_method(app: A
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_save_a_payment_configuration_that_keeps_one_method_enabled(app: Application) -> laravel::Result<()> {
     let admin = login_as_admin().await?;
 
@@ -199,6 +199,69 @@ async fn should_save_a_payment_configuration_that_keeps_one_method_enabled(app: 
     app.assert_database_has(
         "core_config",
         json!({ "code": "sales.payment_methods.cashondelivery.title", "value": title }),
+    )
+    .await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn should_save_payment_settings_without_any_payment_package(app: Application) -> laravel::Result<()> {
+    let admin = login_as_admin().await?;
+
+    let title = fake(|f| f.sentence());
+
+    // Settings left from methods whose packages are not installed: no method is active, and
+    // nothing keeps them from being saved.
+    app.post(store("sales", "payment_methods"))
+        .with_session(admin_session(&admin))
+        .json(json!({
+            "sales": {
+                "payment_methods": {
+                    "cashondelivery": { "active": 0, "title": title },
+                    "moneytransfer": { "active": 0 },
+                },
+            },
+        }))
+        .await
+        .assert_redirect()
+        .assert_session_has("success", trans("admin::app.configuration.index.save-message", &[]));
+
+    app.assert_database_has(
+        "core_config",
+        json!({ "code": "sales.payment_methods.cashondelivery.title", "value": title }),
+    )
+    .await;
+    Ok(())
+}
+
+#[laravel::test(app = crate::support::payments::app)]
+async fn should_save_payment_settings_while_every_installed_method_is_off(app: Application) -> laravel::Result<()> {
+    crate::support::set_config(&[
+        ("sales.payment_methods.cashondelivery.active", json!("0")),
+        ("sales.payment_methods.moneytransfer.active", json!("0")),
+    ])
+    .await?;
+
+    let admin = login_as_admin().await?;
+
+    let instructions = fake(|f| f.sentence());
+
+    app.post(store("sales", "payment_methods"))
+        .with_session(admin_session(&admin))
+        .json(json!({
+            "sales": {
+                "payment_methods": {
+                    "cashondelivery": { "active": 0, "instructions": instructions },
+                },
+            },
+        }))
+        .await
+        .assert_redirect()
+        .assert_session_has("success", trans("admin::app.configuration.index.save-message", &[]));
+
+    app.assert_database_has(
+        "core_config",
+        json!({ "code": "sales.payment_methods.cashondelivery.instructions", "value": instructions }),
     )
     .await;
     Ok(())

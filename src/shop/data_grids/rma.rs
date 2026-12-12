@@ -11,7 +11,7 @@ use crate::models::sales::Order;
 use crate::rma::repository::can_cancel_rma;
 use crate::shop::data_grids::orders::number;
 use crate::support::core;
-use crate::support::core::config::{self, display};
+use crate::support::core::config::display;
 use crate::support::php;
 use crate::support::routes;
 use crate::support::translator::trans;
@@ -208,11 +208,32 @@ impl Grid for RMADataGrid {
 pub struct RMAOrderDataGrid {
     /// `auth()->guard('customer')->user()->id`.
     pub customer_id: u32,
+    /// The titles the customer's orders were paid under, as the payment filter's options: an
+    /// order keeps the name of a method whose package is since disabled or removed.
+    pub method_options: Vec<Value>,
 }
 
 impl RMAOrderDataGrid {
-    pub fn data_grid(customer_id: u32) -> DataGrid {
-        DataGrid::new(Self { customer_id })
+    pub async fn data_grid(customer_id: u32) -> laravel::Result<DataGrid> {
+        let titles: Vec<String> = db::table("order_payment")
+            .join("orders", col("orders.id").eq(col("order_payment.order_id")))
+            .select(["order_payment.method_title"])
+            .filter(col("orders.customer_id").eq(customer_id))
+            .filter(col("order_payment.method_title").is_not_null())
+            .distinct()
+            .order_by(col("order_payment.method_title").asc())
+            .pluck("order_payment.method_title")
+            .await?;
+
+        let method_options = titles
+            .into_iter()
+            .map(|title| json!({ "label": title, "value": title }))
+            .collect();
+
+        Ok(DataGrid::new(Self {
+            customer_id,
+            method_options,
+        }))
     }
 }
 
@@ -365,19 +386,7 @@ impl Grid for RMAOrderDataGrid {
             }),
         )?;
 
-        let method_options: Vec<Value> = config::get("payment_methods")
-            .and_then(Value::as_object)
-            .map(|methods| {
-                methods
-                    .values()
-                    .map(|method| {
-                        let title = display(&method["title"]);
-
-                        json!({ "label": trans(&title, &[]), "value": title })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let method_options = self.method_options.clone();
 
         grid.add_column(
             ColumnDefinition::new(json!({

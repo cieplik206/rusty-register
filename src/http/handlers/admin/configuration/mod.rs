@@ -255,7 +255,7 @@ pub async fn store(session: Session, request: Request) -> laravel::Result<Respon
     } else if let Some(methods) = input
         .pointer("/sales/payment_methods")
         .filter(|methods| !methods.is_null())
-        && !any_active(methods)
+        && switches_off_every_payment_method(&core, methods)
     {
         session.flash(
             "error",
@@ -310,6 +310,29 @@ fn any_active(entries: &Value) -> bool {
     };
 
     entries.into_iter().any(|entry| is_truthy(&entry["active"]))
+}
+
+/// Whether the payment form switches off the store's last active method: a method a package
+/// registers is active now, and none would be once the form is saved. Without an active method (no
+/// payment package installed, or every one already off) nothing is switched off and the form
+/// saves: the check never keeps settings from being saved. A method whose package declares no
+/// `active` setting counts as on.
+fn switches_off_every_payment_method(core: &Core, submitted: &Value) -> bool {
+    let codes: Vec<String> = crate::payment::gateways::all()
+        .iter()
+        .map(|gateway| gateway.code().to_owned())
+        .collect();
+
+    let active_now = |code: &str| {
+        let active = core.config_data(&format!("sales.payment_methods.{code}.active"));
+        active.is_null() || is_truthy(&active)
+    };
+    let active_after = |code: &str| match submitted.get(code).and_then(|method| method.get("active")) {
+        Some(active) => is_truthy(active),
+        None => active_now(code),
+    };
+
+    codes.iter().any(|code| active_now(code)) && !codes.iter().any(|code| active_after(code))
 }
 
 /// `admin.configuration.download`: a file uploaded through a configuration field.

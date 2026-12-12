@@ -90,10 +90,15 @@ pub async fn cart_resource_with(cart: &Cart, unsaved_address: Option<&UnsavedCar
     }
 
     let payment_method = payment.as_ref().map(|payment| payment.method.clone());
-    let payment_method_title = core.config_data(&format!(
-        "sales.payment_methods.{}.title",
-        payment_method.clone().unwrap_or_default()
-    ));
+    // The configured title, else the one the payment was saved with (the title checkout listed).
+    let payment_method_title = match &payment {
+        Some(payment) => json!(crate::payment::display_title(
+            &core,
+            &payment.method,
+            payment.method_title.as_deref()
+        )),
+        None => Value::Null,
+    };
 
     Ok(json!({
         "id": cart.id,

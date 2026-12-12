@@ -9,8 +9,7 @@ use crate::checkout::cart::{Cart, buy_now_token};
 use crate::http::auth::customer as auth;
 use crate::http::cart::cart;
 use crate::http::validation::validate;
-use crate::payment::gateways;
-use crate::payment::methods as payment;
+use crate::payment::{self, gateways};
 use crate::sales::{order_creation, transformers};
 use crate::shipping;
 use crate::shop::resources::cart::cart_resource;
@@ -140,7 +139,7 @@ pub async fn store_address(session: Session) -> laravel::Result<Response> {
 
     Ok(json_resource(json!({
         "redirect": false,
-        "data": payment::get_supported_payment_methods(&cart).await?,
+        "data": payment::methods::get_supported_payment_methods(&cart).await?,
     })))
 }
 
@@ -190,7 +189,7 @@ pub async fn store_shipping_method() -> laravel::Result<Response> {
 
     Ok(json(
         StatusCode::OK,
-        payment::get_supported_payment_methods(&cart).await?,
+        payment::methods::get_supported_payment_methods(&cart).await?,
     ))
 }
 
@@ -270,65 +269,30 @@ pub async fn store_order(session: Session) -> laravel::Result<Response> {
             .or_else(|| input["orderData"].get("accepted_document_versions"));
         crate::cms::documents::prepare_cart(&model, locale, accepted).await?;
     }
-    if let Some(payment) = model.payment().first().await?
-        && let Some(gateway) = gateways::find(&payment.method)
-    {
-        return place_order_for_gateway(&cart, &model, gateway.as_ref(), input["orderData"].clone()).await;
-    }
-
-    if model.is_buy_now == Some(true)
-        && let Some(order) = crate::models::sales::Order::query()
-            .filter(crate::models::sales::Order::cart_id.eq(model.id as i32))
-            .first()
-            .await?
-    {
-        session.flash("order_id", order.id);
-
-        return Ok(json_resource(json!({
-            "redirect": true,
-            "redirect_url": routes::url("shop.checkout.onepage.success", vec![])?,
-        })));
-    }
-
-    if let Some(redirect_url) = payment::get_redirect_url(&model).await? {
-        return Ok(json_resource(json!({
-            "redirect": true,
-            "redirect_url": with_buy_now(&redirect_url, &model)?,
-        })));
-    }
-
-    let data = transformers::order_resource_with_payment_data(&model, input["orderData"].clone()).await?;
-
-    let order = match order_creation::create(&data).await {
-        Ok(order) => order,
-        Err(error) if error.downcast_ref::<CouponUsageLimitExceeded>().is_some() => {
-            cart.remove_coupon_code().await?;
-
-            cart.collect_totals().await?;
-
-            return Ok(json_resource(json!({
-                "redirect": false,
-                "message": trans("shop::app.checkout.coupon.usage-limit-exceeded", &[]),
-            })));
-        }
-        Err(error) => return Err(error),
+    // `validate_order` checked the cart's method is registered and available a moment ago; a
+    // package removed since leaves no method to place the order with, and no fallback.
+    let Some(gateway) = (match model.payment().first().await? {
+        Some(payment) => gateways::find(&payment.method),
+        None => None,
+    }) else {
+        return Ok(json(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({ "message": trans("shop::app.checkout.cart.specify-payment-method", &[]) }),
+        ));
     };
 
-    cart.deactivate_cart().await?;
-
-    session.flash("order_id", order.id);
-
-    Ok(json_resource(json!({
-        "redirect": true,
-        "redirect_url": routes::url("shop.checkout.onepage.success", vec![])?,
-    })))
+    place_order_for_gateway(&session, &cart, &model, gateway.as_ref(), input["orderData"].clone()).await
 }
 
 /// The order of a cart paid with a registered gateway, placed once: the cart's row stays locked
 /// while its order is looked up, placed and handed to the gateway, so a repeated or concurrent
 /// submission ends on the same order and payment. An order the cart already became through
 /// another method is left to that method.
+///
+/// A method paid outside the store sends the shopper to the standard confirmation
+/// (`shop.checkout.onepage.success`), which shows the order this flashes to the session.
 async fn place_order_for_gateway(
+    session: &Session,
     cart: &Cart,
     model: &crate::models::checkout::Cart,
     gateway: &dyn gateways::Gateway,
@@ -361,12 +325,14 @@ async fn place_order_for_gateway(
             }
         };
 
-        gateway.checkout_redirect(&order).await.map(Some)
+        let redirect_url = gateway.checkout_redirect(&order).await?;
+
+        Ok(Some((order.id, redirect_url)))
     })
     .await;
 
-    let redirect_url = match placed {
-        Ok(Some(redirect_url)) => redirect_url,
+    let (order_id, redirect_url) = match placed {
+        Ok(Some(placed)) => placed,
         // The cart became an order through another method, which keeps it.
         Ok(None) => return redirect_to_cart(),
         Err(error) if error.downcast_ref::<CouponUsageLimitExceeded>().is_some() => {
@@ -384,9 +350,20 @@ async fn place_order_for_gateway(
 
     cart.deactivate_cart().await?;
 
+    let success_url = routes::url("shop.checkout.onepage.success", vec![])?;
+    let confirms_here = redirect_url == success_url;
+
+    if confirms_here || payment::is_offline(gateway.code()) {
+        session.flash("order_id", order_id);
+    }
+
     Ok(json_resource(json!({
         "redirect": true,
-        "redirect_url": with_buy_now(&redirect_url, model)?,
+        "redirect_url": if confirms_here {
+            redirect_url
+        } else {
+            with_buy_now(&redirect_url, model)?
+        },
     })))
 }
 
@@ -439,10 +416,8 @@ async fn validate_order(session: &Session, cart: &Cart) -> laravel::Result<()> {
         return fail(trans("shop::app.checkout.cart.specify-payment-method", &[]));
     };
 
-    if payment.method == "paypal_smart_button" {
-        return fail(trans("shop::app.checkout.cart.specify-payment-method", &[]));
-    }
-
+    // Checked again now, not only when the method was chosen: a method switched off, removed or
+    // no longer accepting the cart (its currency, its items) since then places no order.
     if !is_payment_method_available(cart, Some(&payment.method)).await? {
         return fail(trans("shop::app.checkout.cart.specify-payment-method", &[]));
     }
@@ -463,16 +438,14 @@ fn with_buy_now(url: &str, cart: &crate::models::checkout::Cart) -> laravel::Res
     ))
 }
 
-/// `OnepageController::isPaymentMethodAvailable`: the method is one the cart may pay with.
+/// `OnepageController::isPaymentMethodAvailable`: the method is registered by a package and
+/// available for the cart.
 async fn is_payment_method_available(cart: &Cart, method: Option<&str>) -> laravel::Result<bool> {
     let Some(method) = method.filter(|method| !method.is_empty()) else {
         return Ok(false);
     };
 
-    Ok(payment::get_payment_methods(cart)
-        .await?
-        .iter()
-        .any(|available| available["method"] == method))
+    payment::is_available(cart, method).await
 }
 
 /// `OnepageController::redirectToSignIn`: the checkout, with its buy now token, kept for after

@@ -333,7 +333,7 @@
                     <tbody>
                         <tr>
                             <td style="width: 50%">
-                                {% if invoice.order.payment %}{{ core().getConfigData("sales.payment_methods." ~ invoice.order.payment.method ~ ".title") }}{% endif %}
+                                {% if invoice.order.payment %}{{ core().getConfigData("sales.payment_methods." ~ invoice.order.payment.method ~ ".title") or invoice.order.payment.method_title or invoice.order.payment.method }}{% endif %}
 
                                 {% set additionalDetails = invoice.order.payment_additional_details %}
                                 {% if not (not (additionalDetails) is truthy) %}                                    <div class="row small-text">

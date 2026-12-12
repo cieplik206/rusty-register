@@ -133,18 +133,18 @@ async fn displays_the_cart_with_its_totals(app: &Application, signed_in: bool) -
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_display_the_cart_with_its_totals__dataset_guest(app: Application) -> laravel::Result<()> {
     displays_the_cart_with_its_totals(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_display_the_cart_with_its_totals__dataset_signed_in_customer(app: Application) -> laravel::Result<()> {
     displays_the_cart_with_its_totals(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_answer_with_no_cart_when_nothing_has_been_added_yet(app: Application) -> laravel::Result<()> {
     Shopper::new(&app)
         .get_json(route("shop.api.checkout.cart.index"))
@@ -156,7 +156,7 @@ async fn should_answer_with_no_cart_when_nothing_has_been_added_yet(app: Applica
 
 // Add To Cart
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_product_id_is_not_provided_on_add_to_cart(
     app: Application,
 ) -> laravel::Result<()> {
@@ -192,13 +192,13 @@ async fn adds_a_simple_product(app: &Application, signed_in: bool) -> laravel::R
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_add_a_simple_product_to_the_cart__dataset_guest(app: Application) -> laravel::Result<()> {
     adds_a_simple_product(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_add_a_simple_product_to_the_cart__dataset_signed_in_customer(app: Application) -> laravel::Result<()> {
     adds_a_simple_product(&app, true).await
 }
@@ -223,18 +223,18 @@ async fn adds_a_virtual_product(app: &Application, signed_in: bool) -> laravel::
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_add_a_virtual_product_to_the_cart__dataset_guest(app: Application) -> laravel::Result<()> {
     adds_a_virtual_product(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_add_a_virtual_product_to_the_cart__dataset_signed_in_customer(app: Application) -> laravel::Result<()> {
     adds_a_virtual_product(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_merge_a_product_added_twice_into_a_single_cart_line(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -253,7 +253,7 @@ async fn should_merge_a_product_added_twice_into_a_single_cart_line(app: Applica
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_add_an_inactive_product_to_the_cart(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -275,7 +275,7 @@ async fn should_refuse_to_add_an_inactive_product_to_the_cart(app: Application) 
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_add_more_of_a_product_than_is_in_stock(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -292,7 +292,7 @@ async fn should_refuse_to_add_more_of_a_product_than_is_in_stock(app: Applicatio
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_start_an_isolated_buy_now_cart_and_mirror_the_item_into_the_basket(
     app: Application,
 ) -> laravel::Result<()> {
@@ -358,7 +358,7 @@ async fn should_start_an_isolated_buy_now_cart_and_mirror_the_item_into_the_bask
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_hand_the_basket_back_when_a_buy_now_add_fails(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -392,7 +392,7 @@ async fn should_hand_the_basket_back_when_a_buy_now_add_fails(app: Application) 
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_keep_every_buy_now_cart_independent_of_the_others(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -452,7 +452,7 @@ async fn should_keep_every_buy_now_cart_independent_of_the_others(app: Applicati
 
 // Buy Now Runs On Its Own Cart
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_a_buy_now_order_on_its_own_cart_and_leave_the_basket(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -502,7 +502,7 @@ async fn should_place_a_buy_now_order_on_its_own_cart_and_leave_the_basket(app: 
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_only_the_ordered_variant_from_the_basket_when_a_configurable_buy_now_is_completed(
     app: Application,
 ) -> laravel::Result<()> {
@@ -566,7 +566,7 @@ async fn should_remove_only_the_ordered_variant_from_the_basket_when_a_configura
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_not_place_a_second_order_when_a_completed_buy_now_checkout_is_replayed(
     app: Application,
 ) -> laravel::Result<()> {
@@ -618,7 +618,7 @@ async fn should_not_place_a_second_order_when_a_completed_buy_now_checkout_is_re
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_send_a_completed_buy_now_back_to_its_order_instead_of_reopening_the_checkout(
     app: Application,
 ) -> laravel::Result<()> {
@@ -664,7 +664,7 @@ async fn should_send_a_completed_buy_now_back_to_its_order_instead_of_reopening_
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_show_the_buy_now_cart_on_the_checkout_summary_while_the_basket_stays_its_own(
     app: Application,
 ) -> laravel::Result<()> {
@@ -713,7 +713,7 @@ async fn should_show_the_buy_now_cart_on_the_checkout_summary_while_the_basket_s
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_drop_a_coupon_the_merged_cart_no_longer_qualifies_for(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -756,7 +756,7 @@ async fn should_drop_a_coupon_the_merged_cart_no_longer_qualifies_for(app: Appli
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_keep_the_buy_now_in_the_sign_in_redirect_when_guest_checkout_is_off(
     app: Application,
 ) -> laravel::Result<()> {
@@ -791,7 +791,7 @@ async fn should_keep_the_buy_now_in_the_sign_in_redirect_when_guest_checkout_is_
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_carry_the_basket_and_the_buy_now_cart_to_a_guest_who_signs_in(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -856,7 +856,7 @@ async fn should_carry_the_basket_and_the_buy_now_cart_to_a_guest_who_signs_in(ap
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_keep_an_unfinished_buy_now_in_the_basket_across_a_logout_and_a_login(
     app: Application,
 ) -> laravel::Result<()> {
@@ -945,20 +945,20 @@ async fn updates_the_quantity(app: &Application, signed_in: bool) -> laravel::Re
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_update_the_quantity_of_a_cart_item__dataset_guest(app: Application) -> laravel::Result<()> {
     updates_the_quantity(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_update_the_quantity_of_a_cart_item__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
     updates_the_quantity(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_the_cart_item_when_its_quantity_is_set_to_zero(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -980,7 +980,7 @@ async fn should_remove_the_cart_item_when_its_quantity_is_set_to_zero(app: Appli
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_quantity_beyond_the_stock_and_keep_the_current_one(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1002,7 +1002,7 @@ async fn should_refuse_a_quantity_beyond_the_stock_and_keep_the_current_one(app:
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_ignore_a_quantity_update_aimed_at_an_item_of_another_cart(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1057,7 +1057,7 @@ async fn fails_validation_on_remove(app: &Application, cart_item_id: Option<u32>
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_cart_item_id_is_missing_or_unknown_on_remove__dataset_missing_id(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1065,7 +1065,7 @@ async fn should_fail_validation_when_the_cart_item_id_is_missing_or_unknown_on_r
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_cart_item_id_is_missing_or_unknown_on_remove__dataset_unknown_id(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1099,18 +1099,18 @@ async fn removes_a_product(app: &Application, signed_in: bool) -> laravel::Resul
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_a_product_from_the_cart__dataset_guest(app: Application) -> laravel::Result<()> {
     removes_a_product(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_a_product_from_the_cart__dataset_signed_in_customer(app: Application) -> laravel::Result<()> {
     removes_a_product(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_take_the_cart_away_with_the_last_item_removed_from_it(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1136,7 +1136,7 @@ async fn should_take_the_cart_away_with_the_last_item_removed_from_it(app: Appli
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_only_the_chosen_product_when_the_cart_holds_two(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1211,20 +1211,20 @@ async fn removes_the_selected_products(app: &Application, signed_in: bool) -> la
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_the_selected_products_from_the_cart__dataset_guest(app: Application) -> laravel::Result<()> {
     removes_the_selected_products(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_the_selected_products_from_the_cart__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
     removes_the_selected_products(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reject_a_selection_that_names_the_same_item_twice(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1265,7 +1265,7 @@ async fn rejects_a_selection_naming_no_item(app: &Application, ids: Value) -> la
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reject_a_selection_that_names_no_item_to_remove__dataset_no_ids_at_all(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1273,7 +1273,7 @@ async fn should_reject_a_selection_that_names_no_item_to_remove__dataset_no_ids_
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reject_a_selection_that_names_no_item_to_remove__dataset_an_empty_selection(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1281,7 +1281,7 @@ async fn should_reject_a_selection_that_names_no_item_to_remove__dataset_an_empt
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reject_a_selection_that_names_no_item_to_remove__dataset_a_selection_that_is_not_a_list(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1290,7 +1290,7 @@ async fn should_reject_a_selection_that_names_no_item_to_remove__dataset_a_selec
 
 // Move To Wishlist
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_move_a_cart_item_to_the_wishlist_of_the_customer(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1326,7 +1326,7 @@ async fn should_move_a_cart_item_to_the_wishlist_of_the_customer(app: Applicatio
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_take_the_cart_away_with_the_last_item_moved_out_of_it(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1354,7 +1354,7 @@ async fn should_take_the_cart_away_with_the_last_item_moved_out_of_it(app: Appli
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_keep_the_cart_and_its_other_items_when_one_of_several_is_moved_out(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1394,7 +1394,7 @@ async fn should_keep_the_cart_and_its_other_items_when_one_of_several_is_moved_o
 
 // Coupons
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_coupon_code_that_does_not_exist(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1411,7 +1411,7 @@ async fn should_refuse_a_coupon_code_that_does_not_exist(app: Application) -> la
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_coupon_that_is_already_applied_to_the_cart(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1436,7 +1436,7 @@ async fn should_refuse_a_coupon_that_is_already_applied_to_the_cart(app: Applica
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_remove_an_applied_coupon_and_its_discount_from_the_cart(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1469,7 +1469,7 @@ async fn should_remove_an_applied_coupon_and_its_discount_from_the_cart(app: App
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_coupon_that_exists_while_its_cart_rule_is_switched_off(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1492,7 +1492,7 @@ async fn should_refuse_a_coupon_that_exists_while_its_cart_rule_is_switched_off(
 
 // Cart Merge On Login
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_hand_the_guest_cart_to_the_customer_who_signs_in_without_a_cart_of_their_own(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1523,7 +1523,7 @@ async fn should_hand_the_guest_cart_to_the_customer_who_signs_in_without_a_cart_
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_merge_the_guest_cart_into_the_cart_the_customer_already_has(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1578,7 +1578,7 @@ async fn should_merge_the_guest_cart_into_the_cart_the_customer_already_has(app:
 
 // Cross Sells And Shipping Estimate
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_offer_the_cross_sell_products_of_the_items_in_the_cart(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1601,7 +1601,7 @@ async fn should_offer_the_cross_sell_products_of_the_items_in_the_cart(app: Appl
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_offer_nothing_to_cross_sell_without_a_cart(app: Application) -> laravel::Result<()> {
     Shopper::new(&app)
         .get_json(route("shop.api.checkout.cart.cross_sell.index"))
@@ -1611,7 +1611,7 @@ async fn should_offer_nothing_to_cross_sell_without_a_cart(app: Application) -> 
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_estimate_the_shipping_methods_for_a_destination_and_apply_the_chosen_one(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1653,7 +1653,7 @@ fn values_of(value: &Value) -> Box<dyn Iterator<Item = &Value> + '_> {
     }
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_keep_the_shipping_it_quoted_on_the_estimate_instead_of_dropping_it_on_the_next_collect(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1696,7 +1696,7 @@ async fn should_keep_the_shipping_it_quoted_on_the_estimate_instead_of_dropping_
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_shipping_estimate_has_no_destination(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1716,7 +1716,7 @@ async fn should_fail_validation_when_the_shipping_estimate_has_no_destination(ap
 
 // Tax
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_add_the_tax_of_the_default_destination_to_a_product_in_the_cart(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1735,7 +1735,7 @@ async fn should_add_the_tax_of_the_default_destination_to_a_product_in_the_cart(
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_calculate_tax_on_the_discounted_price_when_tax_is_applied_after_the_discount(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1750,7 +1750,7 @@ async fn should_calculate_tax_on_the_discounted_price_when_tax_is_applied_after_
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_calculate_tax_on_the_full_price_when_tax_is_applied_before_the_discount(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1765,7 +1765,7 @@ async fn should_calculate_tax_on_the_full_price_when_tax_is_applied_before_the_d
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_keep_the_tax_inside_an_inclusive_price_whichever_way_the_discount_is_applied(
     app: Application,
 ) -> laravel::Result<()> {

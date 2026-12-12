@@ -2,7 +2,7 @@ use laravel::config::{Config, Env};
 use laravel::container::{Container, Registrar};
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ServiceProvider;
-use laravel::http::middleware::{ConvertEmptyStringsToNull, PreventRequestForgery, SecurityHeaders};
+use laravel::http::middleware::{ConvertEmptyStringsToNull, SecurityHeaders};
 use laravel_pdf::PdfServiceProvider;
 
 use crate::config::bagisto::Bagisto;
@@ -83,11 +83,11 @@ impl ServiceProvider for RustyRegisterServiceProvider {
         app.views().minijinja(crate::support::views::configure);
 
         let middleware = app.middleware();
-        // Bagisto keeps empty strings, encrypts every cookie but the two its scripts read,
-        // exempts Stripe's webhooks from CSRF checks and trusts every proxy.
+        // Bagisto keeps empty strings, encrypts every cookie but the two its scripts read and
+        // trusts every proxy. Every POST is CSRF-checked: a payment package exempts its own
+        // provider callbacks route by route (`without_middleware::<PreventRequestForgery>()`).
         middleware.remove::<ConvertEmptyStringsToNull>();
         middleware.replace(EncryptCookies::except(["sidebar_collapsed", "dark_mode"]));
-        middleware.replace(PreventRequestForgery::new().except(["stripe/*"]));
         middleware.trust_proxies(["*"]);
         middleware.prepend(crate::http::middleware::json_method::json_method);
         middleware.append(crate::http::middleware::installer::can_install);

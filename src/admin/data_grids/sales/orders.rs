@@ -43,13 +43,16 @@ fn status_label(status: &str) -> Value {
     json!(format!("<p class=\"{class}\">{}</p>", label(key)))
 }
 
-/// The `method` column: the titles of the order's payment methods.
-fn payment_titles(methods: &str) -> Value {
+/// The `method` column: the titles of the order's payment methods, each the method's configured
+/// title, else the one the order was placed with (`stored`, in the same order), so an order keeps
+/// the name of a method whose package is since disabled or removed.
+fn payment_titles(methods: &str, stored: &str) -> Value {
     let core = core::current();
+    let mut stored = stored.split('|');
     let mut titles: Vec<String> = Vec::new();
 
-    for method in methods.split('|') {
-        let title = display(&core.config_data(&format!("sales.payment_methods.{method}.title")));
+    for method in methods.split('|').filter(|method| !method.is_empty()) {
+        let title = crate::payment::display_title(&core, method, stored.next());
 
         if !title.is_empty() && title != "0" && !titles.contains(&title) {
             titles.push(title);
@@ -91,8 +94,11 @@ impl Grid for OrderDataGrid {
             .add_select([
                 db::raw!(AssertSqlSafe(format!(
                     "{} as method",
-                    group_concat("order_payment.method", "|", false, None)
+                    group_concat("order_payment.method", "|", false, Some("order_payment.id"))
                 ))),
+                db::raw!(
+                    "STRING_AGG(COALESCE(order_payment.method_title, ''), '|' ORDER BY order_payment.id ASC) as method_titles"
+                ),
                 db::raw!("CONCAT(orders.customer_first_name, ' ', orders.customer_last_name) as full_name"),
                 db::raw!(
                     "CONCAT(order_address_billing.city, ', ', order_address_billing.state, ', ', order_address_billing.country) as location"
@@ -167,7 +173,7 @@ impl Grid for OrderDataGrid {
                 "label": label("pay-via"),
                 "type": "string",
             }))
-            .closure(|row| payment_titles(&display(&row["method"]))),
+            .closure(|row| payment_titles(&display(&row["method"]), &display(&row["method_titles"]))),
         )?;
 
         let core = core::current();

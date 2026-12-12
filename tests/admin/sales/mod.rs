@@ -14,6 +14,7 @@ mod eu_withdrawal_data_grid;
 mod invoice;
 mod order_view;
 mod orders;
+mod payment_history;
 mod refund;
 mod rma;
 mod shipment;

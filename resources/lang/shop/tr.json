@@ -995,7 +995,6 @@
                 "minimum-order-message": "Minimum sipariş tutarı karşılanmadı.",
                 "missing-fields": "Gerekli alanları doldurun.",
                 "missing-options": "Seçenekleri belirleyin.",
-                "paypal-payment-cancelled": "Ödeme iptal edildi.",
                 "qty-missing": "Miktar en az 1 olmalıdır.",
                 "return-to-shop": "Alışverişe Dön",
                 "rule-applied": "Kampanya uygulandı.",

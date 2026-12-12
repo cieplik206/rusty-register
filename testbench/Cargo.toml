@@ -26,6 +26,12 @@ rusty-register = { path = ".." }
 acceptance-seed = { path = "../tests/fixtures/acceptance-seed", optional = true }
 acme-notes = { path = "../tests/fixtures/addons/acme-notes", optional = true }
 acme-pay = { path = "../tests/fixtures/addons/acme-pay", optional = true }
+# The core ships no payment method: the store the suites drive takes its orders through two test
+# manual methods (cash on delivery, money transfer), installed as a shop installs payment plugins.
+# `--no-default-features` serves the bare core, with no method at all.
+test-payments = { path = "../tests/fixtures/addons/test-payments", optional = true }
 
 [features]
-addons = ["dep:acceptance-seed", "dep:acme-notes", "dep:acme-pay"]
+default = ["test-payments"]
+test-payments = ["dep:test-payments"]
+addons = ["dep:acceptance-seed", "dep:acme-notes", "dep:acme-pay", "test-payments"]

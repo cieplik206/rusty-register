@@ -995,7 +995,6 @@
                 "minimum-order-message": "Suma minimă a comenzii este",
                 "missing-fields": "Câmpuri obligatorii lipsesc pentru acest produs.",
                 "missing-options": "Opțiunile lipsesc pentru acest produs.",
-                "paypal-payment-cancelled": "Plata PayPal a fost anulată.",
                 "qty-missing": "Cel puțin un produs trebuie să aibă cantitatea mai mare de 1.",
                 "return-to-shop": "Înapoi la magazin",
                 "rule-applied": "Regulă coș aplicată",

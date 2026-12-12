@@ -72,7 +72,7 @@
                 </div>
 
                 <div style="font-size: 16px;font-weight: 400;color: #384860;">
-                    {{ core().getConfigData("sales.payment_methods." ~ refund.order.payment.method ~ ".title") }}
+                    {{ core().getConfigData("sales.payment_methods." ~ refund.order.payment.method ~ ".title") or refund.order.payment.method_title or refund.order.payment.method }}
                 </div>
 
                 {% set additionalDetails = payment_additional_details(refund.order.payment.method) %}

@@ -214,7 +214,13 @@ pub async fn order_data(order: &Order) -> laravel::Result<Value> {
         Some(payment) => crate::payment::additional_details(&payment.method).await?,
         None => json!([]),
     };
+    // The method's configured title, else the one the order was placed with: an order keeps the
+    // name of a method whose package is since disabled or removed.
+    let payment_title = payment.as_ref().map(|payment| {
+        crate::payment::display_title(&core::current(), &payment.method, payment.method_title.as_deref())
+    });
     data.insert("payment".to_owned(), serde_json::to_value(payment)?);
+    data.insert("payment_title".to_owned(), json!(payment_title));
     data.insert("payment_additional_details".to_owned(), additional_details);
 
     let customer = match order.customer_id {

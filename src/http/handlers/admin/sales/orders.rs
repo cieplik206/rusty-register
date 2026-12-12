@@ -135,8 +135,30 @@ async fn payment_of(cart: &CartModel) -> laravel::Result<Option<CartPayment>> {
         .await
 }
 
-/// `admin.sales.orders.store`: the admin cart, paid offline, becomes an order.
+/// The answer of a placed admin order: its page.
+fn placed(session: &Session, order: &Order) -> laravel::Result<Response> {
+    session.flash(
+        "order",
+        trans("admin::app.sales.orders.create.order-placed-success", &[]),
+    );
+
+    Ok(Json(json!({
+        "data": {
+            "redirect": true,
+            "redirect_url": routes::url("admin.sales.orders.view", vec![order.id.into()])?,
+        },
+    }))
+    .into_response())
+}
+
+/// `admin.sales.orders.store`: the admin cart, paid with a method a package registers as paid
+/// offline and available for the cart, becomes an order, once: a repeated submission ends on the
+/// order the cart already became.
 pub async fn store(session: Session, Params(cart_id): Params<u32>) -> laravel::Result<Response> {
+    if let Some(order) = Order::query().filter(Order::cart_id.eq(cart_id as i32)).first().await? {
+        return placed(&session, &order);
+    }
+
     let cart = CartModel::find_or_fail(cart_id).await?;
 
     let cart_facade = Cart::new(CartSession::default(), None);
@@ -159,9 +181,14 @@ pub async fn store(session: Session, Params(cart_id): Params<u32>) -> laravel::R
         return Ok(refusal(StatusCode::BAD_REQUEST, message));
     }
 
-    let method = payment_of(&cart).await?.map(|payment| payment.method);
+    let method = payment_of(&cart)
+        .await?
+        .map(|payment| payment.method)
+        .unwrap_or_default();
 
-    if !matches!(method.as_deref(), Some("cashondelivery" | "moneytransfer")) {
+    // Checked again now: only a registered offline method takes a manual order, and only while it
+    // is available for the cart.
+    if !crate::payment::is_offline_available(&cart_facade, &method).await? {
         return Ok(refusal(
             StatusCode::BAD_REQUEST,
             trans("admin::app.sales.orders.create.payment-not-supported", &[]),
@@ -171,22 +198,32 @@ pub async fn store(session: Session, Params(cart_id): Params<u32>) -> laravel::R
     let order_data = request_all().get("orderData").cloned().unwrap_or(Value::Null);
     let data = order_resource_with_payment_data(&cart, order_data).await?;
 
-    let order = order_creation::create(&data).await?;
+    // The order and the cart's removal commit together, under the cart's lock: a concurrent
+    // submission waits, then finds the order this one placed, whether its cart is gone or not.
+    let order = laravel::db::transaction(async |_| {
+        let locked = CartModel::query()
+            .filter(CartModel::id.eq(cart.id))
+            .lock_for_update()
+            .first()
+            .await?;
 
-    cart_facade.remove_cart(&cart).await?;
+        if let Some(order) = Order::query().filter(Order::cart_id.eq(cart.id as i32)).first().await? {
+            return Ok(order);
+        }
 
-    session.flash(
-        "order",
-        trans("admin::app.sales.orders.create.order-placed-success", &[]),
-    );
+        if locked.is_none() {
+            return Err(laravel::abort(404));
+        }
 
-    Ok(Json(json!({
-        "data": {
-            "redirect": true,
-            "redirect_url": routes::url("admin.sales.orders.view", vec![order.id.into()])?,
-        },
-    }))
-    .into_response())
+        let order = order_creation::create(&data).await?;
+
+        cart_facade.remove_cart(&cart).await?;
+
+        Ok(order)
+    })
+    .await?;
+
+    placed(&session, &order)
 }
 
 /// `admin.sales.orders.index`.

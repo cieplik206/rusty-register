@@ -120,7 +120,7 @@ pub struct OrderSummary {
     pub id: u32,
     pub increment_id: String,
     pub status: String,
-    /// The order payment's method code, such as `cashondelivery` or `moneytransfer`.
+    /// The order payment's method code, as the package that registered it names it.
     pub payment_method: Option<String>,
     pub channel_id: Option<u32>,
     pub customer_email: Option<String>,

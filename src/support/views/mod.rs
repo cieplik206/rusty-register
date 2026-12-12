@@ -18,7 +18,6 @@ mod lang;
 mod menu_object;
 pub mod order_data;
 pub mod pagination;
-pub mod paypal;
 mod preg;
 pub mod product_image;
 pub mod product_view;
@@ -155,7 +154,6 @@ pub fn configure(env: &mut Environment<'static>) {
     env.add_function("clean_content", |content: Value| {
         crate::support::core::clean_content::clean_content(&display(&content))
     });
-    env.add_global("paypalStandard", Value::from_object(paypal::PaypalStandard));
 
     env.add_function("request", |args: Rest<Value>| -> Result<Value, Error> {
         if args.is_empty() {

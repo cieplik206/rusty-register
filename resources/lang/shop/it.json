@@ -995,7 +995,6 @@
                 "minimum-order-message": "L'importo minimo dell'ordine è",
                 "missing-fields": "Mancano alcuni campi obbligatori per questo prodotto.",
                 "missing-options": "Mancano opzioni per questo prodotto.",
-                "paypal-payment-cancelled": "Il pagamento Paypal è stato annullato.",
                 "qty-missing": "Almeno un prodotto deve avere una quantità maggiore di 1.",
                 "return-to-shop": "Torna allo shopping",
                 "rule-applied": "Regola del carrello applicata",

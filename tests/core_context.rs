@@ -68,9 +68,11 @@ async fn config_data_reads_scoped_rows_and_falls_back_to_defaults(_app: Applicat
         core.config_data_in("general.general.locale_options.weight_unit", Some("second"), None),
         "kgs"
     );
+    assert_eq!(core.config_data("sales.carriers.flatrate.title"), "Flat Rate");
+    // The core ships no payment method, so no method has a default title of its own.
     assert_eq!(
         core.config_data("sales.payment_methods.cashondelivery.title"),
-        "Cash On Delivery"
+        serde_json::Value::Null
     );
     assert_eq!(
         core.config_data("catalog.products.storefront.mode"),

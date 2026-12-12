@@ -120,7 +120,7 @@ async fn fails_validation_for_an_empty_billing_address(app: &Application, signed
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_billing_address_is_empty__dataset_guest(
     app: Application,
 ) -> laravel::Result<()> {
@@ -128,7 +128,7 @@ async fn should_fail_validation_when_the_billing_address_is_empty__dataset_guest
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_billing_address_is_empty__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
@@ -164,7 +164,7 @@ async fn demands_a_shipping_address(app: &Application, signed_in: bool) -> larav
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_still_demand_a_shipping_address_when_the_cart_holds_a_stockable_item__dataset_guest(
     app: Application,
 ) -> laravel::Result<()> {
@@ -172,7 +172,7 @@ async fn should_still_demand_a_shipping_address_when_the_cart_holds_a_stockable_
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_still_demand_a_shipping_address_when_the_cart_holds_a_stockable_item__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
@@ -213,7 +213,7 @@ async fn refuses_overlong_address_fields(app: &Application, signed_in: bool) -> 
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_address_fields_longer_than_the_address_columns_hold__dataset_guest(
     app: Application,
 ) -> laravel::Result<()> {
@@ -221,7 +221,7 @@ async fn should_refuse_address_fields_longer_than_the_address_columns_hold__data
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_address_fields_longer_than_the_address_columns_hold__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
@@ -271,7 +271,7 @@ async fn copies_the_billing_address(app: &Application, signed_in: bool) -> larav
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_copy_the_billing_address_to_the_shipping_address_when_use_for_shipping_is_on__dataset_guest(
     app: Application,
 ) -> laravel::Result<()> {
@@ -279,7 +279,7 @@ async fn should_copy_the_billing_address_to_the_shipping_address_when_use_for_sh
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_copy_the_billing_address_to_the_shipping_address_when_use_for_shipping_is_on__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
@@ -335,20 +335,20 @@ async fn stores_separate_addresses(app: &Application, signed_in: bool) -> larave
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_separate_billing_and_shipping_addresses__dataset_guest(app: Application) -> laravel::Result<()> {
     stores_separate_addresses(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_separate_billing_and_shipping_addresses__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
     stores_separate_addresses(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_take_the_guest_details_for_the_cart_from_the_billing_address(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -417,7 +417,7 @@ async fn stores_only_a_billing_address(app: &Application, signed_in: bool) -> la
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_only_a_billing_address_for_a_non_stockable_cart_and_offer_the_payment_methods__dataset_guest(
     app: Application,
 ) -> laravel::Result<()> {
@@ -425,14 +425,14 @@ async fn should_store_only_a_billing_address_for_a_non_stockable_cart_and_offer_
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_only_a_billing_address_for_a_non_stockable_cart_and_offer_the_payment_methods__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
     stores_only_a_billing_address(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_send_a_guest_to_sign_in_from_the_address_step_when_the_cart_holds_a_product_that_needs_an_account(
     app: Application,
 ) -> laravel::Result<()> {
@@ -455,7 +455,7 @@ async fn should_send_a_guest_to_sign_in_from_the_address_step_when_the_cart_hold
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_send_a_guest_to_sign_in_from_the_address_step_when_the_cart_row_has_gone_since_checkout_loaded(
     app: Application,
 ) -> laravel::Result<()> {
@@ -505,7 +505,7 @@ async fn fails_validation_without_a_shipping_method(app: &Application, signed_in
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_shipping_method_is_not_provided__dataset_guest(
     app: Application,
 ) -> laravel::Result<()> {
@@ -513,7 +513,7 @@ async fn should_fail_validation_when_the_shipping_method_is_not_provided__datase
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_shipping_method_is_not_provided__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
@@ -561,7 +561,7 @@ async fn stores_the_shipping_method(app: &Application, signed_in: bool) -> larav
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_the_shipping_method_and_offer_the_payment_methods__dataset_guest(
     app: Application,
 ) -> laravel::Result<()> {
@@ -569,14 +569,14 @@ async fn should_store_the_shipping_method_and_offer_the_payment_methods__dataset
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_the_shipping_method_and_offer_the_payment_methods__dataset_signed_in_customer(
     app: Application,
 ) -> laravel::Result<()> {
     stores_the_shipping_method(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_shipping_method_the_store_does_not_offer(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -607,7 +607,7 @@ async fn should_refuse_a_shipping_method_the_store_does_not_offer(app: Applicati
 
 // Payment Method
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_fail_validation_when_the_payment_method_is_not_provided(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -652,18 +652,18 @@ async fn stores_the_payment_method(app: &Application, signed_in: bool) -> larave
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_the_payment_method__dataset_guest(app: Application) -> laravel::Result<()> {
     stores_the_payment_method(&app, false).await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_store_the_payment_method__dataset_signed_in_customer(app: Application) -> laravel::Result<()> {
     stores_the_payment_method(&app, true).await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_a_payment_method_that_is_not_available_for_the_cart(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -701,7 +701,7 @@ async fn should_refuse_a_payment_method_that_is_not_available_for_the_cart(app: 
 
 // Place Order
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_guest_with_the_billing_address_as_the_customer_details(
     app: Application,
 ) -> laravel::Result<()> {
@@ -735,7 +735,7 @@ async fn should_place_an_order_for_a_guest_with_the_billing_address_as_the_custo
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_signed_in_customer_and_attach_it_to_the_account(
     app: Application,
 ) -> laravel::Result<()> {
@@ -807,19 +807,19 @@ async fn places_an_order_for_a_product_of_type(app: &Application, r#type: &str) 
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_product_of_every_type__dataset_simple(app: Application) -> laravel::Result<()> {
     places_an_order_for_a_product_of_type(&app, "simple").await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_product_of_every_type__dataset_virtual(app: Application) -> laravel::Result<()> {
     places_an_order_for_a_product_of_type(&app, "virtual").await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_product_of_every_type__dataset_downloadable(
     app: Application,
 ) -> laravel::Result<()> {
@@ -827,7 +827,7 @@ async fn should_place_an_order_for_a_product_of_every_type__dataset_downloadable
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_product_of_every_type__dataset_configurable(
     app: Application,
 ) -> laravel::Result<()> {
@@ -835,13 +835,13 @@ async fn should_place_an_order_for_a_product_of_every_type__dataset_configurable
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_product_of_every_type__dataset_grouped(app: Application) -> laravel::Result<()> {
     places_an_order_for_a_product_of_type(&app, "grouped").await
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_place_an_order_for_a_product_of_every_type__dataset_bundle(app: Application) -> laravel::Result<()> {
     places_an_order_for_a_product_of_type(&app, "bundle").await
 }
@@ -878,7 +878,7 @@ async fn reserves_stock_for_a_product_of_type(app: &Application, r#type: &str) -
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reserve_stock_against_every_product_an_order_of_any_type_will_ship__dataset_simple(
     app: Application,
 ) -> laravel::Result<()> {
@@ -886,7 +886,7 @@ async fn should_reserve_stock_against_every_product_an_order_of_any_type_will_sh
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reserve_stock_against_every_product_an_order_of_any_type_will_ship__dataset_configurable(
     app: Application,
 ) -> laravel::Result<()> {
@@ -894,7 +894,7 @@ async fn should_reserve_stock_against_every_product_an_order_of_any_type_will_sh
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reserve_stock_against_every_product_an_order_of_any_type_will_ship__dataset_grouped(
     app: Application,
 ) -> laravel::Result<()> {
@@ -902,14 +902,14 @@ async fn should_reserve_stock_against_every_product_an_order_of_any_type_will_sh
 }
 
 #[allow(non_snake_case)]
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reserve_stock_against_every_product_an_order_of_any_type_will_ship__dataset_bundle(
     app: Application,
 ) -> laravel::Result<()> {
     reserves_stock_for_a_product_of_type(&app, "bundle").await
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_reserve_the_ordered_quantity_against_a_configurable_variant_rather_than_its_parent(
     app: Application,
 ) -> laravel::Result<()> {
@@ -945,7 +945,7 @@ async fn should_reserve_the_ordered_quantity_against_a_configurable_variant_rath
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_not_place_a_second_order_from_a_cart_that_has_already_been_ordered(
     app: Application,
 ) -> laravel::Result<()> {
@@ -974,7 +974,7 @@ async fn should_not_place_a_second_order_from_a_cart_that_has_already_been_order
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_place_the_order_when_the_customer_account_is_suspended(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1004,7 +1004,7 @@ async fn should_refuse_to_place_the_order_when_the_customer_account_is_suspended
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_place_the_order_below_the_minimum_order_amount(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1030,7 +1030,7 @@ async fn should_refuse_to_place_the_order_below_the_minimum_order_amount(app: Ap
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_place_the_order_before_a_payment_method_is_chosen(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
@@ -1065,7 +1065,7 @@ async fn should_refuse_to_place_the_order_before_a_payment_method_is_chosen(app:
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_refuse_to_place_the_order_when_the_stock_ran_out_after_the_product_was_added(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1095,7 +1095,7 @@ async fn should_refuse_to_place_the_order_when_the_stock_ran_out_after_the_produ
 
 // Guest Checkout
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_keep_a_guest_on_the_checkout_page_when_guest_checkout_is_allowed(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1114,7 +1114,7 @@ async fn should_keep_a_guest_on_the_checkout_page_when_guest_checkout_is_allowed
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_send_a_guest_to_sign_in_when_guest_checkout_is_off_and_bring_them_back_to_checkout_after_signing_in(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1141,7 +1141,7 @@ async fn should_send_a_guest_to_sign_in_when_guest_checkout_is_off_and_bring_the
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_send_a_guest_to_sign_in_from_the_address_step_while_guest_checkout_is_off(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1174,7 +1174,7 @@ async fn should_send_a_guest_to_sign_in_from_the_address_step_while_guest_checko
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_send_a_guest_to_sign_in_from_the_address_step_when_the_cart_holds_a_downloadable_product(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1198,7 +1198,7 @@ async fn should_send_a_guest_to_sign_in_from_the_address_step_when_the_cart_hold
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_not_place_a_guest_order_when_guest_checkout_is_turned_off_before_the_order_is_placed(
     app: Application,
 ) -> laravel::Result<()> {
@@ -1229,7 +1229,7 @@ async fn should_not_place_a_guest_order_when_guest_checkout_is_turned_off_before
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = crate::support::payments::app)]
 async fn should_still_place_an_order_for_a_signed_in_customer_while_guest_checkout_is_off(
     app: Application,
 ) -> laravel::Result<()> {

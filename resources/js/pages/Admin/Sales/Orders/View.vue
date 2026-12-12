@@ -32,7 +32,7 @@ import IncludeSalesShipmentsCreate from '../../../../admin/screens/sales/shipmen
                         {{ $t('admin::app.sales.orders.view.reorder') }}
     </a>
                 </template>
-                <template v-if="($truthy($page.props.order?.can_invoice) && $can('sales.invoices.create')) && ($page.props.order?.payment?.method != 'paypal_standard')">
+                <template v-if="($truthy($page.props.order?.can_invoice) && $can('sales.invoices.create'))">
     <IncludeSalesInvoicesCreate />
     </template>
                 <template v-if="$truthy($page.props.order?.can_ship) && $can('sales.shipments.create')">
@@ -590,7 +590,7 @@ import IncludeSalesShipmentsCreate from '../../../../admin/screens/sales/shipmen
                             <div>
                                 <!-- Payment method -->
                                 <p class="font-semibold text-gray-800 dark:text-white">
-                                    {{ $core.getConfigData($cat('sales.payment_methods.', $page.props.order?.payment?.method, '.title')) }}
+                                    {{ $page.props.order?.payment_title }}
                                 </p>
 
                                 <p class="text-gray-600 dark:text-gray-300">

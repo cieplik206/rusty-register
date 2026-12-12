@@ -1,6 +1,6 @@
 # Rusty Register
 
-Rusty Register is an independent Rust port of [Bagisto](https://bagisto.com) 2.5.1, packaged for [Laravel for Rust](https://laravel.com/rust/docs) applications. Installing it gives an application Bagisto's storefront, its admin panel, the installer, the database schema and the seeders, the storefront's JSON endpoints, the payment methods, the data transfer importers and the scheduled jobs.
+Rusty Register is an independent Rust port of [Bagisto](https://bagisto.com) 2.5.1, packaged for [Laravel for Rust](https://laravel.com/rust/docs) applications. Installing it gives an application Bagisto's storefront, its admin panel, the installer, the database schema and the seeders, the storefront's JSON endpoints, the payment method registry, the data transfer importers and the scheduled jobs. Payment methods are separate plugins: see [docs/payment-plugins.md](docs/payment-plugins.md).
 
 - **Database:** PostgreSQL only. The test suites are verified on PostgreSQL 19 with ICU `pl-PL` as the cluster's default collation.
 - **Framework:** `laravel-rust` 0.3, Rust 1.99 or later.
@@ -132,6 +132,10 @@ QUEUE_CONNECTION=sync
 ```
 
 Either way, the storefront answers at `/` and the admin panel at `/admin` (`APP_ADMIN_URL`).
+
+### 8. Install the payment methods
+
+The package ships no payment method: checkout and the panel's order form offer the methods of the payment plugins the application installs (cash on delivery, money transfer, PayPal, Stripe and others), each added as a dependency with its service provider registered like `RustyRegisterServiceProvider`. [docs/payment-plugins.md](docs/payment-plugins.md) lists them, explains how to upgrade a shop that used the built-in methods and how to write a payment plugin.
 
 ## Configuration
 

@@ -1,14 +1,7 @@
-//! The payment gateways' redirect, callback and webhook routes: the controllers of
-//! `Webkul\Stripe`, `Webkul\Paypal`, `Webkul\PayU`, `Webkul\Razorpay`, `Webkul\PhonePe` and
-//! `Webkul\PayGlocal`.
-
-pub mod cashier;
-pub mod pay_glocal;
-pub mod pay_u;
-pub mod paypal;
-pub mod phone_pe;
-pub mod razorpay;
-pub mod stripe;
+//! Helpers a payment package's own redirect, callback and webhook handlers share with the
+//! storefront: holding the cart being paid for, placing and invoicing its order, and returning the
+//! shopper to checkout. The core registers no payment route of its own: each package registers
+//! its routes, under names of its own.
 
 use std::sync::Arc;
 

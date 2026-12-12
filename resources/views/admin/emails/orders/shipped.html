@@ -90,7 +90,7 @@
                     {{ trans("admin::app.emails.orders.payment")|safe }}                </div>
 
                 <div style="font-size: 16px;font-weight: 400;color: #384860;">
-                    {{ core().getConfigData("sales.payment_methods." ~ shipment.order.payment.method ~ ".title") }}
+                    {{ core().getConfigData("sales.payment_methods." ~ shipment.order.payment.method ~ ".title") or shipment.order.payment.method_title or shipment.order.payment.method }}
                 </div>
             </div>
         {% endif %}    </div>

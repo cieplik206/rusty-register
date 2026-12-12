@@ -22,7 +22,9 @@ pub async fn index(request: Request) -> laravel::Result<Response> {
 
     Ok(crate::admin_ui::page(
         "admin.sales.transactions.index",
-        json!({ "paymentMethods": crate::payment::supported_payment_methods(None).await? }),
+        // Only the methods paid outside the store: an online method is settled by its own
+        // package, never recorded by hand.
+        json!({ "paymentMethods": crate::payment::offline_methods().await? }),
     )
     .into_response())
 }
@@ -42,6 +44,16 @@ pub struct StoreTransaction {
 /// paid (and moves the order on) once the payments cover it.
 pub async fn store(Valid(form): Valid<StoreTransaction>) -> laravel::Result<Response> {
     let invoice_id = core::config::display(&form.invoice_id);
+
+    // A manual payment is recorded with a method registered as paid offline, as the form offers.
+    if !crate::payment::is_offline(&form.payment_method) {
+        return Err(laravel::validation::InvalidInput::new()
+            .with(
+                "payment_method",
+                trans("validation.in", &[("attribute", "payment method")]),
+            )
+            .into());
+    }
 
     let Some(invoice) = Invoice::query()
         .filter(Invoice::id.eq(invoice_id.parse::<u32>().unwrap_or_default()))
@@ -113,13 +125,14 @@ pub async fn view_transaction(Params(id): Params<u32>) -> laravel::Result<Json<V
     let transaction = OrderTransaction::find_or_fail(id).await?;
     let core = core::load().await?;
 
-    let payment_title = transaction
+    let payment_title = match transaction
         .payment_method
         .as_deref()
         .filter(|method| !method.is_empty())
-        .and_then(|method| core::config::get(&format!("payment_methods.{method}.title")))
-        .cloned()
-        .unwrap_or(Value::Null);
+    {
+        Some(method) => json!(crate::payment::display_title(&core, method, None)),
+        None => Value::Null,
+    };
 
     let created_at = transaction.created_at.map(|created_at| {
         let zoned = created_at

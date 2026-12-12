@@ -1,5 +1,5 @@
-//! Payment methods that packages add to the storefront's checkout, beside the methods of
-//! `config('payment_methods')`.
+//! The payment methods packages add to checkout: the only source of what a cart may pay with.
+//! The core registers none of its own.
 //!
 //! A package registers each of its methods from its service provider's `register`, after the
 //! storefront's provider has set up the registry in `config`, whatever order the providers are
@@ -14,9 +14,15 @@
 //! ```
 //!
 //! Checkout lists a registered method while [`Gateway::is_available`] holds, accepts it as the
-//! cart's payment only then, places the order and calls [`Gateway::checkout_redirect`] in the
-//! placement's transaction, and sends the shopper to the URL it returns. Settling the payment is
+//! cart's payment only then, checks it again before the order is placed, places the order and
+//! calls [`Gateway::checkout_redirect`] in the placement's transaction, and sends the shopper to
+//! the URL it returns. A method paid outside the store returns the standard confirmation
+//! (`shop.checkout.onepage.success`), for which checkout flashes the order. Settling the payment is
 //! the package's own work, through the public sales operations.
+//!
+//! What a package declares about its method besides (its default title, whether it is paid
+//! offline and may take the admin's manual orders, its instructions) is its metadata: see
+//! [`crate::payment`].
 
 use std::future::Future;
 use std::pin::Pin;

@@ -6,6 +6,8 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
             providers.add(RustyRegisterServiceProvider);
+            #[cfg(feature = "test-payments")]
+            providers.add(test_payments::TestPaymentsServiceProvider);
             #[cfg(feature = "addons")]
             {
                 providers.add(acme_pay::AcmePayServiceProvider);
