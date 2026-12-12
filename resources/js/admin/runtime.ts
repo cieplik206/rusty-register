@@ -123,9 +123,9 @@ let boot: Bootstrap = { locale: 'en', fallback_locale: 'en', messages: {}, lines
 /** Loads the translations and routes of the panel's locale. The URL is versioned, so the
  * browser answers repeat loads from its cache. */
 export async function loadBootstrap(url: string): Promise<void> {
-    // The public dictionary must not advance the session's flash data or previous URL.
+    // A site-wide HTTP authentication challenge also protects the sign-in page's dictionary.
     const response = await fetch(url, {
-        credentials: 'omit',
+        credentials: 'same-origin',
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     })
     if (!response.ok) {

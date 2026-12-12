@@ -66,7 +66,13 @@ impl ServiceProvider for RustyRegisterServiceProvider {
         });
 
         let admin_url = app.config().section::<Bagisto>().admin_url.clone();
+        // The panel dictionary must pass global HTTP authentication without consuming
+        // session flash data or changing the previous URL.
+        let bootstrap = format!("/{}/panel/bootstrap/{{file}}", admin_url.trim_matches('/'));
         app.routing()
+            .routes(move |route| {
+                route.get(&bootstrap, crate::admin_ui::bootstrap);
+            })
             .web(move |route| routes::web::routes(route, &admin_url))
             .api(routes::api::routes);
 

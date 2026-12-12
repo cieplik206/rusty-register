@@ -16,9 +16,6 @@ pub fn routes(route: &mut Router, admin_url: &str) {
         .middleware(prevent_requests_during_maintenance)
         .middleware(crate::admin_ui::middleware())
         .group(|route| {
-            // The panel runtime's translations and routes, which the sign-in page needs too.
-            route.get("/panel/bootstrap/{file}", crate::admin_ui::bootstrap);
-
             // Without an admin url both panels claim `/`; Laravel keeps the storefront's route,
             // which its provider registers last.
             if admin_prefix != "/" {

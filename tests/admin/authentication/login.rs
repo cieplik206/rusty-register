@@ -11,6 +11,16 @@ use crate::support::{admin, admin_session, assert_admin_authenticated_as, assert
 // Login Page
 
 #[laravel::test]
+async fn panel_dictionary_does_not_start_a_session(app: Application) {
+    app.get(app::admin_ui::bootstrap_url("en"))
+        .header("X-Requested-With", "XMLHttpRequest")
+        .await
+        .assert_ok()
+        .assert_json_path("locale", "en")
+        .assert_header_missing("set-cookie");
+}
+
+#[laravel::test]
 async fn should_return_the_admin_login_page(app: Application) -> laravel::Result<()> {
     let response = app.get(route("admin.session.create")).await;
 
