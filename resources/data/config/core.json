@@ -3533,7 +3533,7 @@
                 "name": "unavailable_last",
                 "title": "admin::app.configuration.index.catalog.products.storefront.unavailable-last",
                 "type": "boolean",
-                "default": false,
+                "default": 0,
                 "channel_based": true
             },
             {
