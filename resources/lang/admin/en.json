@@ -4850,6 +4850,7 @@
                             "latest-first": "Newest First",
                             "list": "List",
                             "oldest-first": "Oldest First",
+                            "unavailable-last": "Show unavailable products last",
                             "products-per-page": "Products Per Page",
                             "sort-by": "Sort By",
                             "title": "Storefront",

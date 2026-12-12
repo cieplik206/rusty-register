@@ -140,6 +140,49 @@ async fn should_leave_out_the_products_of_other_categories(app: Application) -> 
 // Sorting
 
 #[laravel::test]
+async fn unavailable_products_follow_available_products_before_pagination(app: Application) -> laravel::Result<()> {
+    let category = create_test_category().await?;
+    let products = create_category_products(&category, &[10.0, 20.0, 30.0, 40.0]).await?;
+    let [cheap, first, second, expensive] = products.as_slice() else {
+        unreachable!()
+    };
+    db::table("product_inventory_indices")
+        .filter(col("product_id").is_in([cheap.id, expensive.id]))
+        .update(values! { qty: 0 })
+        .await?;
+    db::table("product_inventory_indices")
+        .filter(col("product_id").is_in([first.id, second.id]))
+        .update(values! { qty: 2 })
+        .await?;
+    let shopper = Shopper::new(&app);
+    assert_eq!(
+        listed_product_ids(&shopper, &category, "price-desc").await,
+        reversed(ids(&products))
+    );
+    app::support::core::config::set("products.storefront.unavailable_last", json!(true));
+    app::support::core::config::set("products.storefront.products_per_page", json!("2"));
+    for (sort, page, expected) in [
+        ("price-desc", 1, [second.id, first.id]),
+        ("price-desc", 2, [expensive.id, cheap.id]),
+        ("price-asc", 1, [first.id, second.id]),
+        ("price-asc", 2, [cheap.id, expensive.id]),
+    ] {
+        shopper
+            .get_json(format!(
+                "/api/products?category_id={}&sort={sort}&page={page}",
+                category.id
+            ))
+            .await
+            .assert_ok()
+            .assert_json_path("meta.total", 4)
+            .assert_json_path("data.0.id", expected[0])
+            .assert_json_path("data.1.id", expected[1])
+            .assert_json_path("data.0.is_saleable", page == 1);
+    }
+    Ok(())
+}
+
+#[laravel::test]
 async fn should_sort_the_products_of_a_category_by_name(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 

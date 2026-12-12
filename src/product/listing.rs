@@ -172,12 +172,15 @@ pub async fn search_from_database(mut params: Map<String, Value>) -> laravel::Re
     qb = apply_price_attribute_filters(qb, &params, &filterable).await?;
     qb = apply_core_attribute_filters(qb, &params, &filterable).await?;
     qb = apply_custom_attribute_filters(qb, &params, &filterable)?;
+    let total = db::table(db::sub(qb.clone().group_by(["products.id"]), "aggregate_table"))
+        .count()
+        .await?;
+    qb = prioritize_available(qb).await?;
     qb = apply_sorting(qb, &params).await?;
 
     let limit = u64::from(toolbar::limit(&params).await?);
     let page = pagination::current_page();
 
-    let total = db::table(db::sub(qb.clone(), "aggregate_table")).count().await?;
     let ids: Vec<u32> = qb.for_page(page, limit).pluck("products.id").await?;
 
     let found = Product::query().filter(Product::id.is_in(&ids)).get().await?;
@@ -432,6 +435,56 @@ fn apply_custom_attribute_filters(
     Ok(qb.group_by(["products.id"]))
 }
 
+/// Channel setting shared by the catalog, custom storefront lists and search integrations.
+pub async fn unavailable_last() -> laravel::Result<bool> {
+    Ok(core::load()
+        .await?
+        .config_flag("catalog.products.storefront.unavailable_last"))
+}
+
+/// Prepend availability to a query over `products` before applying its own ranking and pagination.
+/// An active variant is enough even when a different variant matched a filter.
+pub async fn prioritize_available(qb: Builder) -> laravel::Result<Builder> {
+    if !unavailable_last().await? {
+        return Ok(qb);
+    }
+    let core = core::load().await?;
+    let channel = core.current_channel().ok_or_else(|| laravel::abort(404))?;
+    let locale = core.requested_locale_code_in_requested_channel();
+    let backorders = core.config_flag("catalog.inventory.stock_options.back_orders");
+    let available = db::raw!(
+        "CASE products.type
+        WHEN 'downloadable' THEN EXISTS (SELECT 1 FROM product_downloadable_links dl WHERE dl.product_id=products.id)
+        WHEN 'booking' THEN EXISTS (
+            SELECT 1 FROM booking_products b WHERE b.product_id=products.id
+            AND (b.available_to IS NULL OR b.available_to >= CURRENT_TIMESTAMP)
+            AND CASE b.type WHEN 'appointment' THEN true WHEN 'event' THEN EXISTS (
+                SELECT 1 FROM booking_product_event_tickets t WHERE t.booking_product_id=b.id AND t.qty>0)
+                ELSE b.qty>0 END)
+        WHEN 'bundle' THEN NOT EXISTS (
+            SELECT 1 FROM product_bundle_options o WHERE o.product_id=products.id AND o.is_required AND NOT EXISTS (
+                SELECT 1 FROM product_bundle_option_products l
+                JOIN product_flat f ON f.product_id=l.product_id AND f.channel={channel.code} AND f.locale={locale}
+                LEFT JOIN product_inventory_indices i ON i.product_id=l.product_id AND i.channel_id={channel.id}
+                WHERE l.product_bundle_option_id=o.id AND (f.manage_stock IS NOT TRUE OR
+                    (f.type='simple' AND {backorders}) OR COALESCE(i.qty,0)>=l.qty)))
+        WHEN 'grouped' THEN EXISTS (
+            SELECT 1 FROM product_grouped_products g
+            JOIN product_flat f ON f.product_id=g.associated_product_id AND f.channel={channel.code} AND f.locale={locale}
+            LEFT JOIN product_inventory_indices i ON i.product_id=f.product_id AND i.channel_id={channel.id}
+            WHERE g.product_id=products.id AND f.status AND
+                (f.manage_stock IS NOT TRUE OR (f.type='simple' AND {backorders}) OR i.qty>0))
+        ELSE EXISTS (
+            SELECT 1 FROM products unit
+            JOIN product_flat f ON f.product_id=unit.id AND f.channel={channel.code} AND f.locale={locale}
+            LEFT JOIN product_inventory_indices i ON i.product_id=unit.id AND i.channel_id={channel.id}
+            WHERE (unit.id=products.id OR unit.parent_id=products.id) AND unit.type IN ('simple','virtual')
+            AND f.status AND (f.manage_stock IS NOT TRUE OR (unit.type='simple' AND {backorders}) OR i.qty>0))
+        END"
+    );
+    Ok(qb.order_by(available.desc()))
+}
+
 /// Port of `applySorting`: by the sort attribute's lowest value in the requested channel and
 /// locale, the lowest indexed price, or the creation date.
 async fn apply_sorting(mut qb: Builder, params: &Map<String, Value>) -> laravel::Result<Builder> {
@@ -479,7 +532,7 @@ async fn apply_sorting(mut qb: Builder, params: &Map<String, Value>) -> laravel:
         }
     }
 
-    Ok(qb.group_by(["products.id"]))
+    Ok(qb.group_by(["products.id"]).order_by(col("products.id").desc()))
 }
 
 /// Port of `DatabaseEngine::getMaxPrice`: the highest indexed minimal price for the current

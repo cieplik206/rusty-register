@@ -94,6 +94,8 @@ impl CatalogApiCache {
             String::from("shop_api"),
             self.version().await?.to_string(),
             segment.to_owned(),
+            core.config_flag("catalog.products.storefront.unavailable_last")
+                .to_string(),
             channel.map(|channel| channel.id.to_string()).unwrap_or_default(),
             channel.and_then(|channel| channel.theme.clone()).unwrap_or_default(),
             core.current_locale()

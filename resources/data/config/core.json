@@ -3530,6 +3530,13 @@
                 "channel_based": true
             },
             {
+                "name": "unavailable_last",
+                "title": "admin::app.configuration.index.catalog.products.storefront.unavailable-last",
+                "type": "boolean",
+                "default": false,
+                "channel_based": true
+            },
+            {
                 "name": "sort_by",
                 "title": "admin::app.configuration.index.catalog.products.storefront.sort-by",
                 "type": "select",
