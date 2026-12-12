@@ -1,4 +1,12 @@
 {
+  "_AdminLogo-HHMNCQ3K.js": {
+    "file": "assets/AdminLogo-HHMNCQ3K.js",
+    "name": "AdminLogo",
+    "imports": [
+      "_vue.runtime.esm-bundler-Vo_RXHPz.js",
+      "_SectionOutlet-DsWyWl7i.js"
+    ]
+  },
   "_DetailPage-Ds4c1Phj.js": {
     "file": "assets/DetailPage-Ds4c1Phj.js",
     "name": "DetailPage",
@@ -938,7 +946,7 @@
     "isDynamicEntry": true
   },
   "resources/js/admin/app.ts": {
-    "file": "assets/app-BzM6dCFN.js",
+    "file": "assets/app-DgQFI197.js",
     "name": "app",
     "src": "resources/js/admin/app.ts",
     "isEntry": true,
@@ -953,7 +961,8 @@
       "_DetailPage-Ds4c1Phj.js",
       "_FormPage-Dg0pLigb.js",
       "_ListPage--rc3vYCQ.js",
-      "_PageHeader-DTGCKG11.js"
+      "_PageHeader-DTGCKG11.js",
+      "_AdminLogo-HHMNCQ3K.js"
     ],
     "dynamicImports": [
       "node_modules/vue-cal/dist/i18n/ar.es.js",
@@ -1104,7 +1113,7 @@
       "resources/js/admin/plugins/echo.js"
     ],
     "css": [
-      "assets/app-BM6Eb01T.css"
+      "assets/app-B9JZ-lwe.css"
     ],
     "assets": [
       "assets/bagisto-admin-BzOkv6lg.woff"
@@ -1381,13 +1390,14 @@
     ]
   },
   "resources/js/pages/Admin/Account/Verify.vue": {
-    "file": "assets/Verify-BRLXhNpf.js",
+    "file": "assets/Verify-DlU6atzQ.js",
     "name": "Verify",
     "src": "resources/js/pages/Admin/Account/Verify.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.runtime.esm-bundler-Vo_RXHPz.js",
       "_dist-D2sMR-pc.js",
+      "_AdminLogo-HHMNCQ3K.js",
       "_GuestLayout-CaUM03JP.js"
     ]
   },
@@ -1719,13 +1729,14 @@
     ]
   },
   "resources/js/pages/Admin/Errors/Index.vue": {
-    "file": "assets/Index-Bf1PX3zQ.js",
+    "file": "assets/Index-BQyT9Xcm.js",
     "name": "Index",
     "src": "resources/js/pages/Admin/Errors/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.runtime.esm-bundler-Vo_RXHPz.js",
       "_dist-D2sMR-pc.js",
+      "_AdminLogo-HHMNCQ3K.js",
       "_GuestLayout-CaUM03JP.js"
     ]
   },
@@ -2525,35 +2536,38 @@
     ]
   },
   "resources/js/pages/Admin/Users/ForgetPassword/Create.vue": {
-    "file": "assets/Create-C7XcPZBh.js",
+    "file": "assets/Create-W22MYt_b.js",
     "name": "Create",
     "src": "resources/js/pages/Admin/Users/ForgetPassword/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.runtime.esm-bundler-Vo_RXHPz.js",
       "_dist-D2sMR-pc.js",
+      "_AdminLogo-HHMNCQ3K.js",
       "_GuestLayout-CaUM03JP.js"
     ]
   },
   "resources/js/pages/Admin/Users/ResetPassword/Create.vue": {
-    "file": "assets/Create-DMIUbbBa.js",
+    "file": "assets/Create-BYqO9Ol9.js",
     "name": "Create",
     "src": "resources/js/pages/Admin/Users/ResetPassword/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.runtime.esm-bundler-Vo_RXHPz.js",
       "_dist-D2sMR-pc.js",
+      "_AdminLogo-HHMNCQ3K.js",
       "_GuestLayout-CaUM03JP.js"
     ]
   },
   "resources/js/pages/Admin/Users/Sessions/Create.vue": {
-    "file": "assets/Create-CAYPjAhX.js",
+    "file": "assets/Create-C2fr5Z5T.js",
     "name": "Create",
     "src": "resources/js/pages/Admin/Users/Sessions/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.runtime.esm-bundler-Vo_RXHPz.js",
       "_dist-D2sMR-pc.js",
+      "_AdminLogo-HHMNCQ3K.js",
       "_GuestLayout-CaUM03JP.js"
     ]
   },

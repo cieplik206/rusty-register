@@ -1,6 +1,7 @@
 <!-- Ported from resources/views/admin/account/verify.html -->
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
+import AdminLogo from '@admin/layouts/AdminLogo.vue'
 import GuestLayout from '@admin/layouts/GuestLayout.vue'
 
 defineOptions({ layout: GuestLayout })
@@ -11,20 +12,7 @@ defineOptions({ layout: GuestLayout })
 
         <div class="flex h-screen items-center justify-center px-4">
             <div class="flex w-full max-w-105 flex-col items-center gap-6">
-                <!-- Logo -->
-                <template v-if="$truthy(($core.getConfigData('general.design.admin_logo.logo_image')))">
-    <img
-                        class="h-10 w-27.5"
-                        :src="$storageUrl(($core.getConfigData('general.design.admin_logo.logo_image')))"
-                        :alt="$config('app.name')"
-                    />
-                </template><template v-else>
-    <img
-                        class="w-max"
-                        :src="$asset('images/logo.svg')"
-                        :alt="$config('app.name')"
-                    />
-                </template>
+                <AdminLogo class="h-10 w-auto" />
                 <!-- Card -->
                 <div class="box-shadow w-full overflow-hidden rounded-xl bg-white dark:bg-gray-900">
                     <!-- Header -->
@@ -89,11 +77,6 @@ defineOptions({ layout: GuestLayout })
     </button>
                     </div>
                 </div>
-
-                <!-- Powered By -->
-                <div class="text-sm font-normal">
-                    {{ $t('admin::app.users.sessions.powered-by-description', { 'bagisto': '<a class=\x22text-blue-600 hover:underline\x22 href=\x22https://bagisto.com/en/\x22>Bagisto</a>', 'webkul': '<a class=\x22text-blue-600 hover:underline\x22 href=\x22https://webkul.com/\x22>Webkul</a>' }) }}
-    </div>
             </div>
         </div>
 </template>

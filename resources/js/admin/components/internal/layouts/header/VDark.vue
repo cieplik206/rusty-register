@@ -1,17 +1,13 @@
 <!-- `v-dark`, ported from resources/views/admin/components/layouts/header/index.html -->
 <script>
 import { defineComponent } from 'vue'
-import { $asset, $request } from '@admin/runtime'
+import { $request } from '@admin/runtime'
 
 export default defineComponent({
     name: 'VDark',
     data() {
         return {
             isDarkMode: (($request.cookie('dark_mode') ?? 0)),
-
-            logo: `${$asset('images/logo.svg')}`,
-
-            dark_logo: `${$asset('images/dark-logo.svg')}`,
         };
     },
 
@@ -30,15 +26,7 @@ export default defineComponent({
 
             document.documentElement.classList.toggle('dark', this.isDarkMode === 1);
 
-            if (this.isDarkMode) {
-                this.$emitter.emit('change-theme', 'dark');
-
-                document.getElementById('logo-image').src = this.dark_logo;
-            } else {
-                this.$emitter.emit('change-theme', 'light');
-
-                document.getElementById('logo-image').src = this.logo;
-            }
+            this.$emitter.emit('change-theme', this.isDarkMode ? 'dark' : 'light');
         },
 
         /**

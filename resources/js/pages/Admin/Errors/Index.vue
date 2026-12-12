@@ -1,6 +1,7 @@
 <!-- Ported from resources/views/admin/errors/index.html -->
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
+import AdminLogo from '@admin/layouts/AdminLogo.vue'
 import GuestLayout from '@admin/layouts/GuestLayout.vue'
 
 defineOptions({ layout: GuestLayout })
@@ -16,12 +17,7 @@ defineOptions({ layout: GuestLayout })
             <div class="flex max-w-186.25 items-center gap-5">
                 <div class="w-full">
 
-                    <img
-                        class="mb-6 h-10"
-                        :src="(($truthy($core.getConfigData('general.design.admin_logo.logo_image')) ? $storageUrl($core.getConfigData('general.design.admin_logo.logo_image')) : $asset('images/logo.svg')))"
-                        id="logo-image"
-                        :alt="$config('app.name')"
-                    />
+                    <AdminLogo id="logo-image" class="mb-6 h-10" />
 
     				<div class="text-[38px] font-bold text-gray-800 dark:text-white">
                         {{ $page.props.errorCode }}

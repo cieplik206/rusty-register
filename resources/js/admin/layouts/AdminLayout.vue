@@ -10,9 +10,10 @@
 import { Link, router } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { $asset, $emitter, $route, $storageUrl, $t, $can, panel } from '@admin/runtime'
+import { $emitter, $route, $t, $can, panel } from '@admin/runtime'
 import VCommandPalette from '../components/internal/command-palette/VCommandPalette.vue'
 import VMegaSearch from '../components/internal/layouts/header/VMegaSearch.vue'
+import AdminLogo from './AdminLogo.vue'
 import Notifications from './Notifications.vue'
 import SidebarNav from './SidebarNav.vue'
 
@@ -34,14 +35,6 @@ function toggleDark(): void {
     document.documentElement.classList.toggle('dark', dark.value)
     $emitter.emit('change-theme', dark.value ? 'dark' : 'light')
 }
-
-const logo = computed(() => {
-    const custom = p.value.core.configs['general.design.admin_logo.logo_image'] as string | null | undefined
-    if (custom) {
-        return $storageUrl(custom)
-    }
-    return $asset(dark.value ? 'images/dark-logo.svg' : 'images/logo.svg')
-})
 
 /* -- The sidebar, collapsed state in the `sidebar_collapsed` cookie. --------------------------- */
 
@@ -75,13 +68,6 @@ function logout(event: Event): void {
     event.preventDefault()
     logoutForm.value?.submit()
 }
-
-const poweredBy = computed(() =>
-    $t('admin::app.components.layouts.powered-by.description', {
-        bagisto: '<a class="text-link hover:underline" href="https://bagisto.com/en/">Bagisto</a>',
-        webkul: '<a class="text-link hover:underline" href="https://webkul.com/">Webkul</a>',
-    }),
-)
 </script>
 
 <template>
@@ -109,8 +95,10 @@ const poweredBy = computed(() =>
                     @click="menuDrawer?.open()"
                 ></button>
 
-                <Link :href="$route('admin.dashboard.index')" class="shrink-0" :aria-label="$t('admin::app.components.layouts.a11y.logo')">
-                    <img id="logo-image" class="h-8 w-auto sm:h-10" :src="logo" :alt="p.app.name" />
+                <Link :href="$route('admin.dashboard.index')" class="shrink-0" :aria-label="$t('admin::app.dashboard.index.title')">
+                    <AdminLogo id="logo-image" class="h-8 w-auto sm:h-10">
+                        <span class="icon-dashboard text-2xl" aria-hidden="true"></span>
+                    </AdminLogo>
                 </Link>
 
                 <VMegaSearch class="hidden sm:block" />
@@ -158,8 +146,6 @@ const poweredBy = computed(() =>
 
                     <template #content>
                         <div class="flex items-center gap-1.5 border border-b-gray-300 px-4 py-2 dark:border-gray-800 sm:px-5 sm:py-2.5">
-                            <img v-if="p.ui.bagisto_logo_url" :src="p.ui.bagisto_logo_url" class="sm:h-6 sm:w-6" width="20" height="20" alt="" />
-
                             <p class="text-xs text-gray-400 sm:text-sm">
                                 {{ $t('admin::app.components.layouts.header.app-version', { version: 'v' + p.core.version }) }}
                             </p>
@@ -204,7 +190,7 @@ const poweredBy = computed(() =>
         >
             <template #header>
                 <div class="flex items-center justify-between">
-                    <img :src="logo" class="h-8 w-auto sm:h-10" :alt="p.app.name" />
+                    <AdminLogo class="h-8 w-auto sm:h-10" />
                 </div>
             </template>
 
@@ -250,10 +236,6 @@ const poweredBy = computed(() =>
                         <slot />
                     </div>
                 </main>
-
-                <div class="mt-auto">
-                    <div class="border-t bg-white py-2 text-center text-xs dark:border-gray-800 dark:bg-gray-900 dark:text-white sm:text-sm" v-html="poweredBy"></div>
-                </div>
             </div>
         </div>
     </div>

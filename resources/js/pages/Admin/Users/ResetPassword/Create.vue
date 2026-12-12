@@ -1,6 +1,7 @@
 <!-- Ported from resources/views/admin/users/reset-password/create.html -->
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
+import AdminLogo from '@admin/layouts/AdminLogo.vue'
 import GuestLayout from '@admin/layouts/GuestLayout.vue'
 
 defineOptions({ layout: GuestLayout })
@@ -13,20 +14,7 @@ defineOptions({ layout: GuestLayout })
 
         <div class="flex h-screen items-center justify-center">
             <div class="flex flex-col items-center gap-5">
-                <!-- Logo -->
-                <template v-if="$truthy(($core.getConfigData('general.design.admin_logo.logo_image')))">
-    <img
-                        class="h-10 w-27.5"
-                        :src="$storageUrl(($core.getConfigData('general.design.admin_logo.logo_image')))"
-                        :alt="$config('app.name')"
-                    />
-                </template><template v-else>
-    <img
-                        class="w-max"
-                        :src="$asset('images/logo.svg')"
-                        :alt="$config('app.name')"
-                    />
-                </template>
+                <AdminLogo class="h-10 w-auto" />
                 <div class="box-shadow flex min-w-75 flex-col rounded-md bg-white dark:bg-gray-900">
                     <!-- Login Form -->
                     <AdminForm :action="$route('admin.reset_password.store')" v-slot="{ meta, errors, setValues, setFieldError }">
@@ -80,12 +68,7 @@ defineOptions({ layout: GuestLayout })
     </button>
                         </div>
                     </AdminForm>
-    </div>
-
-                <!-- Powered By -->
-                <div class="text-sm font-normal">
-                    {{ $t('admin::app.users.reset-password.powered-by-description', { 'bagisto': '<a class=\x22text-blue-600 hover:underline\x22 href=\x22https://bagisto.com/en/\x22>Bagisto</a>', 'webkul': '<a class=\x22text-blue-600 hover:underline\x22 href=\x22https://webkul.com/\x22>Webkul</a>' }) }}
-    </div>
+                </div>
             </div>
         </div>
 </template>

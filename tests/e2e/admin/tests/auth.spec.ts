@@ -1,9 +1,20 @@
-import { test } from "../setup";
+import { expect, test } from "../setup";
 import { LoginPage } from "../pages/admin/auth/LoginPage";
 import { TwoFactorPage } from "../pages/admin/auth/TwoFactorPage";
 import { env } from "../utils/env";
 
 test.describe("admin authentication", () => {
+    for (const path of ["login", "forget-password", "reset-password/preview"]) {
+        test(`should show the ${path} form without default branding`, async ({ page }) => {
+            await page.goto(`admin/${path}`);
+
+            const main = page.locator("#admin-main");
+            await expect(main.locator("form button").last()).toBeVisible();
+            await expect(main).not.toContainText(/Bagisto|Webkul|<a class=|powered-by-description/i);
+            await expect(main.locator('img[src*="/assets/logo-"], img[src$="/images/logo.svg"]')).toHaveCount(0);
+        });
+    }
+
     test("should sign in with valid credentials and reach the dashboard", async ({
         page,
     }) => {
