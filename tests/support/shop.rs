@@ -49,6 +49,7 @@ struct ShopperState {
     logged_out: bool,
     host: Option<String>,
     cart_id: Option<u32>,
+    review: Value,
 }
 
 /// A product as `prepareCartForCheckout` takes it: its id, or the product itself (`int|Product`).
@@ -151,7 +152,17 @@ impl Shopper {
 
     /// `postJson($uri, $data)`.
     pub async fn post_json(&self, uri: impl AsRef<str>, data: Value) -> TestResponse {
-        self.send(self.post(uri).json(data)).await
+        let payment = uri.as_ref() == route("shop.checkout.onepage.payment_methods.store");
+        let response = self.send(self.post(uri).json(data)).await;
+        if payment && response.status() == 200 {
+            self.state().review = response.json()["cart"]["quote_version"].clone();
+        }
+        response
+    }
+
+    pub async fn confirm(&self, mut body: Value) -> TestResponse {
+        body["quote_version"] = self.state().review.clone();
+        self.post_json(route("shop.checkout.onepage.orders.store"), body).await
     }
 
     /// `putJson($uri, $data)`.
@@ -559,9 +570,7 @@ impl Shopper {
         self.prepare_cart_for_checkout(product, address_overrides, "free_free", None, 1)
             .await?;
 
-        Ok(self
-            .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
-            .await)
+        Ok(self.confirm(json!({})).await)
     }
 }
 

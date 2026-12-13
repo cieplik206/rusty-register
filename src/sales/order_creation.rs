@@ -194,6 +194,7 @@ async fn create_address(address: &Value, order: &Order) -> laravel::Result<Order
         email: string(&address["email"]),
         phone: string(&address["phone"]),
         vat_id: string(&address["vat_id"]),
+        additional: address.get("additional").filter(|v| v.is_object()).cloned(),
     })
     .await
 }

@@ -5,6 +5,7 @@
     @payment-method-selected="setSelectedPaymentMethod"
     @processing="stepForward"
     @processed="stepProcessed"
+    @failed="saveFailed"
 >
     {{ component("shop::shimmer.checkout.onepage.payment-method", {}) }}</v-payment-methods>
 
@@ -40,10 +41,11 @@
                                 <input 
                                     type="radio" 
                                     name="payment[method]" 
-                                    :value="payment.payment"
+                                    :value="payment.method"
+                                    :disabled="pending"
                                     :id="payment.method"
                                     class="peer sr-only"
-                                    @change="store(payment)"
+                                    @click="store(payment)"
                                 >
     
                                 <label 
@@ -119,10 +121,14 @@
                 },
             },
 
-            emits: ['payment-method-selected', 'processing', 'processed'],
+            emits: ['payment-method-selected', 'processing', 'processed', 'failed'],
+
+            data: () => ({ pending: false }),
 
             methods: {
                 store(selectedMethod) {
+                    if (this.pending) return;
+                    this.pending = true;
                     this.$emit('payment-method-selected', selectedMethod.method);
 
                     this.$emit('processing', 'review');
@@ -142,12 +148,13 @@
                             }
                         })
                         .catch(error => {
-                            this.$emit('processing', 'payment');
+                            this.$emit('failed', 'payment', error);
 
-                            if (error.response.data.redirect_url) {
+                            if (error.response?.data?.redirect_url) {
                                 window.location.href = error.response.data.redirect_url;
                             }
-                        });
+                        })
+                        .finally(() => { this.pending = false; });
                 },
             },
         });

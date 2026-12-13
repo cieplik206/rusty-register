@@ -63,8 +63,8 @@ jobs:
             - uses: actions/setup-node@v7
               with:
                   node-version: 24
-            - name: Reporter exit codes
-              run: node --test tools/e2e/test/report.test.mjs
+            - name: Checkout and reporter tests
+              run: node --test tools/e2e/test/*.test.mjs
             - name: Starter directory guard
               run: node --test tools/starter/check.test.mjs
             - name: Database guard

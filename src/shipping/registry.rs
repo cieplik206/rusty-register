@@ -9,11 +9,42 @@ use laravel::numeric::Decimal;
 use super::ShippingMethod;
 use crate::checkout::cart::Cart;
 use crate::models::checkout::CartShippingRate;
+use serde_json::Value;
 
 pub type CarrierFuture<'a, T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + 'a>>;
 
+/// Address metadata required by a specific method. Only the canonical id affects a review.
+pub struct DeliverySelection {
+    pub key: &'static str,
+    pub id: Option<String>,
+    pub field: &'static str,
+    pub message: String,
+}
+
+pub(crate) fn selection(
+    method: Option<&str>,
+    additional: &Value,
+) -> Option<(Arc<dyn ShippingCarrier>, DeliverySelection)> {
+    let method = method?;
+    all()
+        .into_iter()
+        .filter(|carrier| allowed(carrier.code()))
+        .find_map(|carrier| {
+            let selection = carrier.selection(method, additional)?;
+            Some((carrier, selection))
+        })
+}
+
 pub trait ShippingCarrier: Send + Sync + 'static {
     fn code(&self) -> &str;
+    /// Return None for ordinary delivery. This hook must be local and read-only.
+    fn selection(&self, _method: &str, _additional: &Value) -> Option<DeliverySelection> {
+        None
+    }
+    /// Resolve a selection before acquiring the cart lock. None means unavailable.
+    fn verify_selection<'a>(&'a self, _id: &'a str) -> CarrierFuture<'a, Option<Value>> {
+        Box::pin(async { Ok(None) })
+    }
     fn listing(&self) -> CarrierFuture<'_, Option<ShippingMethod>>;
     /// Gross merchandise after discounts, in the base currency of the current quote.
     fn calculate_for<'a>(&'a self, cart: &'a Cart, _goods: &'a Decimal) -> CarrierFuture<'a, Option<CartShippingRate>> {

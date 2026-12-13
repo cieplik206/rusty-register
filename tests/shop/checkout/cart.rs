@@ -474,10 +474,7 @@ async fn should_place_a_buy_now_order_on_its_own_cart_and_leave_the_basket(app: 
     shopper
         .assert_order_placed(
             &shopper
-                .post_json(
-                    route("shop.checkout.onepage.orders.store"),
-                    json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }),
-                )
+                .confirm(json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }))
                 .await,
         )
         .await?;
@@ -544,10 +541,7 @@ async fn should_remove_only_the_ordered_variant_from_the_basket_when_a_configura
     shopper
         .assert_order_placed(
             &shopper
-                .post_json(
-                    route("shop.checkout.onepage.orders.store"),
-                    json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }),
-                )
+                .confirm(json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }))
                 .await,
         )
         .await?;
@@ -592,19 +586,13 @@ async fn should_not_place_a_second_order_when_a_completed_buy_now_checkout_is_re
     shopper
         .assert_order_placed(
             &shopper
-                .post_json(
-                    route("shop.checkout.onepage.orders.store"),
-                    json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }),
-                )
+                .confirm(json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }))
                 .await,
         )
         .await?;
 
     shopper
-        .post_json(
-            route("shop.checkout.onepage.orders.store"),
-            json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }),
-        )
+        .confirm(json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }))
         .await
         .assert_ok();
 
@@ -648,11 +636,7 @@ async fn should_send_a_completed_buy_now_back_to_its_order_instead_of_reopening_
     complete_checkout_steps(&shopper, Some(&token)).await;
 
     shopper
-        .assert_order_placed(
-            &shopper
-                .post_json(route("shop.checkout.onepage.orders.store"), json!({ "buy_now": token }))
-                .await,
-        )
+        .assert_order_placed(&shopper.confirm(json!({ "buy_now": token })).await)
         .await?;
 
     shopper.forget_resolved_cart();
@@ -819,10 +803,7 @@ async fn should_carry_the_basket_and_the_buy_now_cart_to_a_guest_who_signs_in(ap
     shopper
         .assert_order_placed(
             &shopper
-                .post_json(
-                    route("shop.checkout.onepage.orders.store"),
-                    json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }),
-                )
+                .confirm(json!({ "buy_now": shopper.buy_now_token(buy_now_cart_id)? }))
                 .await,
         )
         .await?;

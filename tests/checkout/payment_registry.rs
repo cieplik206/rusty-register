@@ -84,9 +84,9 @@ async fn a_core_without_payment_packages_offers_and_places_no_method(app: Applic
     assert!(cart_payment(cart_id).await?.is_none());
 
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
+        .confirm(json!({}))
         .await
-        .assert_status(500)
+        .assert_unprocessable()
         .assert_json_path("message", trans("shop::app.checkout.cart.specify-payment-method", &[]));
     app.assert_database_missing("orders", json!({ "cart_id": cart_id }))
         .await;
@@ -110,10 +110,7 @@ async fn a_cart_left_with_a_removed_method_places_no_order(app: Application) -> 
     })
     .await?;
 
-    shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
-        .await
-        .assert_status(500);
+    shopper.confirm(json!({})).await.assert_unprocessable();
     app.assert_database_missing("orders", json!({ "cart_id": cart_id }))
         .await;
 
@@ -214,9 +211,7 @@ async fn a_manual_order_ends_on_the_standard_confirmation(app: Application) -> l
         Some("Cash On Delivery")
     );
 
-    let placed = shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
-        .await;
+    let placed = shopper.confirm(json!({})).await;
     placed.assert_ok();
 
     let order = Order::query()
@@ -270,7 +265,7 @@ async fn concurrent_submissions_of_a_manual_cart_place_one_order(app: Applicatio
         .prepare_cart_for_checkout(product, json!({}), "free_free", Some(MONEY_TRANSFER), 1)
         .await?;
 
-    let place = || shopper.post_json(route("shop.checkout.onepage.orders.store"), json!({}));
+    let place = || shopper.confirm(json!({}));
     let (first, second) = tokio::join!(place(), place());
     first.assert_ok();
     second.assert_ok();
@@ -319,9 +314,7 @@ async fn a_buy_now_manual_order_ends_on_the_confirmation(app: Application) -> la
             .assert_ok();
     }
 
-    let placed = shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({ "buy_now": token }))
-        .await;
+    let placed = shopper.confirm(json!({ "buy_now": token })).await;
     placed.assert_ok();
 
     let order = Order::query()
@@ -358,9 +351,9 @@ async fn a_method_switched_off_is_neither_listed_nor_chosen_nor_placed(app: Appl
     // The method stays on the cart from before; the order is checked again and refused.
     update!(CartPayment::query().filter(CartPayment::cart_id.eq(cart_id)) { method: CASH_ON_DELIVERY }).await?;
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
+        .confirm(json!({}))
         .await
-        .assert_status(500)
+        .assert_status(409)
         .assert_json_path("message", trans("shop::app.checkout.cart.specify-payment-method", &[]));
     app.assert_database_missing("orders", json!({ "cart_id": cart_id }))
         .await;

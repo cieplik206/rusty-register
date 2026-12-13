@@ -4,6 +4,7 @@
     :methods="shippingMethods"
     @processing="stepForward"
     @processed="stepProcessed"
+    @failed="saveFailed"
 >
     <!-- Shipping Method Shimmer Effect -->
     {{ component("shop::shimmer.checkout.onepage.shipping-method", {}) }}</v-shipping-methods>
@@ -41,7 +42,8 @@
                                         :id="rate.method"
                                         :value="rate.method"
                                         class="peer sr-only"
-                                        @change="store(rate.method)"
+                                        :disabled="pending"
+                                        @click="store(rate.method)"
                                     >
 
                                     <label 
@@ -94,10 +96,14 @@
                 },
             },
 
-            emits: ['processing', 'processed'],
+            emits: ['processing', 'processed', 'failed'],
+
+            data: () => ({ pending: false }),
 
             methods: {
                 store(selectedMethod) {
+                    if (this.pending) return;
+                    this.pending = true;
                     this.$emit('processing', 'payment');
 
                     this.$axios.post("{{ route("shop.checkout.onepage.shipping_methods.store") }}", {    
@@ -111,12 +117,13 @@
                             }
                         })
                         .catch(error => {
-                            this.$emit('processing', 'shipping');
+                            this.$emit('failed', 'shipping', error);
 
-                            if (error.response.data.redirect_url) {
+                            if (error.response?.data?.redirect_url) {
                                 window.location.href = error.response.data.redirect_url;
                             }
-                        });
+                        })
+                        .finally(() => { this.pending = false; });
                 },
             },
         });

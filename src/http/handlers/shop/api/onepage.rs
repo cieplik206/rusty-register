@@ -102,6 +102,30 @@ pub async fn validate_owned(input: &Value, rules: &[(String, String)]) -> larave
     validate(input, &rules).await
 }
 
+async fn lock_checkout(cart: &Cart) -> laravel::Result<crate::models::checkout::Cart> {
+    use crate::models::{checkout::Cart as CartModel, sales::Order};
+    let current = cart.get_cart().await?.ok_or_else(|| laravel::abort(404))?;
+    let locked = CartModel::query()
+        .filter(CartModel::id.eq(current.id))
+        .lock_for_update()
+        .first()
+        .await?
+        .filter(|model| {
+            model.customer_id == current.customer_id
+                && (model.is_active == Some(true) || model.is_buy_now == Some(true))
+        })
+        .ok_or_else(|| laravel::abort(404))?;
+    if Order::query()
+        .filter(Order::cart_id.eq(locked.id as i32))
+        .exists()
+        .await?
+    {
+        laravel::validation::invalid!(cart => trans("shop::app.checkout.cart.index.empty-product", &[]));
+    }
+    cart.set_cart(locked.clone()).await?;
+    Ok(locked)
+}
+
 /// `shop.checkout.onepage.addresses.store`.
 pub async fn store_address(session: Session) -> laravel::Result<Response> {
     let cart = cart().await;
@@ -117,24 +141,30 @@ pub async fn store_address(session: Session) -> laravel::Result<Response> {
         return redirect_to_cart();
     }
 
-    cart.save_addresses(input.clone()).await?;
+    laravel::db::transaction(async |_| {
+        lock_checkout(&cart).await?;
+        if !input["billing"].is_object() {
+            laravel::validation::invalid!(billing => trans("shop::app.checkout.onepage.address.check-billing-address", &[]));
+        }
+        cart.save_addresses(input.clone()).await?;
 
-    let Some(quote) = cart.collect_quote().await? else {
-        return redirect_to_cart();
-    };
-    if quote.delivery != crate::checkout::quote::Delivery::NotRequired {
-        let rates = quote.methods();
+        let Some(quote) = cart.collect_quote().await? else {
+            return redirect_to_cart();
+        };
+        if quote.delivery != crate::checkout::quote::Delivery::NotRequired {
+            let rates = quote.methods();
 
-        return Ok(json_resource(json!({
+            return Ok(json_resource(json!({
+                "redirect": false,
+                "data": { "shippingMethods": shipping_methods(&rates).await? },
+            })));
+        }
+
+        Ok(json_resource(json!({
             "redirect": false,
-            "data": { "shippingMethods": shipping_methods(&rates).await? },
-        })));
-    }
-
-    Ok(json_resource(json!({
-        "redirect": false,
-        "data": payment::methods::get_supported_payment_methods(&cart).await?,
-    })))
+            "data": payment::methods::get_supported_payment_methods(&cart).await?,
+        })))
+    }).await
 }
 
 /// `Shipping::collectRates()['shippingMethods']`: each carrier's title and rates, keyed by
@@ -176,24 +206,30 @@ pub async fn store_shipping_method() -> laravel::Result<Response> {
     let cart = cart().await;
     let shipping_method = core::config::display(&input["shipping_method"]);
 
-    if cart.has_error().await?
-        || !is_truthy(&input["shipping_method"])
-        || !cart.save_shipping_method(&shipping_method).await?
-    {
-        return Ok(json(
-            StatusCode::FORBIDDEN,
-            json!({ "redirect_url": routes::url("shop.checkout.cart.index", vec![])? }),
-        ));
-    }
+    laravel::db::transaction(async |_| {
+        let model = lock_checkout(&cart).await?;
+        if model.shipping_address().first().await?.is_none() {
+            laravel::validation::invalid!(shipping => trans("shop::app.checkout.onepage.address.check-shipping-address", &[]));
+        }
+        if cart.has_error().await?
+            || !is_truthy(&input["shipping_method"])
+            || !cart.save_shipping_method(&shipping_method).await?
+        {
+            return Ok(json(
+                StatusCode::FORBIDDEN,
+                json!({ "redirect_url": routes::url("shop.checkout.cart.index", vec![])? }),
+            ));
+        }
 
-    Ok(json(
-        StatusCode::OK,
-        payment::methods::get_supported_payment_methods(&cart).await?,
-    ))
+        Ok(json(
+            StatusCode::OK,
+            payment::methods::get_supported_payment_methods(&cart).await?,
+        ))
+    }).await
 }
 
 /// `shop.checkout.onepage.payment_methods.store`.
-pub async fn store_payment_method(session: Session) -> laravel::Result<Response> {
+pub async fn store_payment_method() -> laravel::Result<Response> {
     let input = input();
 
     validate(&input, &[("payment", "required")]).await?;
@@ -201,27 +237,35 @@ pub async fn store_payment_method(session: Session) -> laravel::Result<Response>
     let cart = cart().await;
     let method = input["payment"].get("method").and_then(Value::as_str);
 
-    if cart.has_error().await?
-        || !is_truthy(&input["payment"])
-        || !is_payment_method_available(&cart, method).await?
-        || cart.save_payment_method(&input["payment"]).await?.is_none()
-    {
-        return Ok(json(
-            StatusCode::FORBIDDEN,
-            json!({ "redirect_url": routes::url("shop.checkout.cart.index", vec![])? }),
-        ));
-    }
+    laravel::db::transaction(async |_| {
+        let model = lock_checkout(&cart).await?;
+        if !is_payment_method_available(&cart, method).await? {
+            return Ok(json(
+                StatusCode::FORBIDDEN,
+                json!({ "redirect_url": routes::url("shop.checkout.cart.index", vec![])? }),
+            ));
+        }
+        if model.billing_address().first().await?.is_none() {
+            laravel::validation::invalid!(billing => trans("shop::app.checkout.onepage.address.check-billing-address", &[]));
+        }
+        let Some(quote) = cart.collect_quote().await? else {
+            return redirect_to_cart();
+        };
+        if quote.delivery != crate::checkout::quote::Delivery::NotRequired && quote.selected().is_none() {
+            laravel::validation::invalid!(shipping_method => trans("shop::app.checkout.cart.specify-shipping-method", &[]));
+        }
+        if cart.has_error().await?
+            || cart.save_payment_method(&input["payment"]).await?.is_none()
+        {
+            return Ok(json(
+                StatusCode::FORBIDDEN,
+                json!({ "redirect_url": routes::url("shop.checkout.cart.index", vec![])? }),
+            ));
+        }
 
-    let Some(quote) = cart.collect_quote().await? else {
-        return redirect_to_cart();
-    };
-    let data = quote_resource(&quote, None).await?;
-    session.put(
-        &format!("checkout_review_{}", quote.cart.id),
-        data["quote_version"].clone(),
-    );
-
-    Ok(json(StatusCode::OK, json!({ "cart": data })))
+        let data = quote_resource(&quote, None).await?;
+        Ok(json(StatusCode::OK, json!({ "cart": data })))
+    }).await
 }
 
 /// `shop.checkout.onepage.orders.store`.
@@ -244,10 +288,7 @@ pub async fn store_order(session: Session) -> laravel::Result<Response> {
         Some(payment) => gateways::find(&payment.method),
         None => None,
     }) else {
-        return Ok(json(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            json!({ "message": trans("shop::app.checkout.cart.specify-payment-method", &[]) }),
-        ));
+        laravel::validation::invalid!(payment => trans("shop::app.checkout.cart.specify-payment-method", &[]));
     };
 
     place_order_for_gateway(&session, &cart, &model, gateway.as_ref(), input).await
@@ -267,6 +308,21 @@ async fn place_order_for_gateway(
     gateway: &dyn gateways::Gateway,
     input: Value,
 ) -> laravel::Result<Response> {
+    let checked_method = model.shipping_method.clone();
+    let additional = model
+        .shipping_address()
+        .first()
+        .await?
+        .and_then(|a| a.additional)
+        .unwrap_or_default();
+    let pending = shipping::registry::selection(model.shipping_method.as_deref(), &additional);
+    let verified = match &pending {
+        Some((carrier, choice)) => match choice.id.as_deref() {
+            Some(id) => carrier.verify_selection(id).await,
+            None => Ok(None),
+        },
+        _ => Ok(None),
+    };
     let placed = laravel::db::transaction(async |_| {
         let Some(locked) = crate::models::checkout::Cart::query()
             .filter(crate::models::checkout::Cart::id.eq(model.id))
@@ -277,54 +333,71 @@ async fn place_order_for_gateway(
             return Ok(None);
         };
 
+        if locked.customer_id != model.customer_id || locked.is_buy_now != model.is_buy_now {
+            return Ok(None);
+        }
         let order = match crate::models::sales::Order::query()
             .filter(crate::models::sales::Order::cart_id.eq(model.id as i32))
             .first()
             .await?
         {
-            Some(order) => {
-                let paid_with = order.payment().first().await?.map(|payment| payment.method);
-
-                if paid_with.as_deref() != Some(gateway.code()) {
-                    return Ok(None);
-                }
-
-                order
-            }
+            // The first transaction already handed the order to its gateway.
+            Some(_) => return Ok(None),
             None => {
-                if locked.customer_id != model.customer_id
-                    || (locked.is_active != Some(true) && locked.is_buy_now != Some(true))
-                {
+                if locked.is_active != Some(true) && locked.is_buy_now != Some(true) {
                     return Ok(None);
                 }
                 cart.set_cart(locked).await?;
-                let Some(quote) = cart.collect_quote().await? else {
+                if cart.requires_sign_in_to_checkout(auth::check(session).await?).await? {
+                    return Ok(Some(Err(redirect_to_sign_in(session, &input)?)));
+                }
+                let Some(quote) = cart.collect_with_method(None, true).await? else {
                     return Ok(None);
                 };
                 let model = &quote.cart;
                 let fresh = quote_resource(&quote, None).await?;
-                let previous = session.get::<String>(&format!("checkout_review_{}", model.id));
-                let reviewed = input
-                    .get("quote_version")
-                    .map(Value::as_str)
-                    .unwrap_or(previous.as_deref());
+                let Some(reviewed) = input["quote_version"].as_str()
+                    .filter(|v| v.len() == 64 && v.bytes().all(|c| c.is_ascii_hexdigit()))
+                else {
+                    laravel::validation::invalid!(quote_version => trans("shop::app.checkout.cart.review-required", &[]));
+                };
+                let selection_changed = checked_method != model.shipping_method
+                    || pending.as_ref().and_then(|(_, choice)| choice.id.as_deref()) != fresh["delivery_selection"].as_str();
                 if !fresh["charge_is_current"].as_bool().unwrap_or(false)
-                    || reviewed != fresh["quote_version"].as_str()
+                    || Some(reviewed) != fresh["quote_version"].as_str()
                     || fresh["payment_method"] != gateway.code()
+                    || selection_changed
                 {
                     return Ok(Some(Err(json(
                         StatusCode::CONFLICT,
                         json!({
-                            "cart": fresh, "message": trans("shop::app.checkout.cart.quote-changed", &[])
+                            "cart": fresh, "reason": if fresh["charge_is_current"]==false {"shipping_unavailable"} else {"quote_changed"},
+                            "message": trans("shop::app.checkout.cart.quote-changed", &[])
                         }),
                     ))));
+                }
+                let mut delivery = fresh["shipping_address"]["additional"].clone();
+                if let Some((_, choice)) = pending {
+                    let Some(point) = verified? else {
+                        laravel::validation::invalid!(choice.field => choice.message);
+                    };
+                    delivery[choice.key] = point;
+                }
+                if cart.has_error().await? {
+                    laravel::validation::invalid!(items => trans("shop::app.checkout.cart.inventory-warning", &[]));
+                }
+                if !gateway.is_available(cart).await? {
+                    return Ok(Some(Err(json(StatusCode::CONFLICT, json!({
+                        "cart":fresh,"reason":"payment_unavailable",
+                        "message": trans("shop::app.checkout.cart.specify-payment-method", &[])
+                    })))));
                 }
                 if let Err(error) = validate_order(session, cart).await {
                     if error.downcast_ref::<laravel::validation::InvalidInput>().is_some() {
                         return Err(error);
                     }
                     return Ok(Some(Err(json(
-                        StatusCode::INTERNAL_SERVER_ERROR,
+                        StatusCode::UNPROCESSABLE_ENTITY,
                         json!({"message":error.to_string()}),
                     ))));
                 }
@@ -337,9 +410,15 @@ async fn place_order_for_gateway(
                 let accepted = input
                     .get("accepted_document_versions")
                     .or_else(|| input["orderData"].get("accepted_document_versions"));
-                crate::cms::documents::prepare_cart(model, locale, accepted).await?;
+                crate::cms::documents::prepare_cart(model, locale, Some(accepted.unwrap_or(&Value::Null))).await?;
 
-                let data = transformers::order_resource_with_payment_data(model, input["orderData"].clone()).await?;
+                let mut data = transformers::order_resource_with_payment_data(model, input["orderData"].clone()).await?;
+                if delivery.is_object() && data["shipping_address"].is_object() {
+                    data["shipping_address"]["additional"] = delivery;
+                }
+                if data["payment"]["method"] != gateway.code() {
+                    return Ok(None);
+                }
                 order_creation::create(&data).await?
             }
         };
@@ -430,16 +509,6 @@ async fn validate_order(session: &Session, cart: &Cart) -> laravel::Result<()> {
 
     if have_stockable_items && model.selected_shipping_rate().await?.is_none() {
         return fail(trans("shop::app.checkout.cart.specify-shipping-method", &[]));
-    }
-
-    let Some(payment) = model.payment().first().await? else {
-        return fail(trans("shop::app.checkout.cart.specify-payment-method", &[]));
-    };
-
-    // Checked again now, not only when the method was chosen: a method switched off, removed or
-    // no longer accepting the cart (its currency, its items) since then places no order.
-    if !is_payment_method_available(cart, Some(&payment.method)).await? {
-        return fail(trans("shop::app.checkout.cart.specify-payment-method", &[]));
     }
 
     Ok(())

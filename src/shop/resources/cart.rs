@@ -21,6 +21,14 @@ fn amount(value: f64) -> Value {
     json!(value)
 }
 
+fn variant_id(item: &CartItem) -> Option<u32> {
+    if item.r#type.as_deref() != Some("configurable") {
+        return None;
+    }
+    let value = item.additional.as_ref()?.get("selected_configurable_option")?;
+    display(value).parse().ok()
+}
+
 /// `new CartResource($cart)`.
 pub async fn cart_resource(cart: &Cart) -> laravel::Result<Value> {
     cart_resource_with(cart, None).await
@@ -129,13 +137,24 @@ async fn render(
             json!([
                 item.id,
                 item.product_id,
+                variant_id(item),
                 item.quantity,
+                item.price_incl_tax.normalized(),
+                item.tax_percent.as_ref().map(|rate| rate.normalized()),
+                item.tax_amount.as_ref().map(|amount| amount.normalized()),
                 item.total_incl_tax.normalized(),
                 item.discount_amount.normalized()
             ])
         })
         .collect();
-    // Delivery metadata can be completed independently after the payment step.
+    let selection = crate::shipping::registry::selection(
+        cart.shipping_method.as_deref(),
+        shipping_address
+            .as_ref()
+            .and_then(|a| a.additional.as_ref())
+            .unwrap_or(&Value::Null),
+    );
+    let selection_id = selection.as_ref().and_then(|(_, choice)| choice.id.as_deref());
     let destination = |address: &CartAddress| {
         json!([
             address.id,
@@ -157,6 +176,7 @@ async fn render(
         core.current_channel_code(),
         cart.cart_currency_code,
         cart.shipping_method,
+        selection_id,
         payment_method,
         cart.coupon_code,
         lines,
@@ -172,6 +192,8 @@ async fn render(
     let version = hex::encode(Sha256::digest(serde_json::to_vec(&snapshot)?));
     Ok(json!({
         "quote_version": version,
+        "delivery_selection": selection_id,
+        "delivery_complete": selection.is_none() || selection_id.is_some(),
         "cart_currency_code": cart.cart_currency_code,
         "charge_is_current": selected_shipping_rate.is_some() || !cart.have_stockable_items().await?,
         "formatted_shipping_charge": selected_shipping_rate.map(|r| core.format_price((&r.price_incl_tax - &r.discount_amount).to_f64(),None)),
@@ -248,6 +270,7 @@ pub async fn cart_item_resource(item: &CartItem) -> laravel::Result<Value> {
 
     Ok(json!({
         "id": item.id,
+        "variant_id": variant_id(item),
         "quantity": item.quantity,
         "type": item.r#type,
         "name": item.name,

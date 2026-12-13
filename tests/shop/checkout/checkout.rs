@@ -781,13 +781,7 @@ async fn places_an_order_for_a_product_of_type(app: &Application, r#type: &str) 
         "data.grand_total",
     ));
 
-    let order = shopper
-        .assert_order_placed(
-            &shopper
-                .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
-                .await,
-        )
-        .await?;
+    let order = shopper.assert_order_placed(&shopper.confirm(json!({})).await).await?;
 
     assert_eq!(order.cart_id, Some(cart_id as i32));
     assert_price(
@@ -859,13 +853,7 @@ async fn reserves_stock_for_a_product_of_type(app: &Application, r#type: &str) -
         .prepare_cart_for_checkout(product, json!({}), "free_free", None, 1)
         .await?;
 
-    let order = shopper
-        .assert_order_placed(
-            &shopper
-                .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
-                .await,
-        )
-        .await?;
+    let order = shopper.assert_order_placed(&shopper.confirm(json!({})).await).await?;
 
     let reserved = reserved_quantities_for(&order).await?;
 
@@ -927,19 +915,18 @@ async fn should_reserve_the_ordered_quantity_against_a_configurable_variant_rath
         .prepare_cart_for_checkout(product, json!({}), "free_free", None, 3)
         .await?;
 
-    let order = shopper
-        .assert_order_placed(
-            &shopper
-                .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
-                .await,
-        )
-        .await?;
+    let order = shopper.assert_order_placed(&shopper.confirm(json!({})).await).await?;
 
     assert_eq!(
         reserved_quantities_for(&order).await?,
         BTreeMap::from([(variant.sku.clone(), 3)])
     );
 
+    app.assert_database_has(
+        "order_items",
+        json!({"order_id":order.id,"product_id":variant.id,"qty_ordered":3}),
+    )
+    .await;
     app.assert_database_missing("product_ordered_inventories", json!({ "product_id": product_id }))
         .await;
     Ok(())
@@ -960,7 +947,7 @@ async fn should_not_place_a_second_order_from_a_cart_that_has_already_been_order
         .await?;
 
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
+        .confirm(json!({}))
         .await
         .assert_ok()
         .assert_json_path("data.redirect", true)
@@ -991,9 +978,9 @@ async fn should_refuse_to_place_the_order_when_the_customer_account_is_suspended
         .await?;
 
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
+        .confirm(json!({}))
         .await
-        .assert_server_error()
+        .assert_unprocessable()
         .assert_json_path(
             "message",
             trans("shop::app.checkout.cart.suspended-account-message", &[]),
@@ -1055,9 +1042,9 @@ async fn should_refuse_to_place_the_order_before_a_payment_method_is_chosen(app:
         .await;
 
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
+        .confirm(json!({}))
         .await
-        .assert_server_error()
+        .assert_unprocessable()
         .assert_json_path("message", trans("shop::app.checkout.cart.specify-payment-method", &[]));
 
     app.assert_database_missing("orders", json!({ "customer_email": address["email"] }))
@@ -1082,7 +1069,7 @@ async fn should_refuse_to_place_the_order_when_the_stock_ran_out_after_the_produ
     set_product_stock(&product, 1).await?;
 
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
+        .confirm(json!({}))
         .await
         .assert_ok()
         .assert_json_path("data.redirect", true)
@@ -1218,7 +1205,7 @@ async fn should_not_place_a_guest_order_when_guest_checkout_is_turned_off_before
     allow_guest_checkout(false).await?;
 
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
+        .confirm(json!({}))
         .await
         .assert_ok()
         .assert_json_path("data.redirect", true)
@@ -1271,12 +1258,6 @@ async fn should_still_place_an_order_for_a_signed_in_customer_while_guest_checko
         .await
         .assert_ok();
 
-    shopper
-        .assert_order_placed(
-            &shopper
-                .post_json(route("shop.checkout.onepage.orders.store"), json!([]))
-                .await,
-        )
-        .await?;
+    shopper.assert_order_placed(&shopper.confirm(json!({})).await).await?;
     Ok(())
 }

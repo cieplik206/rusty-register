@@ -65,6 +65,7 @@
                     <div
                         class="overflow-y-auto max-md:grid max-md:gap-4"
                         id="steps-container"
+                        :inert="saving || isPlacingOrder"
                     >
                         <!-- Included Addresses Blade File -->
                         <template v-if="['address', 'shipping', 'payment', 'review'].includes(currentStep)">
@@ -126,6 +127,8 @@
                         selectedPaymentMethod: null,
 
                         canPlaceOrder: false,
+                        saving: false,
+                        summaryRequest: 0,
                     }
                 },
 
@@ -146,42 +149,68 @@
                 },
 
                 methods: {
-                    getCart() {
-                        this.$axios.get("{{ route("shop.checkout.onepage.summary") }}")
-                            .then(response => {
-                                this.cart = response.data.data;
+                    async getCart() {
+                        const request = ++this.summaryRequest;
+                        try {
+                            const response = await this.$axios.get("{{ route("shop.checkout.onepage.summary") }}");
+                            if (request !== this.summaryRequest) return;
+                            this.cart = response.data.data;
+                            this.scrollToCurrentStep();
+                        } catch (error) {
+                            if (request === this.summaryRequest) this.showError(error);
+                        }
+                    },
 
-                                this.scrollToCurrentStep();
-                            })
-                            .catch(error => {});
+                    showError(error) {
+                        this.$emitter.emit('add-flash', {
+                            type: 'error',
+                            message: error?.response?.data?.message || '{{ trans("shop::app.checkout.cart.review-required") }}',
+                        });
                     },
 
                     stepForward(step) {
-                        this.currentStep = step;
-
-                        if (step == 'review') {
-                            this.canPlaceOrder = true;
-
+                        ++this.summaryRequest;
+                        this.canPlaceOrder = false;
+                        this.saving = step !== 'address';
+                        if (step === 'review') {
+                            this.currentStep = 'payment';
                             return;
                         }
-
-                        this.canPlaceOrder = false;
-
-                        if (this.currentStep == 'shipping') {
-                            this.shippingMethods = null;
-                        } else if (this.currentStep == 'payment') {
-                            this.paymentMethods = null;
-                        }
+                        this.currentStep = step;
+                        if (step !== 'payment') this.shippingMethods = null;
+                        this.paymentMethods = null;
+                        this.selectedPaymentMethod = null;
                     },
 
                     stepProcessed(data) {
-                        if (this.currentStep == 'shipping') {
-                            this.shippingMethods = data;
-                        } else if (this.currentStep == 'payment') {
-                            this.paymentMethods = data;
+                        this.saving = false;
+                        if (this.selectedPaymentMethod) {
+                            ++this.summaryRequest;
+                            if (!data?.quote_version || !data.charge_is_current || !data.delivery_complete ||
+                                data.payment_method !== this.selectedPaymentMethod) {
+                                this.saveFailed('payment');
+                                return;
+                            }
+                            this.cart = data;
+                            this.currentStep = 'review';
+                            this.canPlaceOrder = true;
+                            return;
                         }
-
+                        if (!data || !Object.keys(data).length) {
+                            this.saveFailed('address');
+                            return;
+                        }
+                        if (this.currentStep === 'shipping') this.shippingMethods = data;
+                        if (this.currentStep === 'payment') this.paymentMethods = data;
                         this.getCart();
+                    },
+
+                    saveFailed(step, error) {
+                        this.saving = false;
+                        this.canPlaceOrder = false;
+                        this.currentStep = step;
+                        this.selectedPaymentMethod = null;
+                        this.showError(error);
                     },
 
                     scrollToCurrentStep() {
@@ -202,6 +231,8 @@
                     },
 
                     placeOrder() {
+                        if (!this.canPlaceOrder || this.saving || this.isPlacingOrder || this.currentStep !== 'review') return;
+                        ++this.summaryRequest;
                         this.isPlacingOrder = true;
 
                         this.$axios.post('{{ route("shop.checkout.onepage.orders.store") }}', { quote_version: this.cart.quote_version })
@@ -212,16 +243,16 @@
                                     window.location.href = '{{ route("shop.checkout.onepage.success") }}';
                                 }
 
-                                this.isPlacingOrder = false;
                             })
                             .catch(error => {
-                                this.isPlacingOrder = false
+                                this.isPlacingOrder = false;
 
-                                if (error.response.status === 409 && error.response.data.cart) {
+                                if (error.response?.status === 409 && error.response.data.cart) {
                                     this.cart = error.response.data.cart;
                                     this.stepForward('address');
                                 }
-                                this.$emitter.emit('add-flash', { type: 'error', message: error.response.data.message });
+                                if (error.response?.status === 422) this.stepForward('address');
+                                this.showError(error);
                             });
                     }
                 },

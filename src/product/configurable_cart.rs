@@ -10,8 +10,8 @@ use super::configurable::super_attributes_of;
 use super::data::{is_empty, to_number};
 use super::helpers::view::{attribute_name, option_label};
 use super::type_instance::{
-    CartItemValidationResult, CartRequestRefused, InsufficientProductInventory, TypeInstance, decimal,
-    is_cart_item_inactive, item_by_product, round, type_instance,
+    CartItemValidationResult, CartRequestRefused, InsufficientProductInventory, TypeInstance, decimal, item_by_product,
+    product_inactive, type_instance,
 };
 use super::types;
 use crate::models::attribute::AttributeOption;
@@ -203,29 +203,49 @@ pub async fn configurable_additional_options(product: &Product, mut data: Value)
     Ok(data)
 }
 
+/// Resolve the stored child, never the parent's minimum price or another available size.
+pub(crate) async fn variant_price(item: &CartItem) -> laravel::Result<Option<laravel::numeric::Decimal>> {
+    if product_inactive(item).await? {
+        return Ok(None);
+    }
+    let children = CartItem::query()
+        .filter(CartItem::parent_id.eq(item.id) & CartItem::cart_id.eq(item.cart_id))
+        .get()
+        .await?;
+    let [child] = children.as_slice() else { return Ok(None) };
+    if item.additional.as_ref().and_then(selected_option).and_then(to_number) != Some(f64::from(child.product_id)) {
+        return Ok(None);
+    }
+    let Some(product) = Product::find(child.product_id)
+        .await?
+        .filter(|p| p.parent_id == Some(item.product_id))
+    else {
+        return Ok(None);
+    };
+    let data = type_instance(&product).data().await?;
+    let (channel, group) = types::current_pricing().await?;
+    let quantity = i32::try_from(item.quantity).unwrap_or(i32::MAX);
+    if !data.flag("status")
+        || !data.is_available_in_channel(Some(channel))
+        || !types::have_sufficient_quantity(&data, quantity)
+    {
+        return Ok(None);
+    }
+    Ok(Some(item.custom_price.clone().unwrap_or_else(|| {
+        decimal(types::PriceIndexer::new(channel, group).minimal_price(&data, Some(quantity))).round(4)
+    })))
+}
+
 /// Port of `Configurable::validateCartItem`: reprices the line at its variant's final price.
 pub async fn validate_configurable_item(item: &CartItem) -> laravel::Result<CartItemValidationResult> {
-    let mut validation = CartItemValidationResult::default();
-
-    if is_cart_item_inactive(item).await? {
-        validation.item_inactive = true;
-
-        return Ok(validation);
-    }
-
-    let child = CartItem::query()
-        .filter(CartItem::parent_id.eq(item.id))
-        .first_or_fail()
-        .await?;
-    let child_product = Product::find_or_fail(child.product_id).await?;
-
-    let base_price = round(
-        type_instance(&child_product)
-            .final_price(Some(i32::try_from(item.quantity).unwrap_or(i32::MAX)))
-            .await?,
-        4,
-    );
-
+    let Some(base) = variant_price(item).await? else {
+        return Ok(CartItemValidationResult {
+            item_inactive: true,
+            ..Default::default()
+        });
+    };
+    let validation = CartItemValidationResult::default();
+    let base_price = crate::checkout::float(&base);
     let item_base_price = if crate::tax::is_inclusive_tax_product_prices().await? {
         item.base_price_incl_tax.to_f64().unwrap_or_default()
     } else {

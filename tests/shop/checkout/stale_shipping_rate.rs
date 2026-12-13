@@ -194,3 +194,112 @@ async fn preview_reprices_without_overwriting_the_choice_and_refuses_a_disabled_
         .assert_status(403);
     Ok(())
 }
+
+struct Pickup;
+
+use app::shipping::{
+    ShippingMethod,
+    carriers::Carrier,
+    registry::{CarrierFuture, DeliverySelection, ShippingCarrier},
+};
+
+impl ShippingCarrier for Pickup {
+    fn code(&self) -> &str {
+        "pickup"
+    }
+    fn listing(&self) -> CarrierFuture<'_, Option<ShippingMethod>> {
+        Box::pin(async {
+            Ok(Some(ShippingMethod {
+                code: "pickup".into(),
+                method: "pickup_pickup".into(),
+                method_title: "Pickup".into(),
+                description: None,
+            }))
+        })
+    }
+    fn calculate<'a>(
+        &'a self,
+        _: &'a app::checkout::cart::Cart,
+    ) -> CarrierFuture<'a, Option<app::models::checkout::CartShippingRate>> {
+        Box::pin(async { Ok(Some(Carrier::new("pickup").rate().await?)) })
+    }
+    fn selection(&self, method: &str, data: &serde_json::Value) -> Option<DeliverySelection> {
+        (method == "pickup_pickup").then(|| DeliverySelection {
+            key: "pickup",
+            field: "location",
+            message: "Select an open location.".into(),
+            id: data["pickup"]["id"].as_str().map(str::to_owned),
+        })
+    }
+    fn verify_selection<'a>(&'a self, id: &'a str) -> CarrierFuture<'a, Option<serde_json::Value>> {
+        Box::pin(async move { Ok(matches!(id, "A" | "B").then(|| json!({"id":id,"verified":true}))) })
+    }
+}
+
+fn pickup_store() -> Application {
+    app::testing::configure()
+        .with_providers(|providers| {
+            providers.add(crate::support::payments::TestPaymentsServiceProvider);
+        })
+        .with_config(|config, _| app::shipping::registry::register(config, std::sync::Arc::new(Pickup)))
+        .create()
+}
+
+#[laravel::test(app = pickup_store)]
+async fn pickup_is_reviewed_separately_from_its_charge(app: Application) -> laravel::Result<()> {
+    use laravel::model::update;
+    let shopper = Shopper::new(&app);
+    let id = shopper
+        .prepare_cart_for_checkout(
+            create_simple_product(json!({})).await?,
+            json!({}),
+            "pickup_pickup",
+            None,
+            1,
+        )
+        .await?;
+    let mut address = Cart::find_or_fail(id).await?.shipping_address().first().await?.unwrap();
+    let review = || shopper.get_json(route("shop.checkout.onepage.summary"));
+    let place = |cart: &serde_json::Value| {
+        shopper.post_json(
+            route("shop.checkout.onepage.orders.store"),
+            json!({"quote_version":cart["quote_version"]}),
+        )
+    };
+    let missing = review().await.json()["data"].clone();
+    assert_eq!(missing["charge_is_current"], true);
+    assert_eq!(missing["delivery_complete"], false);
+    place(&missing).await.assert_unprocessable();
+    update!(address {
+        additional: json!({"pickup":{"id":"A","label":"Original"}})
+    })
+    .await?;
+    let a = review().await.json()["data"].clone();
+    update!(address {
+        additional: json!({"pickup":{"label":"Translated","id":"A"}})
+    })
+    .await?;
+    assert_eq!(review().await.json()["data"]["quote_version"], a["quote_version"]);
+    update!(address {
+        additional: json!({"pickup":{"id":"B"}})
+    })
+    .await?;
+    let b = review().await.json()["data"].clone();
+    assert_ne!(a["quote_version"], b["quote_version"]);
+    place(&a)
+        .await
+        .assert_status(409)
+        .assert_json_path("cart.delivery_selection", "B");
+    shopper
+        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
+        .await
+        .assert_unprocessable();
+    app.assert_database_count("orders", 0).await;
+    app.assert_database_count("order_payment", 0).await;
+    let order = shopper.assert_order_placed(&place(&b).await).await?;
+    assert_eq!(
+        order.shipping_address().first().await?.unwrap().additional,
+        Some(json!({"pickup":{"id":"B","verified":true}}))
+    );
+    Ok(())
+}

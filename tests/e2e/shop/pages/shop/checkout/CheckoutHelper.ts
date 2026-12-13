@@ -299,37 +299,6 @@ export class CheckoutHelper extends BasePage {
         throw new Error(`checkout failed (${response.status()}): ${message}`);
     }
 
-    private async waitForPaymentMethodSaved() {
-        const buyNow = new URL(this.page.url()).searchParams.get("buy_now");
-
-        const summaryUrl = buyNow
-            ? `api/checkout/onepage/summary?buy_now=${encodeURIComponent(buyNow)}`
-            : "api/checkout/onepage/summary";
-
-        await expect
-            .poll(
-                async () => {
-                    const response = await this.page.request
-                        .get(summaryUrl)
-                        .catch(() => null);
-
-                    if (!response || !response.ok()) {
-                        return null;
-                    }
-
-                    const body = await response.json().catch(() => null);
-
-                    return body?.data?.payment_method ?? null;
-                },
-                {
-                    message:
-                        "the selected payment method was never saved on the cart",
-                    timeout: 30 * 1000,
-                },
-            )
-            .not.toBeNull();
-    }
-
     async searchProduct(productName: string) {
         await this.visit("");
         await this.searchInput.fill(productName);
@@ -478,19 +447,21 @@ export class CheckoutHelper extends BasePage {
     }
 
     async choosePayment(method: PaymentMethod) {
-        await Promise.all([
+        const [response] = await Promise.all([
             this.page.waitForResponse((response) =>
                 response.url().includes("checkout/onepage/payment-methods"),
             ),
             this.page.locator(`label[for="${method}"]`).filter({ hasText: /\S/ }).click(),
         ]);
 
+        expect(response.status()).toBe(200);
+        const { cart } = await response.json();
+        expect(cart.payment_method).toBe(method);
+        expect(cart.quote_version).toMatch(/^[a-f0-9]{64}$/);
         await expect(this.page.locator(`input#${method}`)).toBeChecked();
     }
 
     async placeOrder(): Promise<string> {
-        await this.waitForPaymentMethodSaved();
-
         await expect(this.placeOrderButton).toBeEnabled({ timeout: 60 * 1000 });
 
         const orderResponse = this.page.waitForResponse(

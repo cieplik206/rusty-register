@@ -139,3 +139,30 @@ async fn should_still_add_a_bundle_by_one_of_its_own_options(_app: Application) 
     assert_eq!(cart.grand_total.as_ref().map(dec).unwrap_or_default(), 900.0);
     Ok(())
 }
+
+#[laravel::test]
+async fn only_the_selected_child_reprices_the_parent(_app: Application) -> laravel::Result<()> {
+    use app::product::{indexers::PriceIndexer, repository};
+    let product = create_configurable_product(&[18.0, 25.0]).await?;
+    let chosen = product.variants[1].id;
+    let other = product.variants[0].id;
+    let facade = CartFacade::new(CartSession::default(), None);
+    let cart = facade
+        .add_product(
+            &product,
+            json!({"product_id":product.id,"quantity":2,"selected_configurable_option":chosen}),
+        )
+        .await?;
+    let original = cart_items(&cart).await?.remove(0);
+    for (id, price, total) in [(other, 10, 50.0), (chosen, 27, 54.0)] {
+        repository::update_with(json!({"price":price}), id, &["price"], &[]).await?;
+        PriceIndexer.reindex_products(&[id]).await?;
+        let preview = facade.quote().await?.unwrap();
+        assert_eq!(preview.items.len(), 1);
+        assert_eq!(dec(&preview.items[0].base_total), total);
+        assert_eq!(cart_items(&cart).await?[0].base_total, original.base_total);
+    }
+    facade.collect_totals().await?;
+    assert_eq!(dec(&cart_items(&cart).await?[0].base_total), 54.0);
+    Ok(())
+}

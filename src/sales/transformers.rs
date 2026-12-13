@@ -219,10 +219,19 @@ pub async fn order_item_resource(item: &CartItem, parent: Option<&CartItem>) -> 
     let core = core::load().await?;
 
     let quantity = i64::from(item.quantity);
+    // A configurable child denotes the selected SKU. Only bundle parts have a multiplier.
+    let child_quantity = |parent: &CartItem| {
+        let units = if parent.r#type.as_deref() == Some("configurable") {
+            1
+        } else {
+            quantity
+        };
+        units * i64::from(parent.quantity)
+    };
     let qty_ordered = match (item.parent_id, parent) {
-        (Some(_), Some(parent)) => quantity * i64::from(parent.quantity),
+        (Some(_), Some(parent)) => child_quantity(parent),
         (Some(parent_id), None) => match CartItem::find(parent_id).await? {
-            Some(parent) => quantity * i64::from(parent.quantity),
+            Some(parent) => child_quantity(&parent),
             None => 0,
         },
         _ => quantity,

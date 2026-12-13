@@ -170,15 +170,9 @@ async fn checkout_document_versions_at_the_top_level_reach_registered_payment_ga
             1,
         )
         .await?;
+    shopper.confirm(json!({})).await.assert_unprocessable();
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
-        .await
-        .assert_unprocessable();
-    shopper
-        .post_json(
-            route("shop.checkout.onepage.orders.store"),
-            json!({"document_locale":"en","accepted_document_versions":[required[0].version.id]}),
-        )
+        .confirm(json!({"document_locale":"en","accepted_document_versions":[required[0].version.id]}))
         .await
         .assert_ok();
     let order = Order::query()
@@ -280,7 +274,7 @@ async fn a_registered_method_places_one_order_and_sends_the_shopper_to_its_gatew
         .prepare_cart_for_checkout(product, json!({}), "free_free", Some("contract_other"), 1)
         .await?;
 
-    let place = || shopper.post_json(route("shop.checkout.onepage.orders.store"), json!({}));
+    let place = || shopper.confirm(json!({}));
     let (first, second) = tokio::join!(place(), place());
 
     let orders = Order::query().filter(Order::cart_id.eq(cart_id as i32)).get().await?;
@@ -314,10 +308,7 @@ async fn a_registered_method_places_one_order_and_sends_the_shopper_to_its_gatew
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .clone();
-    assert!(
-        !redirects.is_empty() && redirects.iter().all(|id| *id == order.id),
-        "{redirects:?}"
-    );
+    assert!(redirects == [order.id], "{redirects:?}");
 
     Ok(())
 }
@@ -355,9 +346,7 @@ async fn a_buy_now_order_reaches_its_gateway_with_the_buy_now_token(app: Applica
             .assert_ok();
     }
 
-    let placed = shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({ "buy_now": token }))
-        .await;
+    let placed = shopper.confirm(json!({ "buy_now": token })).await;
     placed.assert_ok();
 
     let order = Order::query()
@@ -390,10 +379,7 @@ async fn an_order_placed_through_one_method_is_not_handed_to_another(app: Applic
     let cart_id = shopper
         .prepare_cart_for_checkout(product, json!({}), "free_free", Some("contract_other"), 1)
         .await?;
-    shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
-        .await
-        .assert_ok();
+    shopper.confirm(json!({})).await.assert_ok();
 
     // The cart comes back to checkout with another method, as when a second integration placed
     // its order while the shopper still had the page open.
@@ -445,7 +431,7 @@ async fn an_unavailable_method_never_reaches_its_gateway(app: Application) -> la
     update!(CartPayment::query().filter(CartPayment::cart_id.eq(cart_id)) { method: "contract_off" }).await?;
 
     shopper
-        .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
+        .confirm(json!({}))
         .await
         .assert_status(409)
         .assert_json_path("cart.payment_method", "contract_off");

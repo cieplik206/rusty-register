@@ -15,7 +15,10 @@ use crate::support::core::{self, config::is_truthy};
 impl Cart {
     /// Port of `Webkul\Checkout\Cart::saveShippingMethod`: choose a method the carriers offer.
     pub async fn save_shipping_method(&self, shipping_method_code: &str) -> laravel::Result<bool> {
-        Ok(self.collect_with_method(Some(shipping_method_code)).await?.is_some())
+        Ok(self
+            .collect_with_method(Some(shipping_method_code), false)
+            .await?
+            .is_some())
     }
 
     /// Port of `Webkul\Checkout\Cart::savePaymentMethod`: the cart's payment, replaced by one of

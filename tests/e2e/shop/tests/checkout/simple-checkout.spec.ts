@@ -1,3 +1,4 @@
+import { expect } from "@playwright/test";
 import { test } from "../../setup";
 import { ProductCreatePage } from "../../pages/admin/catalog/products/ProductCreatePage";
 import { ProductListPage } from "../../pages/admin/catalog/products/ProductListPage";
@@ -35,6 +36,45 @@ test.describe("simple product checkout", () => {
 
     test.afterEach(async () => {
         await productListPage.deleteProductsIfPresent([productName]);
+    });
+
+    test("payment must finish before the displayed review can be submitted", async ({ shopPage }) => {
+        await loginAsCustomer(shopPage);
+        await addAddress(shopPage);
+        const checkout = new SimpleProductCheckout(shopPage);
+        await checkout.addSimpleProductToCart(productName);
+        await checkout.proceedWithSavedAddress();
+        await checkout.chooseShipping("free");
+
+        let release!: () => void;
+        let saved!: (version: string) => void;
+        const responseReady = new Promise<string>(resolve => { saved = resolve; });
+        const gate = new Promise<void>(resolve => { release = resolve; });
+        const orders: string[] = [];
+        shopPage.on("request", request => {
+            if (request.url().includes("/api/checkout/onepage/orders")) {
+                orders.push(request.postDataJSON().quote_version);
+            }
+        });
+        await shopPage.route("**/api/checkout/onepage/payment-methods*", async route => {
+            const response = await route.fetch();
+            saved((await response.json()).cart.quote_version);
+            await gate;
+            await route.fulfill({ response });
+        });
+        const payment = checkout.choosePayment("moneytransfer");
+        const version = await responseReady;
+        const button = shopPage.getByRole("button", { name: "Place Order" });
+        try {
+            await expect(button).toBeHidden();
+            await shopPage.keyboard.press("Enter");
+            expect(orders).toEqual([]);
+        } finally {
+            release();
+        }
+        await payment;
+        await checkout.placeOrder();
+        expect(orders).toEqual([version]);
     });
 
     test("should place an order with free shipping and money transfer for a signed in customer", async ({

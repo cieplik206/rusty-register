@@ -6,6 +6,7 @@
     :current-step="currentStep"
     @processing="stepForward"
     @processed="stepProcessed"
+    @failed="saveFailed"
 >
     <!-- Billing Address Shimmer -->
     {{ component("shop::shimmer.checkout.onepage.address", {}) }}</v-checkout-address-customer>
@@ -298,7 +299,7 @@
 
             props: ['cart', 'currentStep'],
 
-            emits: ['processing', 'processed'],
+            emits: ['processing', 'processed', 'failed'],
 
             data() {
                 return {
@@ -478,7 +479,7 @@
                         .catch(error => {
                             this.isStoring = false;
 
-                            if (error.response.status == 422) {
+                            if (error.response?.status == 422) {
                                 let errors = {};
 
                                 Object.keys(error.response.data.errors).forEach(key => {
@@ -504,7 +505,7 @@
                         .catch(error => {
                             this.isStoring = false;
 
-                            if (error.response.status == 422) {
+                            if (error.response?.status == 422) {
                                 let errors = {};
 
                                 Object.keys(error.response.data.errors).forEach(key => {
@@ -519,6 +520,7 @@
                 },
 
                 addAddressToCart(params, { setErrors }) {
+                    if (this.isStoring) return;
                     let payload = {
                         billing: {
                             ...this.getSelectedAddress('billing', params.billing.id),
@@ -553,9 +555,9 @@
                         .catch(error => {
                             this.isStoring = false;
 
-                            this.$emit('processing', 'address');
+                            this.$emit('failed', 'address', error);
 
-                            if (error.response.status == 422) {
+                            if (error.response?.status == 422) {
                                 const billingRegex = /^billing\./;
 
                                 if (Object.keys(error.response.data.errors).some(key => billingRegex.test(key))) {

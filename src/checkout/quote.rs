@@ -81,10 +81,14 @@ impl Cart {
         let core = core::load().await?;
         let inclusive = crate::tax::is_inclusive_tax_product_prices().await?;
         for mut item in rows {
-            if is_cart_item_inactive(&item).await? {
+            let base = if item.r#type.as_deref() == Some("configurable") {
+                let Some(price) = crate::product::configurable_cart::variant_price(&item).await? else {
+                    continue;
+                };
+                price
+            } else if is_cart_item_inactive(&item).await? {
                 continue;
-            }
-            let base = if let Some(price) = &item.custom_price {
+            } else if let Some(price) = &item.custom_price {
                 price.clone()
             } else if matches!(item.r#type.as_deref(), Some("simple" | "virtual")) {
                 let product = Product::find_or_fail(item.product_id).await?;

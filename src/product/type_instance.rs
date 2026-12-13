@@ -498,6 +498,13 @@ impl TypeInstance {
 /// Port of `AbstractType::isCartItemInactive`: the item's product, or a bundle child's or the
 /// configurable's chosen variant, is disabled, or the product left the cart's channel.
 pub async fn is_cart_item_inactive(item: &CartItem) -> laravel::Result<bool> {
+    if item.r#type.as_deref() == Some("configurable") {
+        return Ok(super::configurable_cart::variant_price(item).await?.is_none());
+    }
+    product_inactive(item).await
+}
+
+pub(super) async fn product_inactive(item: &CartItem) -> laravel::Result<bool> {
     let Some(product) = Product::find(item.product_id).await? else {
         return Ok(true);
     };
@@ -512,28 +519,14 @@ pub async fn is_cart_item_inactive(item: &CartItem) -> laravel::Result<bool> {
         return Ok(true);
     }
 
-    match product.r#type.as_str() {
-        "bundle" => {
-            for child in CartItem::query().filter(CartItem::parent_id.eq(item.id)).get().await? {
-                if let Some(child_product) = Product::find(child.product_id).await?
-                    && !is_truthy(&child_product.attribute_value("status").await?)
-                {
-                    return Ok(true);
-                }
-            }
-        }
-        "configurable" => {
-            if let Some(child) = CartItem::query()
-                .filter(CartItem::parent_id.eq(item.id))
-                .first()
-                .await?
-                && let Some(child_product) = Product::find(child.product_id).await?
+    if product.r#type == "bundle" {
+        for child in CartItem::query().filter(CartItem::parent_id.eq(item.id)).get().await? {
+            if let Some(child_product) = Product::find(child.product_id).await?
                 && !is_truthy(&child_product.attribute_value("status").await?)
             {
                 return Ok(true);
             }
         }
-        _ => {}
     }
 
     Ok(false)

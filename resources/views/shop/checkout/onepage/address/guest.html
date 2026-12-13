@@ -6,6 +6,7 @@
     :current-step="currentStep"
     @processing="stepForward"
     @processed="stepProcessed"
+    @failed="saveFailed"
 ></v-checkout-address-guest>
 
 {{ view_render_event("bagisto.shop.checkout.onepage.address.guest.after")|safe }}
@@ -117,7 +118,7 @@
 
             props: ['cart', 'currentStep'],
 
-            emits: ['processing', 'processed'],
+            emits: ['processing', 'processed', 'failed'],
 
             data() {
                 return {
@@ -137,6 +138,7 @@
 
             methods: {
                 addAddress(params, { setErrors }) {
+                    if (this.isStoring) return;
                     this.isStoring = true;
 
                     params['billing']['use_for_shipping'] = this.useBillingAddressForShipping;
@@ -162,9 +164,9 @@
                         .catch(error => {
                             this.isStoring = false;
 
-                            this.$emit('processing', 'address');
+                            this.$emit('failed', 'address', error);
 
-                            if (error.response.status == 422) {
+                            if (error.response?.status == 422) {
                                 setErrors(error.response.data.errors);
                             }
                         });

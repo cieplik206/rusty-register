@@ -860,10 +860,14 @@ impl Cart {
     }
 
     pub(crate) async fn collect_quote(&self) -> laravel::Result<Option<Quote>> {
-        self.collect_with_method(None).await
+        self.collect_with_method(None, false).await
     }
 
-    pub(super) async fn collect_with_method(&self, requested: Option<&str>) -> laravel::Result<Option<Quote>> {
+    pub(crate) async fn collect_with_method(
+        &self,
+        requested: Option<&str>,
+        confirming: bool,
+    ) -> laravel::Result<Option<Quote>> {
         let Some(current) = self.current().await? else {
             return Ok(None);
         };
@@ -878,7 +882,7 @@ impl Cart {
                 return Ok(None);
             };
             self.hold(Some(locked));
-            if !self.validate_items().await? {
+            if !self.validate_items_for_quote(confirming).await? {
                 self.refresh_cart().await?;
             }
             let Some(cart) = self.held() else { return Ok(None) };
@@ -897,6 +901,25 @@ impl Cart {
                 return Ok(None);
             }
             let totals = &quote.cart;
+            if cart.shipping_method != totals.shipping_method
+                && let Some(mut address) = CartAddress::query()
+                    .filter(
+                        CartAddress::cart_id.eq(cart.id)
+                            & CartAddress::address_type.eq(CartAddress::ADDRESS_TYPE_SHIPPING),
+                    )
+                    .lock_for_update()
+                    .first()
+                    .await?
+                && let Some(mut additional) = address.additional.clone()
+                && let Some((_, choice)) = shipping::registry::selection(cart.shipping_method.as_deref(), &additional)
+                && let Some(fields) = additional.as_object_mut()
+                && fields.remove(choice.key).is_some()
+            {
+                update!(address {
+                    additional: Some(additional)
+                })
+                .await?;
+            }
             shipping::replace_rates(self, &cart, quote.offers.iter().map(|o| o.rate.clone()).collect()).await?;
             update!(cart {
                 shipping_method: totals.shipping_method.clone(),
@@ -933,6 +956,10 @@ impl Cart {
     /// Port of `Webkul\Checkout\Cart::validateItems`: drop the items that can no longer be bought
     /// (`checkout.cart.validate.items.*`), removing an emptied cart.
     pub async fn validate_items(&self) -> laravel::Result<bool> {
+        self.validate_items_for_quote(false).await
+    }
+
+    async fn validate_items_for_quote(&self, confirming: bool) -> laravel::Result<bool> {
         let Some(cart) = self.current().await? else {
             return Ok(false);
         };
@@ -960,6 +987,9 @@ impl Cart {
                 .is_none_or(|validation| validation.is_item_inactive());
 
             if item_inactive {
+                if confirming {
+                    laravel::validation::invalid!(items => trans("shop::app.checkout.cart.inactive", &[]));
+                }
                 self.remove_item(item.id).await?;
 
                 is_invalid = true;
