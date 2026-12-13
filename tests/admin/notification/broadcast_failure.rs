@@ -1,24 +1,22 @@
 //! Port of `packages/Webkul/Admin/tests/Feature/Notification/BroadcastFailureTest.php`.
 //!
-//! PHP registers a `failing` broadcaster whose every broadcast throws `The broadcaster is
-//! unreachable.`. The Rust framework has no custom broadcasters, so the application broadcasts to a
-//! Reverb server on a port nothing listens on instead.
+//! Fail the Reverb HTTP request so the real listener handles a connection failure.
 
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
 use app::models::notification::Notification;
 use app::notification::listeners::order;
+use laravel::http::client;
 use laravel::testing::prelude::*;
 use serde_json::json;
 use tracing::field::{Field, Visit};
+use tracing::instrument::WithSubscriber;
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Level, Metadata, Subscriber};
 
 use crate::support::order::{OrderItemEntry, create_order};
 
-/// `Broadcast::extend('failing', ...)` with `broadcasting.default` set to it: every broadcast
-/// fails because the broadcaster cannot be reached.
 fn app_with_unreachable_broadcaster() -> Application {
     app::testing::configure()
         .with_envs([
@@ -26,14 +24,25 @@ fn app_with_unreachable_broadcaster() -> Application {
             ("REVERB_APP_KEY", "test-key"),
             ("REVERB_APP_SECRET", "test-secret"),
             ("REVERB_APP_ID", "test-id"),
-            ("REVERB_HOST", "127.0.0.1"),
-            ("REVERB_PORT", "9"),
+            ("REVERB_HOST", "reverb.test"),
+            ("REVERB_PORT", "8080"),
             ("REVERB_SCHEME", "http"),
         ])
         .create()
 }
 
-/// The `error` messages logged while it is the thread's subscriber, for `Log::shouldReceive('error')`.
+async fn failed_broadcast(action: impl Future<Output = laravel::Result<()>>) -> laravel::Result<Vec<String>> {
+    let http = client::fake().with("reverb.test:8080/apps/test-id/events*", client::failed_connection());
+    let log = ErrorLog::default();
+
+    // All four tests hit the same error! callsite. Whichever thread registers it first
+    // must have an interested subscriber, otherwise tracing can cache Interest::never().
+    action.with_subscriber(log.clone()).await?;
+
+    http.assert_sent_count(1);
+    Ok(log.messages())
+}
+
 #[derive(Clone, Default)]
 struct ErrorLog {
     messages: Arc<Mutex<Vec<String>>>,
@@ -99,7 +108,7 @@ async fn should_still_record_the_notification_when_the_broadcaster_is_unreachabl
 ) -> laravel::Result<()> {
     let order = create_order(json!({}), vec![OrderItemEntry::default()], None).await?;
 
-    order::create_order(&order).await?;
+    failed_broadcast(order::create_order(&order)).await?;
 
     assert!(
         Notification::query()
@@ -114,7 +123,7 @@ async fn should_still_record_the_notification_when_the_broadcaster_is_unreachabl
 async fn should_not_let_an_unreachable_broadcaster_fail_order_creation(_app: Application) -> laravel::Result<()> {
     let order = create_order(json!({}), vec![OrderItemEntry::default()], None).await?;
 
-    order::create_order(&order).await?;
+    failed_broadcast(order::create_order(&order)).await?;
     Ok(())
 }
 
@@ -124,26 +133,19 @@ async fn should_not_let_an_unreachable_broadcaster_fail_an_order_status_update(
 ) -> laravel::Result<()> {
     let order = create_order(json!({}), vec![OrderItemEntry::default()], None).await?;
 
-    order::update_order(&order).await?;
+    failed_broadcast(order::update_order(&order)).await?;
     Ok(())
 }
 
 #[laravel::test(app = app_with_unreachable_broadcaster)]
 async fn should_log_the_reason_a_notification_was_not_broadcast(_app: Application) -> laravel::Result<()> {
-    let log = ErrorLog::default();
-    let guard = tracing::dispatcher::set_default(&tracing::Dispatch::new(log.clone()));
-    // A parallel test can hit the same `error!` call site first, with no subscriber that wants it,
-    // and cache "never" for it while this subscriber is still being registered.
-    tracing::callsite::rebuild_interest_cache();
+    let order = create_order(json!({}), vec![OrderItemEntry::default()], None).await?;
 
-    order::update_order(&create_order(json!({}), vec![OrderItemEntry::default()], None).await?).await?;
+    let messages = failed_broadcast(order::update_order(&order)).await?;
 
-    drop(guard);
-
-    let messages = log.messages();
     assert_eq!(messages.len(), 1, "expected one error to be logged, got {messages:?}");
     assert!(
-        messages[0].contains("Notification Broadcast Failed"),
+        messages[0].contains("Notification Broadcast Failed: couldn't send the broadcast to Reverb"),
         "expected the error to give the reason the notification was not broadcast, got {:?}",
         messages[0]
     );
