@@ -447,7 +447,8 @@ async fn an_unavailable_method_never_reaches_its_gateway(app: Application) -> la
     shopper
         .post_json(route("shop.checkout.onepage.orders.store"), json!({}))
         .await
-        .assert_status(500);
+        .assert_status(409)
+        .assert_json_path("cart.payment_method", "contract_off");
 
     app.assert_database_missing("orders", json!({ "cart_id": cart_id }))
         .await;

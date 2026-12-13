@@ -2,7 +2,7 @@
 //! shipping and payment methods, moving wishlist items in, and whether the cart may check out.
 
 use laravel::db;
-use laravel::model::{create, update};
+use laravel::model::create;
 use serde_json::{Map, Value};
 
 use super::cart::Cart;
@@ -10,32 +10,12 @@ use crate::customer::events::{WishlistItemDeleted, WishlistItemDeleting};
 use crate::models::checkout::{Cart as CartModel, CartItem, CartPayment};
 use crate::models::customer::Wishlist;
 use crate::models::product::Product;
-use crate::shipping;
 use crate::support::core::{self, config::is_truthy};
 
 impl Cart {
     /// Port of `Webkul\Checkout\Cart::saveShippingMethod`: choose a method the carriers offer.
     pub async fn save_shipping_method(&self, shipping_method_code: &str) -> laravel::Result<bool> {
-        let Some(_) = self.get_cart().await? else {
-            return Ok(false);
-        };
-
-        if !shipping::is_method_code_exists(self, shipping_method_code).await? {
-            return Ok(false);
-        }
-
-        let Some(mut cart) = self.get_cart().await? else {
-            return Ok(false);
-        };
-
-        update!(cart {
-            shipping_method: Some(shipping_method_code.to_owned())
-        })
-        .await?;
-
-        self.replace_held(cart);
-
-        Ok(true)
+        Ok(self.collect_with_method(Some(shipping_method_code)).await?.is_some())
     }
 
     /// Port of `Webkul\Checkout\Cart::savePaymentMethod`: the cart's payment, replaced by one of

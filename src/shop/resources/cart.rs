@@ -3,7 +3,9 @@
 use serde_json::{Map, Value, json};
 
 use crate::checkout::cart::UnsavedCartAddress;
+use crate::checkout::quote::{Delivery, Quote};
 use crate::checkout::{float, float_or_zero};
+use crate::models::checkout::CartShippingRate;
 use crate::models::checkout::{Cart, CartAddress, CartItem};
 use crate::models::product::Product;
 use crate::product::helpers::product_image;
@@ -12,6 +14,7 @@ use crate::support::core::{self, config::display, config::is_truthy};
 use crate::support::php;
 use crate::support::translator::trans;
 use crate::tax;
+use sha2::{Digest, Sha256};
 
 /// A decimal amount as the cart holds it once its totals were collected: a PHP float.
 fn amount(value: f64) -> Value {
@@ -25,10 +28,30 @@ pub async fn cart_resource(cart: &Cart) -> laravel::Result<Value> {
 
 /// `new CartResource($cart)` of a cart whose address relations were set to an unsaved address.
 pub async fn cart_resource_with(cart: &Cart, unsaved_address: Option<&UnsavedCartAddress>) -> laravel::Result<Value> {
-    let core = core::load().await?;
+    let items = cart.items().order_by(CartItem::id).get().await?;
+    let rate = cart.selected_shipping_rate().await?;
+    render(cart, &items, rate.as_ref(), unsaved_address).await
+}
 
-    let items = cart.items().get().await?;
-    let selected_shipping_rate = cart.selected_shipping_rate().await?;
+pub async fn quote_resource(quote: &Quote, address: Option<&UnsavedCartAddress>) -> laravel::Result<Value> {
+    let selected = quote.selected();
+    let mut value = render(&quote.cart, &quote.items, selected.map(|o| &o.rate), address).await?;
+    value["have_stockable_items"] = json!(quote.delivery != Delivery::NotRequired);
+    value["delivery_state"] = json!(quote.delivery);
+    value["charge_is_current"] = json!(selected.is_some() || quote.delivery == Delivery::NotRequired);
+    value["suggested_method"] = json!(quote.suggested().map(|o| &o.rate.method));
+    value["shipping_charge"] = json!(selected.and_then(|o| o.charge.to_f64()));
+    value["formatted_shipping_charge"] = json!(selected.map(|o| core::current().format_price(o.charge.to_f64(), None)));
+    Ok(value)
+}
+
+async fn render(
+    cart: &Cart,
+    items: &[CartItem],
+    selected_shipping_rate: Option<&CartShippingRate>,
+    unsaved_address: Option<&UnsavedCartAddress>,
+) -> laravel::Result<Value> {
+    let core = core::load().await?;
     let billing_address = cart.billing_address().first().await?;
     let shipping_address = cart.shipping_address().first().await?;
     let payment = cart.payment().first().await?;
@@ -85,7 +108,7 @@ pub async fn cart_resource_with(cart: &Cart, unsaved_address: Option<&UnsavedCar
     let grand_total = float_or_zero(cart.grand_total.as_ref());
 
     let mut item_resources = Vec::new();
-    for item in &items {
+    for item in items {
         item_resources.push(cart_item_resource(item).await?);
     }
 
@@ -100,7 +123,58 @@ pub async fn cart_resource_with(cart: &Cart, unsaved_address: Option<&UnsavedCar
         None => Value::Null,
     };
 
+    let lines: Vec<_> = items
+        .iter()
+        .map(|item| {
+            json!([
+                item.id,
+                item.product_id,
+                item.quantity,
+                item.total_incl_tax.normalized(),
+                item.discount_amount.normalized()
+            ])
+        })
+        .collect();
+    // Delivery metadata can be completed independently after the payment step.
+    let destination = |address: &CartAddress| {
+        json!([
+            address.id,
+            address.address,
+            address.city,
+            address.country,
+            address.state,
+            address.postcode,
+            address.first_name,
+            address.last_name,
+            address.phone,
+            address.email
+        ])
+    };
+    let snapshot = json!([
+        cart.id,
+        cart.customer_id,
+        cart.channel_id,
+        core.current_channel_code(),
+        cart.cart_currency_code,
+        cart.shipping_method,
+        payment_method,
+        cart.coupon_code,
+        lines,
+        sub_total,
+        sub_total_incl_tax,
+        shipping_amount_incl_tax,
+        discount_amount,
+        tax_total,
+        grand_total,
+        address_resource(billing_address.as_ref()),
+        shipping_address.as_ref().map(destination)
+    ]);
+    let version = hex::encode(Sha256::digest(serde_json::to_vec(&snapshot)?));
     Ok(json!({
+        "quote_version": version,
+        "cart_currency_code": cart.cart_currency_code,
+        "charge_is_current": selected_shipping_rate.is_some() || !cart.have_stockable_items().await?,
+        "formatted_shipping_charge": selected_shipping_rate.map(|r| core.format_price((&r.price_incl_tax - &r.discount_amount).to_f64(),None)),
         "id": cart.id,
         "is_guest": cart.is_guest,
         "customer_id": cart.customer_id,

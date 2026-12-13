@@ -237,6 +237,7 @@ async fn tax_shipping_based_on(based_on: &str, shipping_tax_category_id: u32) ->
     set_config(&[
         ("sales.taxes.calculation.based_on", json!(based_on)),
         ("sales.taxes.categories.shipping", json!(shipping_tax_category_id)),
+        ("sales.carriers.flatrate.default_rate", json!("50")),
     ])
     .await
 }

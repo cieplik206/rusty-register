@@ -5,6 +5,7 @@ pub mod cart_address;
 pub mod cart_checkout;
 pub mod cart_tax;
 pub mod events;
+pub mod quote;
 
 use laravel::numeric::Decimal;
 

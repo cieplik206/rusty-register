@@ -22,9 +22,12 @@ impl Carrier {
 
     /// Port of `AbstractShipping::isAvailable`: whether the carrier is switched on.
     pub async fn is_available(&self) -> laravel::Result<bool> {
-        Ok(core::load()
-            .await?
-            .config_flag(&format!("sales.carriers.{}.active", self.code)))
+        let core = core::load().await?;
+        Ok(core::config::is_truthy(&core.config_data_in(
+            &format!("sales.carriers.{}.active", self.code),
+            core.current_channel_code(),
+            None,
+        )))
     }
 
     /// Port of `AbstractShipping::getMethod`: `{code}_{code}`.
@@ -34,9 +37,12 @@ impl Carrier {
 
     /// Port of `AbstractShipping::getConfigData`, as text.
     pub async fn config_str(&self, field: &str) -> laravel::Result<String> {
-        Ok(core::load()
-            .await?
-            .config_str(&format!("sales.carriers.{}.{field}", self.code)))
+        let core = core::load().await?;
+        Ok(core::config::display(&core.config_data_in(
+            &format!("sales.carriers.{}.{field}", self.code),
+            core.current_channel_code(),
+            None,
+        )))
     }
 
     /// A rate of the carrier at no charge, titled as configured (`new CartShippingRate`).
@@ -87,7 +93,12 @@ impl FlatRate {
         }
 
         let core = core::load().await?;
-        let default_rate = to_number(&core.config_data("sales.carriers.flatrate.default_rate")).unwrap_or(0.0);
+        let default_rate = to_number(&core.config_data_in(
+            "sales.carriers.flatrate.default_rate",
+            core.current_channel_code(),
+            None,
+        ))
+        .ok_or_else(|| laravel::Error::msg("Missing flat rate"))?;
 
         let mut rate = carrier.rate().await?;
         let mut price = 0.0;

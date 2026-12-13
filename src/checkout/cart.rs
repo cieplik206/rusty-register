@@ -11,6 +11,7 @@ use super::events::{
     CartItemUpdating, CartItemsTaxCalculated, CartItemsTaxCalculating, CartItemsValidated, CartItemsValidating,
     CartShippingTaxCalculated, CartShippingTaxCalculating, CartTotalsCollected, CartTotalsCollecting,
 };
+use super::quote::Quote;
 use super::{cart_address, cart_tax, decimal, float, float_or_zero};
 use crate::customer::events::{WishlistItemCreated, WishlistItemCreating, WishlistItemUpdated, WishlistItemUpdating};
 use crate::models::checkout::{Cart as CartModel, CartAddress, CartItem};
@@ -21,7 +22,6 @@ use crate::product::type_instance::{CartRequestRefused, type_instance};
 use crate::product::types;
 use crate::shipping;
 use crate::support::core::{self, config::is_truthy};
-use crate::support::php;
 use crate::support::translator::trans;
 use crate::tax;
 
@@ -625,7 +625,7 @@ impl Cart {
 
         self.set_customer_personnel_details().await?;
 
-        self.reset_shipping_method().await?;
+        shipping::remove_all_shipping_rates(self).await?;
 
         Ok(())
     }
@@ -855,55 +855,79 @@ impl Cart {
     /// Port of `Webkul\Checkout\Cart::collectTotals`: total the cart again
     /// (`checkout.cart.collect.totals.*`).
     pub async fn collect_totals(&self) -> laravel::Result<&Self> {
-        if !self.validate_items().await? {
-            self.refresh_cart().await?;
-        }
-
-        let Some(cart) = self.held() else {
-            return Ok(self);
-        };
-
-        CartTotalsCollecting { cart }.dispatch().await?;
-
-        self.calculate_items_tax().await?;
-
-        self.calculate_shipping_tax().await?;
-
-        self.refresh_cart().await?;
-
-        let Some(mut cart) = self.held() else {
-            return Ok(self);
-        };
-
-        let totals = Totals::of(&cart).await?;
-        let cart_currency_code = core::load().await?.current_currency_code();
-
-        update!(cart {
-            sub_total: decimal(totals.sub_total),
-            base_sub_total: decimal(totals.base_sub_total),
-            sub_total_incl_tax: decimal(totals.sub_total_incl_tax),
-            base_sub_total_incl_tax: decimal(totals.base_sub_total_incl_tax),
-            grand_total: decimal(totals.grand_total),
-            base_grand_total: decimal(totals.base_grand_total),
-            tax_total: decimal(totals.tax_total),
-            base_tax_total: decimal(totals.base_tax_total),
-            discount_amount: decimal(totals.discount_amount),
-            base_discount_amount: decimal(totals.base_discount_amount),
-            shipping_amount: decimal(totals.shipping_amount),
-            base_shipping_amount: decimal(totals.base_shipping_amount),
-            shipping_amount_incl_tax: decimal(totals.shipping_amount_incl_tax),
-            base_shipping_amount_incl_tax: decimal(totals.base_shipping_amount_incl_tax),
-            items_qty: decimal(totals.items_qty),
-            items_count: totals.items_count,
-            cart_currency_code: cart_currency_code,
-        })
-        .await?;
-
-        self.hold(Some(cart.clone()));
-
-        CartTotalsCollected { cart }.dispatch().await?;
-
+        self.collect_quote().await?;
         Ok(self)
+    }
+
+    pub(crate) async fn collect_quote(&self) -> laravel::Result<Option<Quote>> {
+        self.collect_with_method(None).await
+    }
+
+    pub(super) async fn collect_with_method(&self, requested: Option<&str>) -> laravel::Result<Option<Quote>> {
+        let Some(current) = self.current().await? else {
+            return Ok(None);
+        };
+        db::transaction(async |_| {
+            let Some(locked) = CartModel::query()
+                .filter(CartModel::id.eq(current.id))
+                .lock_for_update()
+                .first()
+                .await?
+            else {
+                self.forget_cart();
+                return Ok(None);
+            };
+            self.hold(Some(locked));
+            if !self.validate_items().await? {
+                self.refresh_cart().await?;
+            }
+            let Some(cart) = self.held() else { return Ok(None) };
+            CartTotalsCollecting { cart }.dispatch().await?;
+            self.calculate_items_tax().await?;
+            self.refresh_cart().await?;
+            let Some(mut cart) = self.held() else { return Ok(None) };
+            CartShippingTaxCalculating { cart: cart.clone() }.dispatch().await?;
+            let items = cart.items().order_by(CartItem::id).get().await?;
+            let mut candidate = cart.clone();
+            if let Some(method) = requested {
+                candidate.shipping_method = Some(method.to_owned());
+            }
+            let quote = self.price(candidate, items).await?;
+            if requested.is_some() && quote.selected().is_none() {
+                return Ok(None);
+            }
+            let totals = &quote.cart;
+            shipping::replace_rates(self, &cart, quote.offers.iter().map(|o| o.rate.clone()).collect()).await?;
+            update!(cart {
+                shipping_method: totals.shipping_method.clone(),
+                sub_total: totals.sub_total.clone(),
+                base_sub_total: totals.base_sub_total.clone(),
+                sub_total_incl_tax: totals.sub_total_incl_tax.clone(),
+                base_sub_total_incl_tax: totals.base_sub_total_incl_tax.clone(),
+                grand_total: totals.grand_total.clone(),
+                base_grand_total: totals.base_grand_total.clone(),
+                tax_total: totals.tax_total.clone(),
+                base_tax_total: totals.base_tax_total.clone(),
+                discount_amount: totals.discount_amount.clone(),
+                base_discount_amount: totals.base_discount_amount.clone(),
+                shipping_amount: totals.shipping_amount.clone(),
+                base_shipping_amount: totals.base_shipping_amount.clone(),
+                shipping_amount_incl_tax: totals.shipping_amount_incl_tax.clone(),
+                base_shipping_amount_incl_tax: totals.base_shipping_amount_incl_tax.clone(),
+                items_qty: totals.items_qty.clone(),
+                items_count: totals.items_count,
+                cart_currency_code: totals.cart_currency_code.clone(),
+                applied_cart_rule_ids: totals.applied_cart_rule_ids.clone(),
+            })
+            .await?;
+            self.hold(Some(cart.clone()));
+            CartShippingTaxCalculated { cart }.dispatch().await?;
+            self.refresh_cart().await?;
+            let Some(cart) = self.held() else { return Ok(None) };
+            CartTotalsCollected { cart }.dispatch().await?;
+            Ok(Some(quote))
+        })
+        .await
     }
 
     /// Port of `Webkul\Checkout\Cart::validateItems`: drop the items that can no longer be bought
@@ -1006,15 +1030,6 @@ impl Cart {
     /// `$this->cart`.
     fn held(&self) -> Option<CartModel> {
         self.lock().cart.clone()
-    }
-
-    /// Holds the cart again after a write elsewhere in the facade saved the held model itself, so
-    /// the relations set on it stay.
-    pub(super) fn replace_held(&self, cart: CartModel) {
-        let mut held = self.lock();
-
-        held.initialized = true;
-        held.cart = Some(cart);
     }
 
     /// `$this->cart = $cart`: a model read afresh, without the relations set on the last one.
@@ -1580,106 +1595,4 @@ fn error(code: &str, message: String) -> Map<String, Value> {
 /// `(int) $value`.
 fn php_int(value: &Value) -> u32 {
     to_number(value).map_or(0, |number| number.trunc().max(0.0) as u32)
-}
-
-/// The totals `resetTotals`, `sumItemTotals`, `applySelectedShippingRate` and `roundTotals` work
-/// out for a cart.
-struct Totals {
-    sub_total: f64,
-    base_sub_total: f64,
-    sub_total_incl_tax: f64,
-    base_sub_total_incl_tax: f64,
-    grand_total: f64,
-    base_grand_total: f64,
-    tax_total: f64,
-    base_tax_total: f64,
-    discount_amount: f64,
-    base_discount_amount: f64,
-    shipping_amount: f64,
-    base_shipping_amount: f64,
-    shipping_amount_incl_tax: f64,
-    base_shipping_amount_incl_tax: f64,
-    items_qty: f64,
-    items_count: i32,
-}
-
-impl Totals {
-    async fn of(cart: &CartModel) -> laravel::Result<Self> {
-        let mut totals = Totals {
-            sub_total: 0.0,
-            base_sub_total: 0.0,
-            sub_total_incl_tax: 0.0,
-            base_sub_total_incl_tax: 0.0,
-            grand_total: 0.0,
-            base_grand_total: 0.0,
-            tax_total: 0.0,
-            base_tax_total: 0.0,
-            discount_amount: 0.0,
-            base_discount_amount: 0.0,
-            shipping_amount: 0.0,
-            base_shipping_amount: 0.0,
-            shipping_amount_incl_tax: 0.0,
-            base_shipping_amount_incl_tax: 0.0,
-            items_qty: 0.0,
-            items_count: 0,
-        };
-
-        let items = cart.items().order_by(CartItem::id).get().await?;
-
-        for item in &items {
-            totals.discount_amount += float(&item.discount_amount);
-            totals.base_discount_amount += float(&item.base_discount_amount);
-
-            totals.tax_total += float_or_zero(item.tax_amount.as_ref());
-            totals.base_tax_total += float_or_zero(item.base_tax_amount.as_ref());
-
-            totals.sub_total += float(&item.total);
-            totals.base_sub_total += float(&item.base_total);
-
-            totals.sub_total_incl_tax += float(&item.total_incl_tax);
-            totals.base_sub_total_incl_tax += float(&item.base_total_incl_tax);
-
-            totals.items_qty += f64::from(item.quantity);
-        }
-
-        totals.items_count = i32::try_from(items.len()).unwrap_or(i32::MAX);
-
-        totals.grand_total = totals.sub_total + totals.tax_total - totals.discount_amount;
-        totals.base_grand_total = totals.base_sub_total + totals.base_tax_total - totals.base_discount_amount;
-
-        if let Some(shipping) = cart.selected_shipping_rate().await? {
-            let price = shipping.price.unwrap_or_default();
-            let base_price = shipping.base_price.unwrap_or_default();
-
-            totals.tax_total += float(&shipping.tax_amount);
-            totals.base_tax_total += float(&shipping.base_tax_amount);
-
-            totals.shipping_amount = price;
-            totals.base_shipping_amount = base_price;
-
-            totals.shipping_amount_incl_tax = float(&shipping.price_incl_tax);
-            totals.base_shipping_amount_incl_tax = float(&shipping.base_price_incl_tax);
-
-            totals.grand_total += float(&shipping.tax_amount) + price - float(&shipping.discount_amount);
-            totals.base_grand_total +=
-                float(&shipping.base_tax_amount) + base_price - float(&shipping.base_discount_amount);
-
-            totals.discount_amount += float(&shipping.discount_amount);
-            totals.base_discount_amount += float(&shipping.base_discount_amount);
-        }
-
-        totals.discount_amount = php::round(totals.discount_amount, 2);
-        totals.base_discount_amount = php::round(totals.base_discount_amount, 2);
-
-        totals.sub_total = php::round(totals.sub_total, 2);
-        totals.base_sub_total = php::round(totals.base_sub_total, 2);
-
-        totals.sub_total_incl_tax = php::round(totals.sub_total_incl_tax, 2);
-        totals.base_sub_total_incl_tax = php::round(totals.base_sub_total_incl_tax, 2);
-
-        totals.grand_total = php::round(totals.grand_total, 2);
-        totals.base_grand_total = php::round(totals.base_grand_total, 2);
-
-        Ok(totals)
-    }
 }

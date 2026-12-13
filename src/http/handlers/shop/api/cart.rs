@@ -16,8 +16,7 @@ use crate::models::cart_rule::{CartRule, CartRuleCoupon};
 use crate::models::product::Product;
 use crate::product::customizable_files;
 use crate::product::type_instance::InsufficientProductInventory;
-use crate::shipping;
-use crate::shop::resources::cart::{cart_resource, cart_resource_with};
+use crate::shop::resources::cart::{cart_resource, quote_resource};
 use crate::shop::resources::product_resource;
 use crate::support::core::{self, config::is_truthy};
 use crate::support::routes;
@@ -35,13 +34,11 @@ async fn cart_data() -> laravel::Result<Value> {
 pub async fn index(session: Session) -> laravel::Result<Response> {
     let cart = cart().await;
 
-    if cart.get_cart().await?.is_none() {
-        return Ok(json_resource(json!({ "data": null })));
-    }
-
-    cart.collect_totals().await?;
-
-    let mut response = json!({ "data": cart_data().await? });
+    let data = match cart.quote().await? {
+        Some(quote) => quote_resource(&quote, None).await?,
+        None => Value::Null,
+    };
+    let mut response = json!({ "data": data });
 
     if session.has("info") {
         response["message"] = json!(session.get::<Value>("info"));
@@ -255,7 +252,6 @@ pub async fn update() -> laravel::Result<Response> {
 
     let updated = async {
         cart.update_items(input.clone()).await?;
-        cart.collect_totals().await?;
 
         let model = cart.get_cart().await?;
         let data = match model {
@@ -381,30 +377,17 @@ pub async fn estimate_shipping_methods() -> laravel::Result<Response> {
         postcode: Some(core::config::display(&input["postcode"])),
     };
 
-    cart.set_cart(model).await?;
-    cart.set_unsaved_address(address.clone());
-
-    if input.get("shipping_method").is_some() {
-        cart.save_shipping_method(&core::config::display(&input["shipping_method"]))
-            .await?;
+    let mut estimate = model;
+    if let Some(method) = input.get("shipping_method") {
+        estimate.shipping_method = Some(core::config::display(method));
     }
-
-    cart.collect_totals().await?;
-
-    let Some(model) = cart.get_cart().await? else {
-        return Err(laravel::Error::msg("Call to a member function setRelation() on null"));
-    };
-
+    cart.set_cart(estimate).await?;
     cart.set_unsaved_address(address.clone());
-
-    let cart_resource = cart_resource_with(&model, Some(&address)).await?;
-
-    let shipping_methods = match shipping::collect_rates(&cart).await? {
-        Some(rates) => match onepage::shipping_methods(&rates).await? {
-            Value::Object(methods) => methods.into_iter().map(|(_, method)| method).collect(),
-            _ => Vec::new(),
-        },
-        None => Vec::new(),
+    let quote = cart.quote().await?.ok_or_else(|| laravel::abort(404))?;
+    let cart_resource = quote_resource(&quote, Some(&address)).await?;
+    let shipping_methods: Vec<_> = match onepage::shipping_methods(&quote.methods()).await? {
+        Value::Object(methods) => methods.into_iter().map(|(_, method)| method).collect(),
+        _ => Vec::new(),
     };
 
     Ok(json_resource(json!({

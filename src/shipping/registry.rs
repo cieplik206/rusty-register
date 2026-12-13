@@ -4,6 +4,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use laravel::config::Config;
+use laravel::numeric::Decimal;
 
 use super::ShippingMethod;
 use crate::checkout::cart::Cart;
@@ -14,6 +15,10 @@ pub type CarrierFuture<'a, T> = Pin<Box<dyn Future<Output = laravel::Result<T>> 
 pub trait ShippingCarrier: Send + Sync + 'static {
     fn code(&self) -> &str;
     fn listing(&self) -> CarrierFuture<'_, Option<ShippingMethod>>;
+    /// Gross merchandise after discounts, in the base currency of the current quote.
+    fn calculate_for<'a>(&'a self, cart: &'a Cart, _goods: &'a Decimal) -> CarrierFuture<'a, Option<CartShippingRate>> {
+        self.calculate(cart)
+    }
     fn calculate<'a>(&'a self, cart: &'a Cart) -> CarrierFuture<'a, Option<CartShippingRate>>;
 }
 
@@ -35,4 +40,18 @@ pub(super) fn all() -> Vec<Arc<dyn ShippingCarrier>> {
         .get::<Carriers>()
         .map(|carriers| carriers.0.clone())
         .unwrap_or_default()
+}
+
+#[derive(Clone)]
+struct AllowedCarriers(Vec<String>);
+
+/// Restrict this application to a set of carrier codes, including built-ins.
+pub fn allow_only(config: &mut Config, codes: &[&str]) {
+    config.set(AllowedCarriers(codes.iter().map(|code| (*code).to_owned()).collect()));
+}
+
+pub(super) fn allowed(code: &str) -> bool {
+    laravel::config()
+        .get::<AllowedCarriers>()
+        .is_none_or(|list| list.0.iter().any(|entry| entry == code))
 }

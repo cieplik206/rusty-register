@@ -492,3 +492,97 @@ async fn a_method_accepting_another_currency_is_neither_listed_nor_placed(app: A
 
     Ok(())
 }
+
+#[derive(Default)]
+struct Recorded(std::sync::Mutex<Vec<(u32, String, String)>>);
+
+impl Gateway for Recorded {
+    fn code(&self) -> &str {
+        "recorded"
+    }
+    fn is_available<'a>(&'a self, _: &'a Cart) -> GatewayFuture<'a, bool> {
+        Box::pin(async { Ok(true) })
+    }
+    fn listing(&self) -> GatewayFuture<'_, Listing> {
+        Box::pin(async {
+            Ok(Listing {
+                title: "Recorded".into(),
+                ..Listing::default()
+            })
+        })
+    }
+    fn checkout_redirect<'a>(&'a self, order: &'a Order) -> GatewayFuture<'a, String> {
+        Box::pin(async move {
+            self.0.lock().unwrap().push((
+                order.id,
+                order.grand_total.as_ref().unwrap().normalized().to_string(),
+                order.order_currency_code.clone().unwrap(),
+            ));
+            Ok(route("shop.checkout.onepage.success"))
+        })
+    }
+}
+struct Recorder(Arc<Recorded>);
+impl ServiceProvider for Recorder {
+    fn register(&self, app: &mut Registrar) {
+        gateways::register(app, self.0.clone());
+    }
+}
+
+static RECORDS: std::sync::OnceLock<Arc<Recorded>> = std::sync::OnceLock::new();
+fn app_with_recorder() -> Application {
+    app::testing::configure()
+        .with_providers(|providers| {
+            providers.add(Recorder(RECORDS.get_or_init(Arc::default).clone()));
+        })
+        .create()
+}
+
+#[laravel::test(app = app_with_recorder)]
+async fn stale_reviews_never_reach_the_gateway(app: Application) -> laravel::Result<()> {
+    let shopper = Shopper::new(&app);
+    let product = create_simple_product(json!({"price":{"float_value":40}})).await?;
+    let id = shopper
+        .prepare_cart_for_checkout(product, json!({}), "flatrate_flatrate", Some("recorded"), 1)
+        .await?;
+    let review = shopper.get_json(route("shop.checkout.onepage.summary")).await.json();
+    let version = &review["data"]["quote_version"];
+    let item = CartModel::find_or_fail(id).await?.items().first().await?.unwrap();
+    shopper
+        .put_json(
+            route("shop.api.checkout.cart.update"),
+            json!({"qty":{item.id.to_string():2}}),
+        )
+        .await
+        .assert_ok();
+    let submit = |v: Value| shopper.post_json(route("shop.checkout.onepage.orders.store"), json!({"quote_version":v}));
+    let conflict = submit(version.clone()).await;
+    conflict.assert_status(409).assert_json_path("cart.grand_total", 100.0);
+    set_config(&[("sales.carriers.flatrate.default_rate", json!("12"))]).await?;
+    let changed = submit(conflict.json()["cart"]["quote_version"].clone()).await;
+    changed.assert_status(409).assert_json_path("cart.grand_total", 104.0);
+    let confirmed = changed.json()["cart"]["quote_version"].clone();
+    set_config(&[("sales.carriers.flatrate.active", json!("0"))]).await?;
+    submit(confirmed.clone())
+        .await
+        .assert_status(409)
+        .assert_json_path("cart.charge_is_current", false);
+    app.assert_database_count("orders", 0).await;
+    let calls = &RECORDS.get().unwrap().0;
+    assert!(calls.lock().unwrap().is_empty());
+
+    set_config(&[("sales.carriers.flatrate.active", json!("1"))]).await?;
+    submit(confirmed.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("data.redirect", true);
+    submit(confirmed).await.assert_ok();
+    let orders = Order::query().filter(Order::cart_id.eq(id as i32)).get().await?;
+    assert_eq!(orders.len(), 1);
+    let currency = changed.json()["cart"]["cart_currency_code"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(*calls.lock().unwrap(), [(orders[0].id, "104".to_owned(), currency)]);
+    Ok(())
+}

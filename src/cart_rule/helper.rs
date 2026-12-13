@@ -9,7 +9,7 @@ use laravel::model::update;
 use crate::checkout::events::CartTotalsCollecting;
 use crate::checkout::{decimal, float};
 use crate::models::cart_rule::{CartRule, CartRuleCoupon, CartRuleCouponUsage, CartRuleCustomer};
-use crate::models::checkout::{Cart, CartItem};
+use crate::models::checkout::{Cart, CartItem, CartShippingRate};
 use crate::models::product::Product;
 use crate::product::types;
 use crate::rule::validator::{RuleEntity, Validator};
@@ -76,24 +76,25 @@ fn cart_rule_query_for(customer_group_id: Option<u32>, channel_id: Option<u32>) 
         .order_by(CartRule::sort_order)
 }
 
-/// Port of `Webkul\CartRule\Helpers\CartRule::collect`: discount the cart's items and its selected
-/// shipping by the cart rules that apply, and drop a coupon code no applied rule carries.
+/// Apply merchandise rules before carriers quote. Shipping rules run on each fresh offer.
 pub async fn collect(cart: &Cart) -> laravel::Result<()> {
+    rules(cart).await?.collect().await
+}
+
+pub(crate) async fn rules(cart: &Cart) -> laravel::Result<CartRuleHelper> {
     let core = core::load().await?;
     let customer_group_id = crate::customer::current_group().await?.id;
     let channel_id = core.current_channel().map(|channel| channel.id);
 
     let cart_rules = cart_rule_query_for(Some(customer_group_id), channel_id).get().await?;
 
-    let mut helper = CartRuleHelper {
+    Ok(CartRuleHelper {
         cart: cart.clone(),
         cart_rules,
         can_process_rule_cache: HashMap::new(),
         item_totals: HashMap::new(),
         validator: Validator,
-    };
-
-    helper.collect().await
+    })
 }
 
 /// `$this->itemTotals[$rule->id]`: the base price of the items a `cart_fixed` rule discounts, and
@@ -104,7 +105,7 @@ struct ItemTotals {
 }
 
 /// The state `Webkul\CartRule\Helpers\CartRule` keeps while collecting one cart.
-struct CartRuleHelper {
+pub(crate) struct CartRuleHelper {
     cart: Cart,
     cart_rules: Vec<CartRule>,
     can_process_rule_cache: HashMap<u32, bool>,
@@ -131,10 +132,16 @@ impl CartRuleHelper {
 
         self.calculate_cart_item_totals(&items).await?;
 
-        let mut processed = Vec::with_capacity(items.len());
-
         for item in items {
             let (item, item_cart_rule_ids) = self.process(item).await?;
+            update!(CartItem::query().filter(CartItem::id.eq(item.id)) {
+                discount_percent:item.discount_percent.clone(),
+                discount_amount:item.discount_amount.clone(),
+                base_discount_amount:item.base_discount_amount.clone(),
+                coupon_code:item.coupon_code.clone(),
+                applied_cart_rule_ids:item.applied_cart_rule_ids.clone(),
+            })
+            .await?;
 
             applied_cart_rule_ids.extend(item_cart_rule_ids);
 
@@ -150,8 +157,6 @@ impl CartRuleHelper {
             {
                 divide_discount(&item).await?;
             }
-
-            processed.push(item);
         }
 
         let mut unique: Vec<u32> = Vec::new();
@@ -163,10 +168,6 @@ impl CartRuleHelper {
 
         let applied = unique.iter().map(u32::to_string).collect::<Vec<_>>().join(",");
         update!(self.cart { applied_cart_rule_ids: applied }).await?;
-
-        self.process_shipping_discount().await?;
-
-        self.process_free_shipping_discount(&processed).await?;
 
         if !self.check_coupon_code().await? {
             update!(self.cart { coupon_code: None::<String> }).await?;
@@ -340,26 +341,33 @@ impl CartRuleHelper {
             .collect::<Vec<_>>()
             .join(",");
 
-        let mut saved = CartItem::query().find_or_fail(item.id).await?;
-        update!(saved {
-            discount_percent: decimal(item_discount_percent),
-            discount_amount: decimal(item_discount_amount),
-            base_discount_amount: decimal(item_base_discount_amount),
-            coupon_code: coupon_code,
-            applied_cart_rule_ids: applied,
-        })
-        .await?;
-
-        Ok((saved, applied_rule_ids))
+        item.applied_cart_rule_ids = Some(applied);
+        item.discount_amount = item.discount_amount.round(4);
+        item.base_discount_amount = item.base_discount_amount.round(4);
+        Ok((item, applied_rule_ids))
     }
 
-    /// Port of `CartRule::processShippingDiscount`: discount the selected shipping by the rules
-    /// that apply to shipping.
-    async fn process_shipping_discount(&mut self) -> laravel::Result<()> {
-        let Some(mut selected_shipping) = self.cart.selected_shipping_rate().await? else {
-            return Ok(());
-        };
+    pub(crate) async fn preview(&mut self, items: &mut [CartItem]) -> laravel::Result<()> {
+        self.calculate_cart_item_totals(items).await?;
+        for item in items {
+            *item = self.process(item.clone()).await?.0;
+        }
+        Ok(())
+    }
 
+    pub(crate) async fn discount_shipping(
+        &mut self,
+        rate: &mut CartShippingRate,
+        items: &[CartItem],
+    ) -> laravel::Result<Option<String>> {
+        let saved = self.cart.applied_cart_rule_ids.clone();
+        self.cart.shipping_method = Some(rate.method.clone());
+        self.process_shipping_discount(rate).await?;
+        self.process_free_shipping_discount(rate, items).await?;
+        Ok(std::mem::replace(&mut self.cart.applied_cart_rule_ids, saved))
+    }
+
+    async fn process_shipping_discount(&mut self, selected_shipping: &mut CartShippingRate) -> laravel::Result<()> {
         let core = core::load().await?;
 
         let price = selected_shipping.price.unwrap_or_default();
@@ -419,22 +427,17 @@ impl CartRuleHelper {
             }
         }
 
-        update!(selected_shipping {
-            discount_amount: decimal(shipping_discount_amount),
-            base_discount_amount: decimal(shipping_base_discount_amount),
-        })
-        .await?;
-
-        self.merge_applied_cart_rule_ids(&applied_rule_ids).await
+        selected_shipping.discount_amount = decimal(shipping_discount_amount).round(4);
+        selected_shipping.base_discount_amount = decimal(shipping_base_discount_amount).round(4);
+        self.merge_applied_cart_rule_ids(&applied_rule_ids);
+        Ok(())
     }
 
-    /// Port of `CartRule::processFreeShippingDiscount`: ship for nothing when a free shipping rule
-    /// matches an item.
-    async fn process_free_shipping_discount(&mut self, items: &[CartItem]) -> laravel::Result<()> {
-        let Some(mut selected_shipping) = self.cart.selected_shipping_rate().await? else {
-            return Ok(());
-        };
-
+    async fn process_free_shipping_discount(
+        &mut self,
+        selected_shipping: &mut CartShippingRate,
+        items: &[CartItem],
+    ) -> laravel::Result<()> {
         let mut applied_rule_ids: Vec<u32> = Vec::new();
 
         let mut free_shipping_applied = false;
@@ -465,16 +468,12 @@ impl CartRuleHelper {
             }
 
             if !free_shipping_applied {
-                update!(selected_shipping {
-                    price: 0.0,
-                    price_incl_tax: decimal(0.0),
-                    base_price: 0.0,
-                    base_price_incl_tax: decimal(0.0),
-                    discount_amount: decimal(0.0),
-                    base_discount_amount: decimal(0.0),
-                })
-                .await?;
-
+                selected_shipping.price = Some(0.0);
+                selected_shipping.base_price = Some(0.0);
+                selected_shipping.price_incl_tax = decimal(0.0);
+                selected_shipping.base_price_incl_tax = decimal(0.0);
+                selected_shipping.discount_amount = decimal(0.0);
+                selected_shipping.base_discount_amount = decimal(0.0);
                 free_shipping_applied = true;
             }
 
@@ -487,12 +486,16 @@ impl CartRuleHelper {
             }
         }
 
-        self.merge_applied_cart_rule_ids(&applied_rule_ids).await
+        self.merge_applied_cart_rule_ids(&applied_rule_ids);
+        Ok(())
     }
 
     /// `array_unique(array_filter(array_merge(explode(',', $cart->applied_cart_rule_ids), $ids)))`
     /// written to the cart.
-    async fn merge_applied_cart_rule_ids(&mut self, applied_rule_ids: &[u32]) -> laravel::Result<()> {
+    fn merge_applied_cart_rule_ids(&mut self, applied_rule_ids: &[u32]) {
+        if applied_rule_ids.is_empty() {
+            return;
+        }
         let current = self.cart.applied_cart_rule_ids.clone().unwrap_or_default();
 
         let mut merged: Vec<String> = Vec::new();
@@ -509,7 +512,7 @@ impl CartRuleHelper {
             merged.push(id);
         }
 
-        update!(self.cart { applied_cart_rule_ids: merged.join(",") }).await
+        self.cart.applied_cart_rule_ids = Some(merged.join(","));
     }
 
     /// Port of `CartRule::checkCouponCode`: whether the cart's coupon belongs to an applied rule.

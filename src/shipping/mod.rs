@@ -43,25 +43,47 @@ pub async fn collect_rates(cart: &Cart) -> laravel::Result<Option<CollectedRates
         return Ok(None);
     };
 
-    remove_all_shipping_rates(cart).await?;
-
     let rates = calculate_rates(cart).await?;
-    let rates = save_all_shipping_rates(cart, &model, rates).await?;
+    replace_rates(cart, &model, rates).await.map(Some)
+}
 
-    Ok(Some(CollectedRates {
+pub(crate) async fn replace_rates(
+    cart: &Cart,
+    model: &CartModel,
+    rates: Vec<CartShippingRate>,
+) -> laravel::Result<CollectedRates> {
+    remove_all_shipping_rates(cart).await?;
+    let rates = save_all_shipping_rates(cart, model, rates).await?;
+
+    Ok(CollectedRates {
         shipping_methods: grouped_all_shipping_rates(rates),
-    }))
+    })
 }
 
 /// Quote the configured carriers for the current cart without changing any stored shipping rate.
 pub async fn calculate_rates(cart: &Cart) -> laravel::Result<Vec<CartShippingRate>> {
-    if cart.get_cart().await?.is_none() {
+    let Some(model) = cart.get_cart().await? else {
         return Ok(Vec::new());
-    }
+    };
+    let digits = core::load()
+        .await?
+        .base_currency()
+        .map_or(2, |currency| currency.decimal);
+    let goods = crate::checkout::quote::goods_after_discount(&model.items().get().await?, digits);
+    rates_for(cart, &goods).await
+}
+
+pub(crate) async fn rates_for(
+    cart: &Cart,
+    goods: &laravel::numeric::Decimal,
+) -> laravel::Result<Vec<CartShippingRate>> {
     let mut rates = Vec::new();
 
-    let extensions = registry::all();
-    for code in carrier_codes() {
+    let extensions: Vec<_> = registry::all()
+        .into_iter()
+        .filter(|c| registry::allowed(c.code()))
+        .collect();
+    for code in carrier_codes().into_iter().filter(|code| registry::allowed(code)) {
         if extensions.iter().any(|entry| entry.code() == code) {
             continue;
         }
@@ -75,9 +97,24 @@ pub async fn calculate_rates(cart: &Cart) -> laravel::Result<Vec<CartShippingRat
     }
 
     for carrier in extensions {
-        rates.extend(carrier.calculate(cart).await?);
+        if carrier.listing().await?.is_some() {
+            rates.extend(carrier.calculate_for(cart, goods).await?);
+        }
     }
 
+    for rate in &mut rates {
+        let valid = |amount: f64| amount.is_finite() && amount >= 0.0;
+        let price = rate
+            .price
+            .filter(|p| valid(*p))
+            .ok_or_else(|| laravel::Error::msg("Missing shipping price"))?;
+        let base = rate
+            .base_price
+            .filter(|p| valid(*p))
+            .ok_or_else(|| laravel::Error::msg("Missing base shipping price"))?;
+        rate.price_incl_tax = decimal(price).round(4);
+        rate.base_price_incl_tax = decimal(base).round(4);
+    }
     Ok(rates)
 }
 
@@ -127,8 +164,14 @@ async fn save_all_shipping_rates(
                 method_description: rate.method_description,
                 price: price,
                 base_price: base_price,
-                price_incl_tax: decimal(price),
-                base_price_incl_tax: decimal(base_price),
+                price_incl_tax: rate.price_incl_tax,
+                base_price_incl_tax: rate.base_price_incl_tax,
+                applied_tax_rate: rate.applied_tax_rate,
+                tax_percent: rate.tax_percent,
+                tax_amount: rate.tax_amount,
+                base_tax_amount: rate.base_tax_amount,
+                discount_amount: rate.discount_amount,
+                base_discount_amount: rate.base_discount_amount,
                 cart_id: cart.id,
                 cart_address_id: cart_address_id,
             })
@@ -140,7 +183,7 @@ async fn save_all_shipping_rates(
 }
 
 /// Port of `Webkul\Shipping\Shipping::getGroupedAllShippingRates`: the rates grouped by carrier.
-fn grouped_all_shipping_rates(rates: Vec<CartShippingRate>) -> Vec<(String, CarrierRates)> {
+pub(crate) fn grouped_all_shipping_rates(rates: Vec<CartShippingRate>) -> Vec<(String, CarrierRates)> {
     let mut grouped: Vec<(String, CarrierRates)> = Vec::new();
 
     for rate in rates {
@@ -162,14 +205,9 @@ fn grouped_all_shipping_rates(rates: Vec<CartShippingRate>) -> Vec<(String, Carr
 /// Port of `Webkul\Shipping\Shipping::isMethodCodeExists`: whether a collected rate has the method
 /// code.
 pub async fn is_method_code_exists(cart: &Cart, shipping_method_code: &str) -> laravel::Result<bool> {
-    let Some(rates) = collect_rates(cart).await? else {
-        return Ok(false);
-    };
-
-    Ok(rates
-        .shipping_methods
+    Ok(calculate_rates(cart)
+        .await?
         .iter()
-        .flat_map(|(_, carrier)| &carrier.rates)
         .any(|rate| rate.method == shipping_method_code))
 }
 
@@ -177,8 +215,11 @@ pub async fn is_method_code_exists(cart: &Cart, shipping_method_code: &str) -> l
 pub async fn get_shipping_methods() -> laravel::Result<Vec<ShippingMethod>> {
     let mut methods = Vec::new();
 
-    let extensions = registry::all();
-    for code in carrier_codes() {
+    let extensions: Vec<_> = registry::all()
+        .into_iter()
+        .filter(|c| registry::allowed(c.code()))
+        .collect();
+    for code in carrier_codes().into_iter().filter(|code| registry::allowed(code)) {
         if extensions.iter().any(|entry| entry.code() == code) {
             continue;
         }

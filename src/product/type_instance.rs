@@ -413,6 +413,33 @@ impl TypeInstance {
             return Ok(validation);
         }
 
+        let base_price = self.cart_base_price(item).await?;
+        if base_price == item.base_price_incl_tax.to_f64().unwrap_or_default() {
+            return Ok(validation);
+        }
+
+        let core = core::load().await?;
+        let price = core.convert_price(base_price, None).await?;
+        let base_total = base_price * f64::from(item.quantity);
+        let total = core.convert_price(base_total, None).await?;
+
+        let mut item = item.clone();
+        update!(item {
+            base_price: decimal(base_price),
+            base_price_incl_tax: decimal(base_price),
+            price: decimal(price),
+            price_incl_tax: decimal(price),
+            base_total: decimal(base_total),
+            base_total_incl_tax: decimal(base_total),
+            total: decimal(total),
+            total_incl_tax: decimal(total),
+        })
+        .await?;
+
+        Ok(validation)
+    }
+
+    pub(crate) async fn cart_base_price(&self, item: &CartItem) -> laravel::Result<f64> {
         let product = self.data().await?;
         let (channel_id, group_id) = types::current_pricing().await?;
         let quantity = i32::try_from(item.quantity).unwrap_or(i32::MAX);
@@ -453,29 +480,7 @@ impl TypeInstance {
             );
         }
 
-        if base_price == item.base_price_incl_tax.to_f64().unwrap_or_default() {
-            return Ok(validation);
-        }
-
-        let core = core::load().await?;
-        let price = core.convert_price(base_price, None).await?;
-        let base_total = base_price * f64::from(item.quantity);
-        let total = core.convert_price(base_total, None).await?;
-
-        let mut item = item.clone();
-        update!(item {
-            base_price: decimal(base_price),
-            base_price_incl_tax: decimal(base_price),
-            price: decimal(price),
-            price_incl_tax: decimal(price),
-            base_total: decimal(base_total),
-            base_total_incl_tax: decimal(base_total),
-            total: decimal(total),
-            total_incl_tax: decimal(total),
-        })
-        .await?;
-
-        Ok(validation)
+        Ok(base_price)
     }
 
     /// Port of `AbstractType::getCustomerGroupPrice`: the price of the product for the current

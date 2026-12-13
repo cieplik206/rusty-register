@@ -59,6 +59,7 @@
                                         <div>
                                             <p class="mt-1.5 text-2xl font-semibold max-md:text-base">
                                                 {{ "{{" }} rate.base_formatted_price }}
+                                                <small v-if="rate.formatted_price_excl_tax">{{ trans("shop::app.checkout.onepage.summary.excl-tax")|safe }} {{ "{{" }} rate.formatted_price_excl_tax }}</small>
                                             </p>
                                             
                                             <p class="mt-2.5 text-xs font-medium max-md:mt-1 max-sm:mt-0 max-sm:font-normal max-sm:text-zinc-500">

@@ -89,6 +89,7 @@
                             >
                                 <p class="text-2xl font-semibold max-md:text-lg">
                                     {{ "{{" }} rate.base_formatted_price }}
+                                    <small v-if="rate.formatted_price_excl_tax">{{ trans("shop::app.checkout.cart.summary.excl-tax")|safe }} {{ "{{" }} rate.formatted_price_excl_tax }}</small>
                                 </p>
                                 
                                 <p class="mt-2.5 text-xs font-medium max-md:mt-0">

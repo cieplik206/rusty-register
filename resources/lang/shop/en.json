@@ -1001,6 +1001,7 @@
                 "rule-applied": "Cart rule applied",
                 "select-hourly-duration": "Select a slot duration of one hour.",
                 "specify-payment-method": "Please specify a payment method.",
+                "quote-changed": "Your cart or delivery options changed. Review the updated total and confirm again.",
                 "specify-shipping-method": "Please specify a shipping method.",
                 "success-remove": "Item is successfully removed from the cart.",
                 "suspended-account-message": "Your account has been suspended.",

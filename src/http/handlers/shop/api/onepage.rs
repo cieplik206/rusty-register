@@ -12,15 +12,15 @@ use crate::http::validation::validate;
 use crate::payment::{self, gateways};
 use crate::sales::{order_creation, transformers};
 use crate::shipping;
-use crate::shop::resources::cart::cart_resource;
+use crate::shop::resources::cart::quote_resource;
 use crate::support::core::{self, config::is_truthy};
 use crate::support::routes;
 use crate::support::translator::trans;
 
 /// `shop.checkout.onepage.summary`: `new CartResource(Cart::getCart())`.
 pub async fn summary() -> laravel::Result<Response> {
-    let data = match cart().await.get_cart().await? {
-        Some(model) => cart_resource(&model).await?,
+    let data = match cart().await.quote().await? {
+        Some(quote) => quote_resource(&quote, None).await?,
         None => Value::Null,
     };
 
@@ -119,17 +119,11 @@ pub async fn store_address(session: Session) -> laravel::Result<Response> {
 
     cart.save_addresses(input.clone()).await?;
 
-    cart.collect_totals().await?;
-
-    let have_stockable_items = match cart.get_cart().await? {
-        Some(model) => model.have_stockable_items().await?,
-        None => false,
+    let Some(quote) = cart.collect_quote().await? else {
+        return redirect_to_cart();
     };
-
-    if have_stockable_items {
-        let Some(rates) = shipping::collect_rates(&cart).await? else {
-            return redirect_to_cart();
-        };
+    if quote.delivery != crate::checkout::quote::Delivery::NotRequired {
+        let rates = quote.methods();
 
         return Ok(json_resource(json!({
             "redirect": false,
@@ -153,7 +147,14 @@ pub async fn shipping_methods(rates: &shipping::CollectedRates) -> laravel::Resu
         let mut rate_values = Vec::new();
         for rate in &carrier_rates.rates {
             let mut value = serde_json::to_value(rate)?;
-            value["base_formatted_price"] = json!(core.currency(rate.base_price.unwrap_or_default()).await?);
+            let gross = &rate.price_incl_tax - &rate.discount_amount;
+            let net = &gross - &rate.tax_amount;
+            let display = core.config_str("sales.taxes.shopping_cart.display_shipping_amount");
+            let price = if display == "excluding_tax" { &net } else { &gross };
+            value["base_formatted_price"] = json!(core.format_price(price.to_f64(), None));
+            if display == "both" {
+                value["formatted_price_excl_tax"] = json!(core.format_price(net.to_f64(), None));
+            }
             rate_values.push(value);
         }
 
@@ -185,8 +186,6 @@ pub async fn store_shipping_method() -> laravel::Result<Response> {
         ));
     }
 
-    cart.collect_totals().await?;
-
     Ok(json(
         StatusCode::OK,
         payment::methods::get_supported_payment_methods(&cart).await?,
@@ -194,7 +193,7 @@ pub async fn store_shipping_method() -> laravel::Result<Response> {
 }
 
 /// `shop.checkout.onepage.payment_methods.store`.
-pub async fn store_payment_method() -> laravel::Result<Response> {
+pub async fn store_payment_method(session: Session) -> laravel::Result<Response> {
     let input = input();
 
     validate(&input, &[("payment", "required")]).await?;
@@ -213,12 +212,14 @@ pub async fn store_payment_method() -> laravel::Result<Response> {
         ));
     }
 
-    cart.collect_totals().await?;
-
-    let data = match cart.get_cart().await? {
-        Some(model) => cart_resource(&model).await?,
-        None => Value::Null,
+    let Some(quote) = cart.collect_quote().await? else {
+        return redirect_to_cart();
     };
+    let data = quote_resource(&quote, None).await?;
+    session.put(
+        &format!("checkout_review_{}", quote.cart.id),
+        data["quote_version"].clone(),
+    );
 
     Ok(json(StatusCode::OK, json!({ "cart": data })))
 }
@@ -236,41 +237,9 @@ pub async fn store_order(session: Session) -> laravel::Result<Response> {
         return redirect_to_sign_in(&session, &input);
     }
 
-    cart.collect_totals().await?;
-
-    if let Err(error) = validate_order(&session, &cart).await {
-        if error.downcast_ref::<laravel::validation::InvalidInput>().is_some() {
-            return Err(error);
-        }
-
-        return Ok(json(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            json!({ "message": error.to_string() }),
-        ));
-    }
-
     let Some(model) = cart.get_cart().await? else {
         return redirect_to_cart();
     };
-
-    if !crate::models::sales::Order::query()
-        .filter(crate::models::sales::Order::cart_id.eq(model.id as i32))
-        .exists()
-        .await?
-    {
-        let requested_locale = crate::support::core::current().requested_locale_code();
-        let locale = input
-            .get("document_locale")
-            .or_else(|| input["orderData"].get("document_locale"))
-            .and_then(Value::as_str)
-            .unwrap_or(&requested_locale);
-        let accepted = input
-            .get("accepted_document_versions")
-            .or_else(|| input["orderData"].get("accepted_document_versions"));
-        crate::cms::documents::prepare_cart(&model, locale, accepted).await?;
-    }
-    // `validate_order` checked the cart's method is registered and available a moment ago; a
-    // package removed since leaves no method to place the order with, and no fallback.
     let Some(gateway) = (match model.payment().first().await? {
         Some(payment) => gateways::find(&payment.method),
         None => None,
@@ -281,7 +250,7 @@ pub async fn store_order(session: Session) -> laravel::Result<Response> {
         ));
     };
 
-    place_order_for_gateway(&session, &cart, &model, gateway.as_ref(), input["orderData"].clone()).await
+    place_order_for_gateway(&session, &cart, &model, gateway.as_ref(), input).await
 }
 
 /// The order of a cart paid with a registered gateway, placed once: the cart's row stays locked
@@ -296,14 +265,17 @@ async fn place_order_for_gateway(
     cart: &Cart,
     model: &crate::models::checkout::Cart,
     gateway: &dyn gateways::Gateway,
-    order_data: Value,
+    input: Value,
 ) -> laravel::Result<Response> {
     let placed = laravel::db::transaction(async |_| {
-        crate::models::checkout::Cart::query()
+        let Some(locked) = crate::models::checkout::Cart::query()
             .filter(crate::models::checkout::Cart::id.eq(model.id))
             .lock_for_update()
             .first()
-            .await?;
+            .await?
+        else {
+            return Ok(None);
+        };
 
         let order = match crate::models::sales::Order::query()
             .filter(crate::models::sales::Order::cart_id.eq(model.id as i32))
@@ -320,19 +292,67 @@ async fn place_order_for_gateway(
                 order
             }
             None => {
-                let data = transformers::order_resource_with_payment_data(model, order_data.clone()).await?;
+                if locked.customer_id != model.customer_id
+                    || (locked.is_active != Some(true) && locked.is_buy_now != Some(true))
+                {
+                    return Ok(None);
+                }
+                cart.set_cart(locked).await?;
+                let Some(quote) = cart.collect_quote().await? else {
+                    return Ok(None);
+                };
+                let model = &quote.cart;
+                let fresh = quote_resource(&quote, None).await?;
+                let previous = session.get::<String>(&format!("checkout_review_{}", model.id));
+                let reviewed = input
+                    .get("quote_version")
+                    .map(Value::as_str)
+                    .unwrap_or(previous.as_deref());
+                if !fresh["charge_is_current"].as_bool().unwrap_or(false)
+                    || reviewed != fresh["quote_version"].as_str()
+                    || fresh["payment_method"] != gateway.code()
+                {
+                    return Ok(Some(Err(json(
+                        StatusCode::CONFLICT,
+                        json!({
+                            "cart": fresh, "message": trans("shop::app.checkout.cart.quote-changed", &[])
+                        }),
+                    ))));
+                }
+                if let Err(error) = validate_order(session, cart).await {
+                    if error.downcast_ref::<laravel::validation::InvalidInput>().is_some() {
+                        return Err(error);
+                    }
+                    return Ok(Some(Err(json(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        json!({"message":error.to_string()}),
+                    ))));
+                }
+                let requested_locale = crate::support::core::current().requested_locale_code();
+                let locale = input
+                    .get("document_locale")
+                    .or_else(|| input["orderData"].get("document_locale"))
+                    .and_then(Value::as_str)
+                    .unwrap_or(&requested_locale);
+                let accepted = input
+                    .get("accepted_document_versions")
+                    .or_else(|| input["orderData"].get("accepted_document_versions"));
+                crate::cms::documents::prepare_cart(model, locale, accepted).await?;
+
+                let data = transformers::order_resource_with_payment_data(model, input["orderData"].clone()).await?;
                 order_creation::create(&data).await?
             }
         };
 
         let redirect_url = gateway.checkout_redirect(&order).await?;
 
-        Ok(Some((order.id, redirect_url)))
+        Ok(Some(Ok((order.id, redirect_url))))
     })
     .await;
 
     let (order_id, redirect_url) = match placed {
-        Ok(Some(placed)) => placed,
+        Ok(Some(Ok(placed))) => placed,
+        Ok(Some(Err(response))) => return Ok(response),
         // The cart became an order through another method, which keeps it.
         Ok(None) => return redirect_to_cart(),
         Err(error) if error.downcast_ref::<CouponUsageLimitExceeded>().is_some() => {

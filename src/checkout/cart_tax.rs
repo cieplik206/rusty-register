@@ -60,39 +60,58 @@ impl ItemAmounts {
         }
     }
 
-    async fn save(
-        &self,
-        item: &mut CartItem,
-        applied_tax_rate: Option<String>,
-        tax_category_id: Option<u32>,
-    ) -> laravel::Result<()> {
-        update!(item {
-            applied_tax_rate: applied_tax_rate,
-            tax_category_id: tax_category_id,
-            tax_percent: decimal(self.tax_percent),
-            tax_amount: decimal(self.tax_amount),
-            base_tax_amount: decimal(self.base_tax_amount),
-            price: decimal(self.price),
-            base_price: decimal(self.base_price),
-            total: decimal(self.total),
-            base_total: decimal(self.base_total),
-            price_incl_tax: decimal(self.price_incl_tax),
-            base_price_incl_tax: decimal(self.base_price_incl_tax),
-            total_incl_tax: decimal(self.total_incl_tax),
-            base_total_incl_tax: decimal(self.base_total_incl_tax),
-        })
-        .await
+    fn apply(&self, item: &mut CartItem, applied_tax_rate: Option<String>, tax_category_id: Option<u32>) {
+        item.applied_tax_rate = applied_tax_rate;
+        item.tax_category_id = tax_category_id;
+        item.tax_percent = Some(decimal(self.tax_percent).round(4));
+        item.tax_amount = Some(decimal(self.tax_amount).round(4));
+        item.base_tax_amount = Some(decimal(self.base_tax_amount).round(4));
+        item.price = decimal(self.price).round(4);
+        item.base_price = decimal(self.base_price).round(4);
+        item.total = decimal(self.total).round(4);
+        item.base_total = decimal(self.base_total).round(4);
+        item.price_incl_tax = decimal(self.price_incl_tax).round(4);
+        item.base_price_incl_tax = decimal(self.base_price_incl_tax).round(4);
+        item.total_incl_tax = decimal(self.total_incl_tax).round(4);
+        item.base_total_incl_tax = decimal(self.base_total_incl_tax).round(4);
     }
 }
 
 /// Port of `CartTax::calculateItemsTax`: tax every item of the cart at the rate of its category
 /// that applies at its tax address.
 pub async fn calculate_items_tax(cart: &Cart, unsaved_address: Option<&UnsavedCartAddress>) -> laravel::Result<()> {
-    let mut tax_categories: HashMap<u32, Option<TaxCategory>> = HashMap::new();
+    let mut items = cart.items().order_by(CartItem::id).get().await?;
+    tax_items(cart, unsaved_address, &mut items).await?;
+    for item in items {
+        update!(CartItem::query().filter(CartItem::id.eq(item.id)) {
+            applied_tax_rate: item.applied_tax_rate,
+            tax_category_id: item.tax_category_id,
+            tax_percent: item.tax_percent,
+            tax_amount: item.tax_amount,
+            base_tax_amount: item.base_tax_amount,
+            price: item.price,
+            base_price: item.base_price,
+            total: item.total,
+            base_total: item.base_total,
+            price_incl_tax: item.price_incl_tax,
+            base_price_incl_tax: item.base_price_incl_tax,
+            total_incl_tax: item.total_incl_tax,
+            base_total_incl_tax: item.base_total_incl_tax,
+        })
+        .await?;
+    }
+    Ok(())
+}
 
-    for mut item in cart.items().order_by(CartItem::id).get().await? {
-        let Some(tax_category_id) = item_tax_category_id(&item).await? else {
-            untax_item(&mut item).await?;
+pub(super) async fn tax_items(
+    cart: &Cart,
+    unsaved_address: Option<&UnsavedCartAddress>,
+    items: &mut [CartItem],
+) -> laravel::Result<()> {
+    let mut tax_categories: HashMap<u32, Option<TaxCategory>> = HashMap::new();
+    for item in items {
+        let Some(tax_category_id) = item_tax_category_id(item).await? else {
+            untax_item(item).await?;
 
             continue;
         };
@@ -102,14 +121,14 @@ pub async fn calculate_items_tax(cart: &Cart, unsaved_address: Option<&UnsavedCa
         }
 
         let Some(tax_category) = tax_categories[&tax_category_id].clone() else {
-            untax_item(&mut item).await?;
+            untax_item(item).await?;
 
             continue;
         };
 
-        let address = item_tax_address(cart, unsaved_address, &item).await?;
+        let address = item_tax_address(cart, unsaved_address, item).await?;
 
-        let mut amounts = ItemAmounts::of(&item);
+        let mut amounts = ItemAmounts::of(item);
         amounts.tax_percent = 0.0;
         amounts.tax_amount = 0.0;
         amounts.base_tax_amount = 0.0;
@@ -128,7 +147,7 @@ pub async fn calculate_items_tax(cart: &Cart, unsaved_address: Option<&UnsavedCa
             if tax::is_inclusive_tax_product_prices().await? {
                 apply_inclusive_item_tax(&mut amounts, &rate);
             } else {
-                apply_exclusive_item_tax(&mut amounts, &item, &rate).await?;
+                apply_exclusive_item_tax(&mut amounts, item, &rate).await?;
             }
         }
 
@@ -140,7 +159,7 @@ pub async fn calculate_items_tax(cart: &Cart, unsaved_address: Option<&UnsavedCa
             amounts.base_total_incl_tax = amounts.base_total;
         }
 
-        amounts.save(&mut item, applied_tax_rate, item_tax_category_id).await?;
+        amounts.apply(item, applied_tax_rate, item_tax_category_id);
     }
 
     Ok(())
@@ -153,20 +172,40 @@ pub async fn calculate_shipping_tax(cart: &Cart, unsaved_address: Option<&Unsave
         return Ok(());
     };
 
+    tax_rate(cart, unsaved_address, &mut shipping_rate).await?;
+    let rate = shipping_rate.clone();
+    update!(shipping_rate {
+        applied_tax_rate: rate.applied_tax_rate,
+        tax_percent: rate.tax_percent,
+        tax_amount: rate.tax_amount,
+        base_tax_amount: rate.base_tax_amount,
+        price: rate.price,
+        base_price: rate.base_price,
+        price_incl_tax: rate.price_incl_tax,
+        base_price_incl_tax: rate.base_price_incl_tax,
+    })
+    .await
+}
+
+pub(super) async fn tax_rate(
+    cart: &Cart,
+    unsaved_address: Option<&UnsavedCartAddress>,
+    shipping_rate: &mut CartShippingRate,
+) -> laravel::Result<()> {
     let core = core::load().await?;
 
     let tax_category_id = core.config_data("sales.taxes.categories.shipping");
     let tax_category = match to_number(&tax_category_id).filter(|id| *id != 0.0) {
         Some(id) => TaxCategory::find(id as u32).await?,
         None => {
-            untax_shipping_rate(&mut shipping_rate).await?;
+            untax_shipping_rate(shipping_rate).await?;
 
             return Ok(());
         }
     };
 
     let Some(tax_category) = tax_category else {
-        untax_shipping_rate(&mut shipping_rate).await?;
+        untax_shipping_rate(shipping_rate).await?;
 
         return Ok(());
     };
@@ -220,17 +259,15 @@ pub async fn calculate_shipping_tax(cart: &Cart, unsaved_address: Option<&Unsave
         base_price_incl_tax = base_price;
     }
 
-    update!(shipping_rate {
-        applied_tax_rate: applied_tax_rate,
-        tax_percent: decimal(tax_percent),
-        tax_amount: decimal(tax_amount),
-        base_tax_amount: decimal(base_tax_amount),
-        price: price,
-        base_price: base_price,
-        price_incl_tax: decimal(price_incl_tax),
-        base_price_incl_tax: decimal(base_price_incl_tax),
-    })
-    .await
+    shipping_rate.applied_tax_rate = applied_tax_rate;
+    shipping_rate.tax_percent = decimal(tax_percent);
+    shipping_rate.tax_amount = decimal(tax_amount).round(4);
+    shipping_rate.base_tax_amount = decimal(base_tax_amount).round(4);
+    shipping_rate.price = Some(php::round(price, 4));
+    shipping_rate.base_price = Some(php::round(base_price, 4));
+    shipping_rate.price_incl_tax = decimal(price_incl_tax).round(4);
+    shipping_rate.base_price_incl_tax = decimal(base_price_incl_tax).round(4);
+    Ok(())
 }
 
 /// Port of `CartTax::itemTaxCategoryId`: the item's own tax category, else its product's, else
@@ -318,7 +355,8 @@ async fn untax_item(item: &mut CartItem) -> laravel::Result<()> {
 
     let tax_category_id = item.tax_category_id;
 
-    amounts.save(item, None, tax_category_id).await
+    amounts.apply(item, None, tax_category_id);
+    Ok(())
 }
 
 /// Port of `CartTax::untaxShippingRate`: clear the tax of a shipping rate no tax category
@@ -341,17 +379,15 @@ async fn untax_shipping_rate(shipping_rate: &mut CartShippingRate) -> laravel::R
         base_price_incl_tax = base_price;
     }
 
-    update!(shipping_rate {
-        applied_tax_rate: None::<String>,
-        tax_percent: decimal(0.0),
-        tax_amount: decimal(0.0),
-        base_tax_amount: decimal(0.0),
-        price: price,
-        base_price: base_price,
-        price_incl_tax: decimal(price_incl_tax),
-        base_price_incl_tax: decimal(base_price_incl_tax),
-    })
-    .await
+    shipping_rate.applied_tax_rate = None;
+    shipping_rate.tax_percent = decimal(0.0);
+    shipping_rate.tax_amount = decimal(0.0);
+    shipping_rate.base_tax_amount = decimal(0.0);
+    shipping_rate.price = Some(price);
+    shipping_rate.base_price = Some(base_price);
+    shipping_rate.price_incl_tax = decimal(price_incl_tax);
+    shipping_rate.base_price_incl_tax = decimal(base_price_incl_tax);
+    Ok(())
 }
 
 /// Port of `CartTax::itemTaxAddress`: the address the item is taxed at, by the configured basis.

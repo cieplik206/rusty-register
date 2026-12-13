@@ -135,7 +135,10 @@
         <!-- Shipping Rates -->
         {{ view_render_event("bagisto.shop.checkout.onepage.summary.delivery_charges.before")|safe }}
         
-        <template v-if="displayTax.shipping == 'including_tax'">
+        <template v-if="!cart.charge_is_current">
+            <p>{{ trans("shop::app.checkout.cart.summary.delivery-charges")|safe }} —</p>
+        </template>
+        <template v-else-if="displayTax.shipping == 'including_tax'">
             <div class="flex justify-between text-right">
                 <p class="text-base max-sm:text-sm">
                     {{ trans("shop::app.checkout.cart.summary.delivery-charges")|safe }}                </p>

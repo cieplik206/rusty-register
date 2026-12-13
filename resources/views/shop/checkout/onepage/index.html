@@ -204,7 +204,7 @@
                     placeOrder() {
                         this.isPlacingOrder = true;
 
-                        this.$axios.post('{{ route("shop.checkout.onepage.orders.store") }}')
+                        this.$axios.post('{{ route("shop.checkout.onepage.orders.store") }}', { quote_version: this.cart.quote_version })
                             .then(response => {
                                 if (response.data.data.redirect) {
                                     window.location.href = response.data.data.redirect_url;
@@ -217,6 +217,10 @@
                             .catch(error => {
                                 this.isPlacingOrder = false
 
+                                if (error.response.status === 409 && error.response.data.cart) {
+                                    this.cart = error.response.data.cart;
+                                    this.stepForward('address');
+                                }
                                 this.$emitter.emit('add-flash', { type: 'error', message: error.response.data.message });
                             });
                     }

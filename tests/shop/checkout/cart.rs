@@ -1654,9 +1654,7 @@ fn values_of(value: &Value) -> Box<dyn Iterator<Item = &Value> + '_> {
 }
 
 #[laravel::test(app = crate::support::payments::app)]
-async fn should_keep_the_shipping_it_quoted_on_the_estimate_instead_of_dropping_it_on_the_next_collect(
-    app: Application,
-) -> laravel::Result<()> {
+async fn an_estimate_quotes_the_destination_without_committing_the_method(app: Application) -> laravel::Result<()> {
     let shopper = Shopper::new(&app);
 
     let product = create_simple_product(json!({})).await?;
@@ -1678,21 +1676,19 @@ async fn should_keep_the_shipping_it_quoted_on_the_estimate_instead_of_dropping_
         .assert_ok()
         .assert_json_path("data.cart.shipping_method", "flatrate_flatrate");
 
-    let quoted = estimate.json();
-
-    app.assert_database_has(
+    estimate.assert_json_path("data.cart.shipping_amount", 10.0);
+    app.assert_database_missing(
         "cart_shipping_rates",
-        json!({ "cart_id": quoted["data"]["cart"]["id"], "method": "flatrate_flatrate" }),
+        json!({ "cart_id": estimate.json()["data"]["cart"]["id"] }),
     )
     .await;
-
     shopper
         .get_json(route("shop.api.checkout.cart.index"))
         .await
         .assert_ok()
-        .assert_json_path("data.shipping_method", "flatrate_flatrate")
-        .assert_json_path("data.shipping_amount", &quoted["data"]["cart"]["shipping_amount"])
-        .assert_json_path("data.grand_total", &quoted["data"]["cart"]["grand_total"]);
+        .assert_json_path("data.shipping_method", json!(null))
+        .assert_json_path("data.delivery_state", "awaiting_address")
+        .assert_json_path("data.shipping_charge", json!(null));
     Ok(())
 }
 
