@@ -64,6 +64,8 @@ async fn create_invoice(
 
     let total_qty: i32 = data.invoice.items.iter().map(|(_, qty)| qty).sum();
 
+    // The series is shared by independent orders. Hold the lock through insertion.
+    db::query!("SELECT pg_advisory_xact_lock(751031,1)").statement().await?;
     let invoice = create!(Invoice {
         increment_id: generators::invoice_sequencer().await?,
         order_id: order.id,

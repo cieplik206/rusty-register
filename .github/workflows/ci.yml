@@ -26,6 +26,22 @@ jobs:
               with:
                   components: rustfmt, clippy
             - uses: Swatinem/rust-cache@v2
+            - name: Match REST routes to OpenAPI
+              run: |
+                python3 - <<'PYTHON'
+                from pathlib import Path
+                import json
+                import re
+
+                contract = json.loads(Path("docs/rest-v1.openapi.json").read_text())
+                expected = {(method, path) for path, methods in contract["paths"].items() for method in methods}
+                source = Path("src/routes/api.rs").read_text()
+                routes = set(re.findall(r'\.(post|get|put|patch|delete)\(\s*"([^"]+)"', source))
+                actual = {(method, path) for method, path in routes if path.startswith(("/admin/", "/shop/", "/oauth/"))}
+                if actual != expected:
+                    raise SystemExit(f"REST v1 route mismatch: {sorted(actual ^ expected)}")
+                print(f"{len(actual)} REST operations match OpenAPI.")
+                PYTHON
             - run: cargo fmt --all --check
             - run: cargo clippy --workspace --all-targets -- -D warnings
 
@@ -102,7 +118,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                suite: [lib, core_context, installer_seeders, sales, checkout, catalog, platform, shop, admin, rma, doc]
+                suite: [lib, core_context, installer_seeders, sales, rest, checkout, catalog, platform, shop, admin, rma, doc]
         # The suites are verified on a cluster whose default collation is ICU pl-PL: the test runner
         # copies template1 for each thread's database.
         services:

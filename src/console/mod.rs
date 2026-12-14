@@ -14,6 +14,8 @@ fn schedule(schedule: &mut Schedule) {
     schedule.command("indexer:index --type=price").daily_at("00:01");
     schedule.command("stock-alerts:check").every_fifteen_minutes();
     schedule.command("order-events:deliver").every_minute();
+    schedule.command("rest:deliver").every_minute();
+    schedule.command("rest:prune").daily();
     schedule.command("search-images:prune").daily_at("00:05");
 
     // `CoreServiceProvider::boot`.
