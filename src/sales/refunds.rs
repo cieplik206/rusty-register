@@ -5,14 +5,12 @@ use laravel::db;
 use laravel::model::{create, update};
 
 use super::exceptions::InvalidRefundQuantity;
-use super::order_items::{shipment_items_of, shipment_source_id};
 use super::{
     channel_inventories, children_of, divide, downloadable_link_purchased, is_composite, manages_stock,
-    order_channel_id, order_items, orders, parent_of, product_of, shows_quantity_box, source_inventory, whole,
+    order_channel_id, order_items, orders, product_of, shows_quantity_box, whole,
 };
 use crate::checkout::{decimal, float, float_or_zero};
 use crate::events::{RefundSaved, RefundSaving};
-use crate::models::product::ProductOrderedInventory;
 use crate::models::sales::{Order, OrderItem, Refund, RefundItem};
 use serde_json::{Value, json};
 
@@ -53,7 +51,7 @@ async fn create_refund(data: &NewRefund) -> laravel::Result<Refund> {
     .dispatch()
     .await?;
 
-    let order = Order::find_or_fail(data.order_id).await?;
+    let order = orders::lock(data.order_id).await?;
     let core = core::load().await?;
     let currency = order.order_currency_code.as_deref();
 
@@ -80,9 +78,11 @@ async fn create_refund(data: &NewRefund) -> laravel::Result<Refund> {
             continue;
         }
 
-        let mut order_item = OrderItem::find_or_fail(item_id).await?;
+        let mut order_item = order.items().filter(OrderItem::id.eq(item_id)).first_or_fail().await?;
 
-        let qty = qty.min(order_item.qty_to_refund());
+        if qty < 0 || qty > order_item.qty_to_refund() {
+            return Err(InvalidRefundQuantity(trans("admin::app.sales.refunds.create.invalid-qty", &[])).into());
+        }
         let qty_ordered = f64::from(order_item.qty_ordered.unwrap_or(0));
         let share = |amount: Option<&laravel::numeric::Decimal>| -> laravel::Result<f64> {
             Ok(divide(float_or_zero(amount), qty_ordered)? * f64::from(qty))
@@ -146,13 +146,13 @@ async fn create_refund(data: &NewRefund) -> laravel::Result<Refund> {
                 .await?;
 
                 if child.is_stockable() || shows_quantity_box(&child) {
-                    return_qty_to_product_inventory(&child, final_qty).await?;
+                    return_qty_to_product_inventory(&child, whole(final_qty)).await?;
                 }
 
                 order_items::collect_totals(&mut child).await?;
             }
         } else if order_item.is_stockable() || shows_quantity_box(&order_item) {
-            return_qty_to_product_inventory(&order_item, f64::from(qty)).await?;
+            return_qty_to_product_inventory(&order_item, qty).await?;
         }
 
         order_items::collect_totals(&mut order_item).await?;
@@ -251,100 +251,24 @@ pub async fn collect_totals(mut refund: Refund) -> laravel::Result<Refund> {
     Ok(refund)
 }
 
-/// Port of `RefundItemRepository::returnQtyToProductInventory`: puts the refunded quantity back
-/// into the sources it shipped from, or into the channel's most stocked source for an item that
-/// ships nothing, and releases what is left of it from what the order reserved.
-async fn return_qty_to_product_inventory(order_item: &OrderItem, quantity: f64) -> laravel::Result<()> {
-    let Some(product) = product_of(order_item).await? else {
-        return Ok(());
-    };
-
-    if !manages_stock(&product).await? {
-        return Ok(());
+async fn return_qty_to_product_inventory(item: &OrderItem, qty: i32) -> laravel::Result<()> {
+    if item.is_stockable() {
+        return order_items::return_units(item, qty).await;
     }
 
-    let mut quantity = quantity;
-    let qty_ordered = f64::from(order_item.qty_ordered.unwrap_or(0));
-    let qty_shipped = f64::from(order_item.qty_shipped.unwrap_or(0));
-
-    if qty_shipped != 0.0 && quantity > qty_ordered - qty_shipped {
-        let non_shipped_qty = qty_ordered - qty_shipped;
-        let mut total_shipped_qty_to_refund = quantity - non_shipped_qty;
-
-        if total_shipped_qty_to_refund > 0.0 {
-            let parent = parent_of(order_item).await?;
-
-            let shipment_items = match &parent {
-                Some(parent) => shipment_items_of(parent).await?,
-                None => shipment_items_of(order_item).await?,
-            };
-
-            for shipment_item in shipment_items {
-                if total_shipped_qty_to_refund == 0.0 {
-                    break;
-                }
-
-                let Some(source_id) = shipment_source_id(&shipment_item).await?.filter(|id| *id != 0) else {
-                    continue;
-                };
-
-                let shipped_qty = match &parent {
-                    Some(parent) if qty_ordered != 0.0 => {
-                        divide(qty_ordered, f64::from(parent.qty_ordered.unwrap_or(0)))?
-                            * f64::from(shipment_item.qty.unwrap_or(0))
-                    }
-                    Some(parent) => f64::from(parent.qty_ordered.unwrap_or(0)),
-                    None => f64::from(shipment_item.qty.unwrap_or(0)),
-                };
-
-                let shipped_qty_to_refund = total_shipped_qty_to_refund.min(shipped_qty);
-
-                total_shipped_qty_to_refund = if total_shipped_qty_to_refund > shipped_qty {
-                    total_shipped_qty_to_refund - shipped_qty
-                } else {
-                    0.0
-                };
-
-                let Some(mut inventory) = source_inventory(product.id, source_id).await? else {
-                    return Err(laravel::Error::msg("Call to a member function update() on null"));
-                };
-
-                let qty = whole(f64::from(inventory.qty) + shipped_qty_to_refund);
-                update!(inventory { qty: qty }).await?;
-            }
-
-            // PHP subtracts what is still left to put back, not what was put back.
-            quantity -= total_shipped_qty_to_refund;
-        }
-    } else if !order_item.is_stockable() && shows_quantity_box(order_item) {
-        let channel_id = order_channel_id(order_item).await?.unwrap_or_default();
-
+    // Virtual inventory was already released when it was invoiced.
+    if let Some(product) = product_of(item).await?
+        && manages_stock(&product).await?
+    {
+        let channel_id = order_channel_id(item).await?.unwrap_or_default();
         if let Some(mut inventory) = channel_inventories(product.id, channel_id, None)
             .await?
             .into_iter()
             .next()
         {
-            let qty = whole(f64::from(inventory.qty) + quantity);
-            update!(inventory { qty: qty }).await?;
+            update!(inventory { qty += qty }).await?;
         }
     }
-
-    if quantity != 0.0 {
-        let channel_id = order_channel_id(order_item).await?.unwrap_or_default();
-
-        let Some(mut ordered_inventory) = ProductOrderedInventory::query()
-            .filter(ProductOrderedInventory::product_id.eq(product.id))
-            .filter(ProductOrderedInventory::channel_id.eq(channel_id))
-            .first()
-            .await?
-        else {
-            return Ok(());
-        };
-
-        let qty = whole((f64::from(ordered_inventory.qty) - quantity).max(0.0));
-        update!(ordered_inventory { qty: qty }).await?;
-    }
-
     Ok(())
 }
 

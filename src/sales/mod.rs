@@ -74,6 +74,19 @@ fn channel_inventory_source_ids(channel_id: u32) -> db::Builder {
         .filter(col("channel_id").eq(channel_id))
 }
 
+/// Take stock locks in the same order for carts and sales, even if their items are reversed.
+async fn lock_stock(product_ids: Vec<u32>) -> laravel::Result<()> {
+    if !product_ids.is_empty() {
+        ProductInventory::query()
+            .filter(ProductInventory::product_id.is_in(product_ids))
+            .order_by(ProductInventory::id)
+            .lock_for_update()
+            .pluck(ProductInventory::id)
+            .await?;
+    }
+    Ok(())
+}
+
 /// `$product->inventories()` in the inventory sources of the channel, the most stocked first.
 async fn channel_inventories(
     product_id: u32,

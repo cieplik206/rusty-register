@@ -159,7 +159,6 @@ pub async fn after_refund_create(event: Event<RefundSaved>) -> laravel::Result<(
     let product_ids = unique(
         RefundItem::query()
             .filter(RefundItem::refund_id.eq(Some(event.refund.id)))
-            .filter(RefundItem::parent_id.is_null())
             .order_by(RefundItem::id)
             .get()
             .await?

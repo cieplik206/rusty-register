@@ -9,3 +9,4 @@ mod order;
 mod order_status;
 mod order_total_due;
 mod ordered_inventory;
+mod reservations;

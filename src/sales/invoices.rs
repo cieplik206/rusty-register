@@ -14,7 +14,7 @@ use super::{
 };
 use crate::checkout::{decimal, float, float_or_zero};
 use crate::events::{InvoiceSaved, InvoiceSaving, ProductUpdated};
-use crate::models::product::{Product, ProductOrderedInventory};
+use crate::models::product::Product;
 use crate::models::sales::{Invoice, InvoiceItem, Order, OrderItem};
 use crate::support::core::pdf_handler;
 use crate::support::php;
@@ -60,7 +60,7 @@ async fn create_invoice(
     .dispatch()
     .await?;
 
-    let order = Order::find_or_fail(data.order_id).await?;
+    let order = orders::lock(data.order_id).await?;
 
     let total_qty: i32 = data.invoice.items.iter().map(|(_, qty)| qty).sum();
 
@@ -80,9 +80,14 @@ async fn create_invoice(
             continue;
         }
 
-        let mut order_item = OrderItem::find_or_fail(item_id).await?;
+        let mut order_item = order.items().filter(OrderItem::id.eq(item_id)).first_or_fail().await?;
 
-        let qty = qty.min(order_item.qty_to_invoice());
+        if qty < 0 || qty > order_item.qty_to_invoice() {
+            return Err(laravel::abort_with(
+                409,
+                crate::support::translator::trans("admin::app.sales.invoices.create.invalid-qty", &[]),
+            ));
+        }
         let qty_ordered = f64::from(order_item.qty_ordered.unwrap_or(0));
         let share = |amount: Option<&laravel::numeric::Decimal>| -> laravel::Result<f64> {
             Ok(divide(float_or_zero(amount), qty_ordered)? * f64::from(qty))
@@ -149,7 +154,7 @@ async fn create_invoice(
                     && shows_quantity_box(&child)
                     && let Some(product) = product_of(&child).await?
                 {
-                    update_product_inventory(&invoice, product, final_qty, 0).await?;
+                    update_product_inventory(&child, product, whole(final_qty), 0).await?;
                 }
 
                 order_items::collect_totals(&mut child).await?;
@@ -158,7 +163,7 @@ async fn create_invoice(
             && shows_quantity_box(&order_item)
             && let Some(product) = product_of(&order_item).await?
         {
-            update_product_inventory(&invoice, product, f64::from(qty), 0).await?;
+            update_product_inventory(&order_item, product, qty, 0).await?;
         }
 
         order_items::collect_totals(&mut order_item).await?;
@@ -293,42 +298,26 @@ pub async fn update_state(invoice: &Invoice, state: &str) -> laravel::Result<()>
 /// product that ships nothing out of what its order reserved and out of the channel's sources,
 /// the most stocked first.
 async fn update_product_inventory(
-    invoice: &Invoice,
+    item: &OrderItem,
     product: Product,
-    qty: f64,
+    mut qty: i32,
     vendor_id: u32,
 ) -> laravel::Result<()> {
+    order_items::release(item, qty).await?;
     if !manages_stock(&product).await? {
         return Ok(());
     }
 
-    let channel_id = match invoice.order_id {
-        Some(order_id) => Order::find_or_fail(order_id).await?.channel_id.unwrap_or_default(),
-        None => 0,
-    };
-
-    if let Some(mut ordered_inventory) = ProductOrderedInventory::query()
-        .filter(ProductOrderedInventory::product_id.eq(product.id))
-        .filter(ProductOrderedInventory::channel_id.eq(channel_id))
-        .first()
-        .await?
-    {
-        let ordered_qty = whole((f64::from(ordered_inventory.qty) - qty).max(0.0));
-
-        update!(ordered_inventory { qty: ordered_qty }).await?;
-    }
-
-    let mut qty = qty;
-
+    let channel_id = super::order_channel_id(item).await?.unwrap_or_default();
     for mut inventory in channel_inventories(product.id, channel_id, Some(vendor_id)).await? {
-        if f64::from(inventory.qty) >= qty {
-            let left = whole(f64::from(inventory.qty) - qty);
+        if inventory.qty >= qty {
+            let left = inventory.qty - qty;
             update!(inventory { qty: left }).await?;
 
             break;
         }
 
-        qty -= f64::from(inventory.qty);
+        qty -= inventory.qty;
 
         update!(inventory { qty: 0 }).await?;
     }

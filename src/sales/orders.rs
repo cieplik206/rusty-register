@@ -1,8 +1,9 @@
 //! Port of `packages/Webkul/Sales/src/Repositories/OrderRepository.php`.
 
+use laravel::db;
 use laravel::model::update;
 
-use super::{children_of, downloadable_link_purchased, is_composite, order_items, parent_of};
+use super::{downloadable_link_purchased, order_items};
 use crate::checkout::{decimal, float_or_zero};
 use crate::events::{OrderCanceled, OrderCanceling, OrderStatusUpdated, OrderStatusUpdating};
 use crate::models::sales::{Invoice, Order, OrderItem, Refund};
@@ -17,6 +18,29 @@ pub async fn cancel(order: &Order) -> laravel::Result<bool> {
 /// Port of `OrderRepository::cancel($order, $force)`: [`cancel`], letting an admin cancel items
 /// the customer may not.
 pub async fn cancel_forced(order: &Order, force: bool) -> laravel::Result<bool> {
+    db::transaction(async |_| {
+        let order = lock(order.id).await?;
+        cancel_remaining(&order, force).await
+    })
+    .await
+}
+
+/// Serialize sales operations before reading the line quantities they can still change.
+pub(crate) async fn lock(order_id: u32) -> laravel::Result<Order> {
+    let order = Order::query()
+        .filter(Order::id.eq(order_id))
+        .lock_for_update()
+        .first_or_fail()
+        .await?;
+    let products = OrderItem::query()
+        .filter(OrderItem::order_id.eq(order_id))
+        .pluck(OrderItem::product_id)
+        .await?;
+    super::lock_stock(products.into_iter().flatten().collect()).await?;
+    Ok(order)
+}
+
+async fn cancel_remaining(order: &Order, force: bool) -> laravel::Result<bool> {
     if !order.can_cancel_forced(force).await? {
         return Ok(false);
     }
@@ -28,35 +52,7 @@ pub async fn cancel_forced(order: &Order, force: bool) -> laravel::Result<bool> 
             continue;
         }
 
-        let order_items = if is_composite(&item) {
-            children_of(&item).await?
-        } else {
-            vec![item.clone()]
-        };
-
-        for mut order_item in order_items {
-            order_items::return_qty_to_product_inventory(&order_item).await?;
-
-            if order_item.qty_ordered.unwrap_or(0) != 0 {
-                let qty_canceled = order_item.qty_canceled.unwrap_or(0) + order_item.qty_to_cancel();
-                update!(order_item {
-                    qty_canceled: qty_canceled
-                })
-                .await?;
-
-                if let Some(parent) = parent_of(&order_item).await?
-                    && parent.qty_ordered.unwrap_or(0) != 0
-                {
-                    cancel_what_is_left(parent).await?;
-                }
-            } else {
-                let parent = parent_of(&order_item)
-                    .await?
-                    .ok_or_else(|| laravel::Error::msg("Attempt to read property \"qty_canceled\" on null"))?;
-
-                cancel_what_is_left(parent).await?;
-            }
-        }
+        order_items::cancel(&item, item.qty_to_cancel()).await?;
 
         downloadable_link_purchased::update_status(&item, "expired").await?;
     }
@@ -70,18 +66,6 @@ pub async fn cancel_forced(order: &Order, force: bool) -> laravel::Result<bool> 
     .await?;
 
     Ok(true)
-}
-
-/// `$item->qty_canceled += $item->qty_to_cancel; $item->save()`.
-async fn cancel_what_is_left(mut item: OrderItem) -> laravel::Result<()> {
-    let qty_canceled = item.qty_canceled.unwrap_or(0) + item.qty_to_cancel();
-
-    update!(item {
-        qty_canceled: qty_canceled
-    })
-    .await?;
-
-    Ok(())
 }
 
 /// The ordered, invoiced, shipped, refunded and canceled quantities of the order's items.

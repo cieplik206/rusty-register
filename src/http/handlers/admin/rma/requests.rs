@@ -702,33 +702,37 @@ pub async fn update_status(Params(id): Params<u32>, session: Session) -> laravel
 
     let status_id = int(&data["rma_status_id"]);
 
-    let result = if status_id == i64::from(DefaultRmaStatus::ReceivedPackage.value()) {
-        db::transaction(async |_| {
-            let refund_data = prepare_refund_data_from_rma_item(&rma, &data).await?;
-            let order = Order::find_or_fail(rma.order_id).await?;
+    let received = status_id == i64::from(DefaultRmaStatus::ReceivedPackage.value());
+    let canceled = status_id == i64::from(DefaultRmaStatus::ItemCanceled.value());
+    if !received && !canceled {
+        finalize_rma_update(rma, &data, &session).await?;
+        return Ok(update_success());
+    }
 
+    let result = db::transaction(async |_| {
+        let rma = RMA::query()
+            .filter(RMA::id.eq(id))
+            .lock_for_update()
+            .first_or_fail()
+            .await?;
+        if rma.rma_status_id.map(i64::from) == Some(status_id) {
+            return Ok(());
+        }
+        let order = orders::lock(rma.order_id).await?;
+        if received {
+            let refund_data = prepare_refund_data_from_rma_item(&rma, &data).await?;
             if !process_order_refund(&order, refund_data, &session).await? {
                 return Err(laravel::Error::msg(trans(
                     "admin::app.sales.rma.all-rma.view.refund-failed",
                     &[],
                 )));
             }
-
-            finalize_rma_update(rma.clone(), &data, &session).await
-        })
-        .await
-    } else if status_id == i64::from(DefaultRmaStatus::ItemCanceled.value()) {
-        db::transaction(async |_| {
-            cancel_rma_item(&rma).await?;
-
-            finalize_rma_update(rma.clone(), &data, &session).await
-        })
-        .await
-    } else {
-        finalize_rma_update(rma, &data, &session).await?;
-
-        return Ok(update_success());
-    };
+        } else {
+            cancel_rma_item(&rma, order).await?;
+        }
+        finalize_rma_update(rma, &data, &session).await
+    })
+    .await;
 
     Ok(match result {
         Ok(()) => update_success(),
@@ -742,75 +746,26 @@ fn update_success() -> Response {
 
 /// `cancelRmaItem($rma)`: cancels what of the item is not invoiced yet and moves the order to its
 /// state.
-async fn cancel_rma_item(rma: &RMA) -> laravel::Result<()> {
-    if let Some(rma_item) = item(rma).await? {
-        let order_item = match rma_item.order_item_id {
-            Some(order_item_id) => OrderItem::find(order_item_id).await?,
-            None => None,
+async fn cancel_rma_item(rma: &RMA, order: Order) -> laravel::Result<()> {
+    if let Some(request) = item(rma).await?
+        && let Some(id) = request.order_item_id
+    {
+        let line = order.all_items().filter(OrderItem::id.eq(id)).first_or_fail().await?;
+        let item = match line.parent_id {
+            Some(parent_id) => {
+                order
+                    .items()
+                    .filter(OrderItem::id.eq(parent_id))
+                    .first_or_fail()
+                    .await?
+            }
+            None => line,
         };
-
-        let Some(order_item) = order_item else {
-            return Ok(());
-        };
-
-        cancel_non_invoiced_item(&rma_item, order_item).await?;
+        order_items::cancel(&item, i32::try_from(request.quantity).unwrap_or(i32::MAX)).await?;
     }
-
-    let order = Order::find_or_fail(rma.order_id).await?;
 
     orders::update_order_status(&order, None).await?;
-
     OrderCanceled { order }.dispatch().await
-}
-
-/// `cancelNonInvoicedItem($rmaItem, $orderItem)`: gives the item's stock back and cancels the
-/// requested quantity of what is still cancelable, or the parent's remainder for a child item.
-async fn cancel_non_invoiced_item(rma_item: &RMAItem, mut order_item: OrderItem) -> laravel::Result<()> {
-    order_items::return_qty_to_product_inventory(&order_item).await?;
-
-    let qty = |value: Option<i32>| value.unwrap_or_default();
-
-    let cancelable_qty =
-        (qty(order_item.qty_ordered) - qty(order_item.qty_invoiced) - qty(order_item.qty_canceled)).max(0);
-
-    let quantity = i32::try_from(rma_item.quantity).unwrap_or(i32::MAX).min(cancelable_qty);
-
-    let parent = match order_item.parent_id {
-        Some(parent_id) => OrderItem::find(parent_id).await?,
-        None => None,
-    };
-
-    if qty(order_item.qty_ordered) != 0 {
-        let qty_canceled = qty(order_item.qty_canceled) + quantity;
-        update!(order_item {
-            qty_canceled: Some(qty_canceled),
-        })
-        .await?;
-
-        if let Some(parent) = parent.filter(|parent| qty(parent.qty_ordered) != 0) {
-            cancel_parent_remainder(parent).await?;
-        }
-    } else {
-        let Some(parent) = parent else {
-            return Err(laravel::Error::msg("Attempt to read property \"qty_canceled\" on null"));
-        };
-
-        cancel_parent_remainder(parent).await?;
-    }
-
-    Ok(())
-}
-
-/// `$orderItem->parent->qty_canceled += $orderItem->parent->qty_to_cancel`.
-async fn cancel_parent_remainder(mut parent: OrderItem) -> laravel::Result<()> {
-    let qty_canceled = parent.qty_canceled.unwrap_or_default() + parent.qty_to_cancel();
-
-    update!(parent {
-        qty_canceled: Some(qty_canceled),
-    })
-    .await?;
-
-    Ok(())
 }
 
 /// `prepareRefundDataFromRmaItem($rma)`: the item's requested quantity, the posted shipping and no

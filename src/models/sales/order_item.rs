@@ -19,6 +19,8 @@ pub struct OrderItem {
     pub weight: Option<Decimal>,
     pub total_weight: Option<Decimal>,
     pub qty_ordered: Option<i32>,
+    /// None for lines created before reservation tracking or not yet processed.
+    pub qty_reserved: Option<i32>,
     pub qty_shipped: Option<i32>,
     pub qty_invoiced: Option<i32>,
     pub qty_canceled: Option<i32>,

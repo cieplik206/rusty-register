@@ -147,7 +147,15 @@ async fn create_order(data: &Value) -> laravel::Result<Order> {
 
     create_address(&data["billing_address"], &order).await?;
 
-    for item in data["items"].as_array().into_iter().flatten() {
+    let items = data["items"].as_array().into_iter().flatten();
+    let products = items
+        .clone()
+        .flat_map(|item| std::iter::once(item).chain(item["children"].as_array().into_iter().flatten()))
+        .filter_map(|item| id(&item["product_id"]))
+        .collect();
+    super::lock_stock(products).await?;
+
+    for item in items {
         OrderItemSaving { data: item.clone() }.dispatch().await?;
 
         let order_item = create_order_item(item, order.id, None).await?;
@@ -156,7 +164,7 @@ async fn create_order(data: &Value) -> laravel::Result<Order> {
             create_order_item(child, order.id, Some(order_item.id)).await?;
         }
 
-        order_items::manage_inventory(&order_item).await?;
+        order_items::reserve(&order_item).await?;
 
         order_items::manage_customizable_options(&order_item).await?;
 
