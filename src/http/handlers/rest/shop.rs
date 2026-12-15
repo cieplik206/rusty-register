@@ -124,12 +124,34 @@ pub(super) async fn handle(ctx: &Context) -> Result<Reply> {
             let mut billing = address(&ctx.body["billing"], &ctx.body["email"])?;
             billing["use_for_shipping"] = json!(ctx.body.get("shipping").is_none());
             let mut input = json!({"billing":billing});
+            for field in ["invoice_requested", "buyer_note"] {
+                if let Some(value) = ctx.body.get(field) {
+                    input[field] = value.clone();
+                }
+            }
             if let Some(shipping) = ctx.body.get("shipping") {
                 input["shipping"] = address(shipping, &ctx.body["email"])?;
             }
             use crate::http::handlers::shop::api::onepage::{cart_address_rules, validate_owned};
             validate_owned(&input, &cart_address_rules(&input, &cart).await?).await?;
             cart.save_addresses(input).await?;
+            // Guest contact is independent of the invoice recipient.
+            if model.customer_id.is_none() {
+                let email = ctx.string("email")?;
+                let buyer = &ctx.body["buyer"];
+                let first = buyer["first_name"].as_str();
+                let last = buyer["last_name"].as_str();
+                let phone = json!({"buyer_phone":buyer["phone"]});
+                let address_id = model.billing_address().first_or_fail().await?.id;
+                db::query!("UPDATE addresses SET additional=coalesce(additional,jsonb_build_object()) || {phone}::jsonb WHERE id={address_id}").statement().await?;
+                db::query!(
+                    "UPDATE cart SET customer_email={email},customer_first_name=coalesce({first},customer_first_name),
+                    customer_last_name=coalesce({last},customer_last_name) WHERE id={id} AND customer_id IS NULL"
+                )
+                .statement()
+                .await?;
+                cart.set_cart(Basket::find_or_fail(id).await?).await?;
+            }
         }
         Op::ListDeliveryOptions => {
             let quote = cart.quote().await?.ok_or_else(missing)?;
@@ -238,9 +260,15 @@ fn view(model: &Basket, revision: i64, locale: &str, items: &[CartItem]) -> Resu
 fn address(input: &Value, email: &Value) -> Result<Value> {
     let name = input["name"].as_str().ok_or_else(invalid)?.trim();
     let (first, last) = name.split_once(' ').ok_or_else(invalid)?;
+    let mut lines = vec![&input["street"]];
+    for key in ["house_number", "apartment_number"] {
+        if let Some(value) = input.get(key) {
+            lines.push(value);
+        }
+    }
     Ok(
-        json!({"first_name":first,"last_name":last.trim(),"address":[input["street"]],"city":input["city"],"postcode":input["postal_code"],"country":input["country"],
- "phone":input["phone"],"state":input["state"],"email":email}),
+        json!({"first_name":first,"last_name":last.trim(),"address":lines,"company_name":input["company_name"],"vat_id":input["vat_id"],"city":input["city"],"postcode":input["postal_code"],"country":input["country"],
+ "phone":input["phone"],"state":input["state"],"email":input.get("email").unwrap_or(email)}),
     )
 }
 

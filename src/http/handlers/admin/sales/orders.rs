@@ -196,7 +196,8 @@ pub async fn store(session: Session, Params(cart_id): Params<u32>) -> laravel::R
     }
 
     let order_data = request_all().get("orderData").cloned().unwrap_or(Value::Null);
-    let data = order_resource_with_payment_data(&cart, order_data).await?;
+    let mut data = order_resource_with_payment_data(&cart, order_data).await?;
+    data["origin"] = serde_json::json!("admin");
 
     // The order and the cart's removal commit together, under the cart's lock: a concurrent
     // submission waits, then finds the order this one placed, whether its cart is gone or not.

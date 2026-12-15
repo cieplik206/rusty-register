@@ -98,6 +98,13 @@ async fn scope_channel_and_revocation(app: Application) -> laravel::Result<()> {
         .header("X-Channel", "elsewhere")
         .await
         .assert_status(404);
+    db::query!("INSERT INTO channels(code,default_locale_id,base_currency_id) SELECT 'other',default_locale_id,base_currency_id FROM channels WHERE code='default'").statement().await?;
+    app::support::core::refresh().await?;
+    app.get("/api/v1/admin/orders")
+        .token(&token)
+        .header("X-Channel", "other")
+        .await
+        .assert_status(403);
     request(app.get("/api/v1/admin/orders"), &guest(&app).await)
         .await
         .assert_status(403);
@@ -211,6 +218,28 @@ async fn partial_cancellation_keeps_other_order(app: Application) -> laravel::Re
     )
     .await
     .assert_status(409);
+    let oid = order.id;
+    let before = request(app.get(&url), &token).await.assert_ok().json();
+    db::query!("UPDATE addresses SET city='Nowe miasto' WHERE order_id={oid}")
+        .statement()
+        .await?;
+    request(
+        app.get(format!("{url}/contact?order_revision={}", before["revision"])),
+        &token,
+    )
+    .await
+    .assert_status(409);
+    let after = request(app.get(&url), &token).await.assert_ok().json();
+    request(
+        app.get(format!(
+            "{url}/contact?expand=direct&order_revision={}",
+            after["revision"]
+        )),
+        &token,
+    )
+    .await
+    .assert_ok()
+    .assert_json_path("billing.city", "Nowe miasto");
     assert_eq!(other.items().first_or_fail().await?.qty_reserved, Some(1));
     assert_eq!(
         ProductOrderedInventory::query()
@@ -220,6 +249,14 @@ async fn partial_cancellation_keeps_other_order(app: Application) -> laravel::Re
             .qty,
         2
     );
+    command(app.post(format!("{url}/cancellations")),&token,"cancel-last")
+        .json(json!({"expected_revision":after["revision"],"lines":[{"order_line_id":line,"qty":1}],"reason":"final","reference":"cancel-last"}))
+        .await.assert_created();
+    request(app.get(format!("{url}?expand=direct")), &token)
+        .await
+        .assert_ok()
+        .assert_json_path("operational_state", "canceled");
+    assert_eq!(other.items().first_or_fail().await?.qty_reserved, Some(1));
     Ok(())
 }
 
@@ -257,7 +294,7 @@ async fn checkout_is_owned_revalidated_and_charged_once(app: Application) -> lar
         .await
         .assert_ok()
         .assert_json_path("revision", 2);
-    let address = json!({"expected_revision":2,"email":"parcel@example.test","billing":{"name":"Sam Test","country":"US","state":"CA","street":"21 Test St",
+    let address = json!({"expected_revision":2,"invoice_requested":true,"buyer_note":"test note","email":"parcel@example.test","buyer":{"first_name":"Ada","last_name":"Guest","phone":"6195550101"},"billing":{"email":"billing@example.test","company_name":"Test LLC","vat_id":"PL5260250274","name":"Sam Test","country":"US","state":"CA","street":"21 Test St",
  "city":"San Diego","postal_code":"92101","phone":"6195550100"}});
     command(app.put(format!("{path}/addresses")), &token, "billing")
         .json(address)
@@ -311,6 +348,22 @@ async fn checkout_is_owned_revalidated_and_charged_once(app: Application) -> lar
     assert_eq!(view.json()["total"], quote["total"]);
     assert!(view.json().get("reservation_lines").is_none());
     request(app.get(order), &guest(&app).await).await.assert_status(404);
+    let reader = admin(&app, "orders:read orders:pii").await?;
+    let detail = order.replace("/shop/", "/admin/");
+    request(app.get(format!("{detail}?expand=direct")), &reader)
+        .await
+        .assert_ok()
+        .assert_json_path("origin", "storefront");
+    request(app.get(format!("{detail}/contact?expand=direct")), &reader)
+        .await
+        .assert_ok()
+        .assert_json_path("billing.company_name", "Test LLC")
+        .assert_json_path("billing.email", "billing@example.test")
+        .assert_json_path("buyer.first_name", "Ada")
+        .assert_json_path("buyer.email", "parcel@example.test")
+        .assert_json_path("billing.vat_id", "PL5260250274")
+        .assert_json_path("buyer_note", "test note")
+        .assert_json_path("invoice_requested", true);
     let attempt = format!(
         "/api/v1/shop/payment-attempts/{}",
         result.json()["payment_attempt_id"].as_str().unwrap()
@@ -481,5 +534,443 @@ async fn cart_edits_reprice_and_last_removal_preserves_ownership(app: Applicatio
         .await
         .assert_ok()
         .assert_json_path("revision", 6);
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
+async fn direct_stock_overlap_and_two_issues(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(
+        &app,
+        "inventory:read inventory:count orders:read orders:pii shipments:write invoices:write changes:read inventory:adjust returns:write orders:cancel",
+    )
+    .await?;
+    let p = set_product_stock(&create_simple_product(json!({"sku":"001-A"})).await?, 10).await?;
+    let cursor = command(app.post("/api/v1/admin/change-cursors"), &token, "start")
+        .await
+        .assert_ok()
+        .json();
+    let item = request(
+        app.get(format!("/api/v1/admin/inventory/items?sku={}&expand=direct", p.sku)),
+        &token,
+    )
+    .await
+    .assert_ok()
+    .json()["items"][0]
+        .clone();
+    let path = format!("/api/v1/admin/inventory/items/{}", item["id"].as_str().unwrap());
+    let before = request(app.get(&path), &token).await;
+    let order=order_creation::create(&json!({"origin":"storefront","order_locale":"pl","channel_id":default_channel().await?.id,
+        "payment":{"method":"cashondelivery"},"order_currency_code":"PLN","base_currency_code":"PLN",
+        "grand_total":"35.10","base_grand_total":"35.10","discount_amount":"2","tax_amount":"6.10","coupon_code":"TEST",
+        "shipping_amount_incl_tax":"12.50","shipping_tax_amount":"1.50",
+        "billing_address":{"company_name":"Test","vat_id":"5260250274","address":"Testowa\n5\n2","additional":{"invoice_requested":true,"buyer_note":"uwaga"}},
+        "shipping_address":{"address_type":"cart_shipping","first_name":"Sam"},
+        "items":[{"product_id":p.id,"type":"simple","qty_ordered":2,"price":"10","price_incl_tax":"12.30","total":"20","total_incl_tax":"24.60","tax_percent":"23","tax_amount":"4.60","discount_amount":"2","sku":p.sku,"name":"Product"}]})).await?;
+    let url = format!("/api/v1/admin/orders/ord_{}", order.id);
+    let read = format!("{url}?expand=direct");
+    let view = request(app.get(&read), &token).await.assert_ok().json();
+    assert_eq!(view["origin"], "storefront");
+    assert_eq!(view["lines"][0]["amounts"]["final_gross"]["amount_minor"], 2260);
+    assert_eq!(view["totals"]["difference_minor"], 0);
+    assert!(!view.to_string().contains("5260250274"));
+    let contact = request(
+        app.get(format!(
+            "{url}/contact?expand=direct&order_revision={}",
+            view["revision"]
+        )),
+        &token,
+    )
+    .await
+    .assert_ok()
+    .json();
+    assert_eq!(contact["billing"]["vat_id"], "5260250274");
+    assert_eq!(contact["billing"]["apartment_number"], "2");
+    assert_eq!(contact["shipping"]["first_name"], "Sam");
+    assert_eq!(contact["invoice_requested"], true);
+    let reservations = format!("/api/v1/admin/inventory/variants/var_{}/reservations", p.id);
+    let list = request(app.get(&reservations), &token).await.assert_ok().json();
+    assert_eq!(list["tracked"], 2);
+    assert_eq!(list["items"][0]["order_id"], view["id"]);
+    assert_eq!(list["availability"]["salable"], 8);
+    command(app.patch(&path),&token,"stale-count").header("If-Match",before.header("etag").unwrap())
+        .json(json!({"on_hand":10,"availability_revision":item["availability_revision"],"reference":"old","reason":"sync","counted_at":"2026-12-15T10:00:00Z"}))
+        .await.assert_status(412).assert_json_path("code","availability_revision_changed");
+    let prepared=command(app.post(format!("{url}/preparations")),&token,"label").json(json!({
+        "reference":"label","expected_revision":view["revision"],"tracking_number":"TRACK-1","carrier":"DPD","service":"standard","tracking_url":"https://example.test/1"
+    })).await.assert_created().json();
+    let mut revision = prepared["order_revision"].clone();
+    assert_eq!(
+        request(app.get(&reservations), &token).await.assert_ok().json()["availability"]["on_hand"],
+        10
+    );
+    for stage in ["accepted", "picking", "packed", "ready"] {
+        let result = command(app.post(format!("{url}/fulfillment")), &token, stage)
+            .json(json!({"stage":stage,"reference":stage,"expected_revision":revision}))
+            .await
+            .assert_created()
+            .json();
+        revision = result["order_revision"].clone();
+    }
+    for n in 1..=2 {
+        let current = request(app.get(&read), &token).await.assert_ok().json();
+        let reference = format!("issue-{n}");
+        let mut body = json!({"expected_revision":current["revision"],"lines":[{"order_line_id":view["lines"][0]["id"],"qty":1}],
+            "reference":reference,"source_id":item["source_id"],"vendor_id":"vendor_0","carrier":"DPD","tracking_number":format!("TRACK-{n}")});
+        if n == 1 {
+            body["preparation_reference"] = json!("label");
+        }
+        command(app.post(format!("{url}/shipments")), &token, &reference)
+            .json(&body)
+            .await
+            .assert_created();
+        let proof = request(
+            app.get(format!("/api/v1/admin/operations?reference={reference}")),
+            &token,
+        )
+        .await
+        .assert_ok()
+        .json();
+        assert_eq!(proof["result"]["reference"], reference);
+        let packages = request(app.get(format!("{url}/shipments?reference={reference}")), &token)
+            .await
+            .assert_ok()
+            .json();
+        let package = &packages["items"][0];
+        assert_eq!(package["tracking_number"], format!("TRACK-{n}"));
+        assert!(package["dispatched_at"].is_null());
+        let ship = package["id"].as_str().unwrap();
+        assert_eq!(
+            request(app.get(format!("{url}/shipments/{ship}?expand=direct")), &token)
+                .await
+                .assert_ok()
+                .json(),
+            *package
+        );
+        revision = packages["order_revision"].clone();
+        for stage in ["dispatched", "delivered"] {
+            let key = format!("{stage}-{n}");
+            revision = command(app.post(format!("{url}/fulfillment")), &token, &key)
+                .json(json!({"stage":stage,"shipment_id":ship,"reference":key,"expected_revision":revision}))
+                .await
+                .assert_created()
+                .json()["order_revision"]
+                .clone();
+        }
+
+        if n == 1 {
+            command(app.post(format!("{url}/cancellations")),&token,"too-late")
+                .json(json!({"reference":"too-late","expected_revision":revision,"reason":"late","lines":[{"order_line_id":view["lines"][0]["id"],"qty":1}]}))
+                .await.assert_status(409);
+        }
+        let status = request(app.get(&reservations), &token).await.assert_ok().json();
+        assert_eq!(status["availability"]["salable"], 8);
+        assert_eq!(status["tracked"], 2 - n);
+    }
+    let fresh = request(app.get(&read), &token).await.assert_ok().json();
+    assert_eq!(fresh["operational_state"], "delivered");
+
+    let oid = order.id;
+    let line_id = order.items().first_or_fail().await?.id;
+    let rid = db::query!("INSERT INTO rma(order_id) VALUES({oid}) RETURNING id")
+        .scalar::<u32>()
+        .await?
+        .unwrap();
+    db::query!("INSERT INTO rma_items(rma_id,order_item_id,quantity,resolution) VALUES({rid},{line_id},1,'refund')")
+        .statement()
+        .await?;
+    let returns = format!("{url}/returns");
+    let rma = request(app.get(&returns), &token).await.assert_ok().json();
+    let claim = &rma["items"][0];
+    assert_eq!(claim["history"][0]["kind"], "status");
+    let choice=command(app.post(format!("{url}/return-decisions")),&token,"decide")
+        .json(json!({"reference":"decide","expected_revision":rma["order_revision"],"return_id":claim["id"],"decision":"accepted"}))
+        .await.assert_created().json();
+    let stock = request(app.get(format!("{path}?expand=direct")), &token)
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(stock["on_hand"], 8);
+    let mut restock = json!({"reference":"restock","expected_revision":choice["order_revision"],"return_id":claim["id"],
+        "return_line_id":claim["lines"][0]["id"],"qty":1,"item_id":item["id"],"item_revision":stock["revision"],"availability_revision":stock["availability_revision"]});
+    for _ in 0..2 {
+        command(app.post(format!("{url}/restocks")), &token, "restock")
+            .json(&restock)
+            .await
+            .assert_created();
+    }
+    let history = request(app.get(&returns), &token).await.assert_ok().json();
+    assert_eq!(history["items"][0]["history"][2]["kind"], "restock");
+    restock["reference"] = json!("duplicate");
+    restock["expected_revision"] = history["order_revision"].clone();
+    command(app.post(format!("{url}/restocks")), &token, "duplicate")
+        .json(&restock)
+        .await
+        .assert_status(409)
+        .assert_json_path("code", "invalid_quantity");
+    request(app.get(&path), &token)
+        .await
+        .assert_ok()
+        .assert_json_path("on_hand", 9);
+    let param = url::form_urlencoded::byte_serialize(cursor["cursor"].as_str().unwrap().as_bytes()).collect::<String>();
+    let changes = request(
+        app.get(format!("/api/v1/admin/changes?cursor={param}&expand=direct")),
+        &token,
+    )
+    .await
+    .assert_ok()
+    .json();
+    assert!(
+        changes["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["resource_id"] == view["id"] && e["origin"] == "storefront")
+    );
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
+async fn confirmed_transactions_are_distinct_from_attempts_and_reports(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "orders:read").await?;
+    for method in [
+        "paynow",
+        "paynow_blik",
+        "paynow_card",
+        "paynow_transfer",
+        "przelewy24",
+        "inpost_pay",
+        "moneytransfer",
+        "cashondelivery",
+    ] {
+        let order=order_creation::create(&json!({"channel_id":default_channel().await?.id,"payment":{"method":method},"billing_address":{},
+            "grand_total":"10","base_grand_total":"40","order_currency_code":"EUR","base_currency_code":"PLN","items":[]})).await?;
+        let id = order.id;
+        let path = format!("/api/v1/admin/orders/ord_{id}/transactions");
+        db::query!("INSERT INTO rr_api_attempts(order_id,owner_key,state) VALUES({id},'owner','failed')")
+            .statement()
+            .await?;
+        request(app.get(&path), &token)
+            .await
+            .assert_ok()
+            .assert_json_path("paid.amount_minor", 0);
+        if method == "cashondelivery" {
+            for _ in 0..2 {
+                app::sales::outbox::external(
+                    id,
+                    "payment.confirmed",
+                    "cod",
+                    json!({"amount":"10","currency":"EUR","method":method}),
+                    laravel::now().timestamp(),
+                )
+                .await?;
+            }
+            request(app.get(&path), &token)
+                .await
+                .assert_ok()
+                .assert_json_path("paid.amount_minor", 1000);
+        } else {
+            let invoice = db::query!(
+                "INSERT INTO invoices(order_id,increment_id,state) VALUES({id},{method},'paid') RETURNING id"
+            )
+            .scalar::<u32>()
+            .await?
+            .unwrap();
+            let provider = if method.starts_with("paynow") { "paynow" } else { method };
+            for state in ["failed", "paid", "paid"] {
+                db::query!("INSERT INTO order_transactions(transaction_id,status,type,payment_method,amount,invoice_id,order_id,created_at,updated_at) VALUES('remote',{state},{provider},{method},20,{invoice},{id},now()-interval '1 minute',now())").statement().await?;
+            }
+            let response = request(app.get(&path), &token).await.assert_ok().json();
+            assert_eq!(response["paid"]["amount_minor"], 500);
+            assert_eq!(response["outstanding"]["amount_minor"], 500);
+            let confirmed = response["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|t| t["confirmed_payment"] == true)
+                .unwrap();
+            assert_eq!(confirmed["provider"], provider);
+            assert_eq!(confirmed["method"], method);
+            assert_eq!(confirmed["operator_transaction_id"], "remote");
+            assert_eq!(confirmed["base_amount"]["amount_minor"], 2000);
+            assert_eq!(confirmed["amount"]["currency"], "EUR");
+            assert_eq!(confirmed["base_amount"]["currency"], "PLN");
+            assert!(confirmed["created_at"].is_string());
+            assert!(confirmed["confirmed_at"].is_string());
+            assert_ne!(confirmed["created_at"], confirmed["confirmed_at"]);
+            assert_eq!(
+                response["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|v| v["confirmed_payment"] == true)
+                    .count(),
+                1
+            );
+        }
+        app::sales::outbox::external(
+            id,
+            "refund.completed",
+            "refund",
+            json!({"amount":"2","currency":"EUR","method":method,"original_transaction_id":"remote"}),
+            laravel::now().timestamp(),
+        )
+        .await?;
+        request(app.get(&path), &token)
+            .await
+            .assert_ok()
+            .assert_json_path("refunded.amount_minor", 200);
+    }
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
+async fn promotional_price_is_indexed_and_applied_to_cart(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "products:read prices:write changes:read orders:read").await?;
+    let p = set_product_stock(
+        &create_simple_product(json!({"price":{"float_value":100},"status":{"boolean_value":true},
+      "visible_individually":{"boolean_value":true},"guest_checkout":{"boolean_value":true}}))
+        .await?,
+        10,
+    )
+    .await?;
+    let pid = p.id;
+    db::query!("INSERT INTO attributes(code,admin_name,type) VALUES('ean','EAN','text') ON CONFLICT(code) DO NOTHING")
+        .statement()
+        .await?;
+    db::query!("INSERT INTO product_attribute_values(product_id,attribute_id,text_value) SELECT {pid},id,'0001234567890' FROM attributes WHERE code='ean'").statement().await?;
+    let old=order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,"payment":{"method":"cashondelivery"},
+        "order_currency_code":"USD","base_currency_code":"USD","grand_total":"100","base_grand_total":"100","billing_address":{},
+        "items":[{"product_id":pid,"type":"simple","qty_ordered":1,"price":100,"total":100,"sku":p.sku,"name":"Product"}]})).await?;
+    let url = format!("/api/v1/admin/products/prod_{}", p.id);
+    request(app.get("/api/v1/admin/products?ean=0001234567890"), &token)
+        .await
+        .assert_ok()
+        .assert_json_path("items.0.sku", p.sku.clone());
+    let page = request(app.get(format!("/api/v1/admin/products?sku={}", p.sku)), &token)
+        .await
+        .assert_ok()
+        .json();
+    let product = &page["items"][0];
+    assert_eq!(product["price"]["amount_minor"], 10000);
+    let mut body = json!({"expected_revision":product["revision"],"reference":"promotion","currency":"USD","price_minor":12500,
+        "special_minor":7500,"special_from":"2020-01-01","special_to":"2099-12-31"});
+    let patch = format!("{url}/prices");
+    command(app.patch(&patch), &token, "promotion")
+        .json(&body)
+        .await
+        .assert_ok();
+    let changed = request(app.get(&url), &token).await.assert_ok().json();
+    let previous = request(
+        app.get(format!("/api/v1/admin/orders/ord_{}?expand=direct", old.id)),
+        &token,
+    )
+    .await
+    .assert_ok()
+    .json();
+    assert_eq!(previous["lines"][0]["amounts"]["unit_net"]["amount_minor"], 10000);
+    assert_eq!(previous["lines"][0]["ean"], "0001234567890");
+    assert_eq!(changed["price"]["amount_minor"], 12500);
+    assert_eq!(changed["special_price"]["amount_minor"], 7500);
+    assert_eq!(changed["group_prices"][0]["effective"]["amount_minor"], 7500);
+    body["reference"] = json!("stale");
+    command(app.patch(&patch), &token, "stale")
+        .json(&body)
+        .await
+        .assert_status(409)
+        .assert_json_path("code", "product_revision_changed");
+    let shopper = guest(&app).await;
+    let cart = command(app.post("/api/v1/shop/carts"), &shopper, "cart-price")
+        .json(json!({"currency":"USD","locale":"en"}))
+        .await;
+    let path = cart.assert_created().header("location").unwrap();
+    command(app.post(format!("{path}/items")), &shopper, "cart-add")
+        .json(json!({"expected_revision":1,"variant_id":product["variant_id"],"qty":1}))
+        .await
+        .assert_ok()
+        .assert_json_path("lines.0.line_gross.amount_minor", 7500);
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
+async fn feed_replays_an_interleaved_purchase_and_expires(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "orders:read changes:read").await?;
+    let data = json!({"origin":"storefront","channel_id":default_channel().await?.id,"payment":{"method":"cash"},"billing_address":{},"items":[]});
+    order_creation::create(&data).await?;
+    order_creation::create(&data).await?;
+    let start = command(app.post("/api/v1/admin/change-cursors"), &token, "snapshot")
+        .await
+        .assert_ok()
+        .json();
+    let url = "/api/v1/admin/orders?origin=storefront&expand=direct&limit=1";
+    let first = request(app.get(url), &token).await.assert_ok().json();
+    let new = order_creation::create(&data).await?;
+    let encode = |v: &serde_json::Value| {
+        url::form_urlencoded::byte_serialize(v.as_str().unwrap().as_bytes()).collect::<String>()
+    };
+    let second = format!("{url}&cursor={}", encode(&first["next_cursor"]));
+    let page = request(app.get(&second), &token).await.assert_ok().json();
+    assert_ne!(page["items"][0]["id"], first["items"][0]["id"]);
+    let feed = format!(
+        "/api/v1/admin/changes?expand=direct&limit=1&cursor={}",
+        encode(&start["cursor"])
+    );
+    let change = request(app.get(&feed), &token).await.assert_ok().json();
+    assert_eq!(change["items"][0]["resource_id"], format!("ord_{}", new.id));
+    let replay = request(app.get(&feed), &token).await.assert_ok().json();
+    assert_eq!(change["items"], replay["items"]);
+    app.travel_to(laravel::now() + laravel::time::SignedDuration::from_hours(31 * 24));
+    request(app.get(&feed), &token)
+        .await
+        .assert_status(410)
+        .assert_json_path("code", "cursor_expired");
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
+async fn settlement_without_vat_preserves_two_same_sku_lines(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "orders:read orders:cancel shipments:write invoices:write").await?;
+    let p = set_product_stock(&create_simple_product(json!({})).await?, 4).await?;
+    let item = json!({"product_id":p.id,"type":"simple","qty_ordered":1,"price":10,"total":10,"sku":"0001-A","name":"Product"});
+    let order=order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,"payment":{"method":"cashondelivery"},
+        "order_currency_code":"USD","base_currency_code":"USD","grand_total":"20","base_grand_total":"20",
+        "billing_address":{"additional":{"invoice_requested":false}},"shipping_address":{"address_type":"cart_shipping"},"items":[item,item]})).await?;
+    let url = format!("/api/v1/admin/orders/ord_{}", order.id);
+    let read = format!("{url}?expand=direct");
+    let view = request(app.get(&read), &token).await.assert_ok().json();
+    assert_eq!(view["invoice_requested"], false);
+    assert_eq!(view["lines"][0]["sku"], "0001-A");
+    assert_ne!(view["lines"][0]["id"], view["lines"][1]["id"]);
+    let lines =
+        json!([{"order_line_id":view["lines"][0]["id"],"qty":1},{"order_line_id":view["lines"][1]["id"],"qty":1}]);
+    let stock = ProductInventory::query()
+        .filter(ProductInventory::product_id.eq(p.id))
+        .first_or_fail()
+        .await?;
+    command(app.post(format!("{url}/shipments")),&token,"issue-all")
+        .json(json!({"expected_revision":view["revision"],"reference":"issue-all","source_id":format!("src_{}",stock.inventory_source_id),
+            "vendor_id":"vendor_0","carrier":"DPD","tracking_number":"0001","lines":lines})).await.assert_created();
+    app::sales::outbox::external(
+        order.id,
+        "payment.confirmed",
+        "cod",
+        json!({"amount":"20","currency":"USD","method":"cashondelivery"}),
+        laravel::now().timestamp(),
+    )
+    .await?;
+    let ready = request(app.get(&read), &token).await.assert_ok().json();
+    assert_eq!(ready["payment_state"], "paid");
+    command(app.post(format!("{url}/invoices")), &token, "settle")
+        .json(json!({"expected_revision":ready["revision"],"reference":"settle","series":"default","lines":lines}))
+        .await
+        .assert_created();
+    let closed = request(app.get(&read), &token).await.assert_ok().json();
+    assert_eq!(closed["status"], "completed");
+    assert_eq!(closed["document_ids"], json!([]));
+    assert_eq!(closed["lines"][1]["qty_invoiced"], 1);
     Ok(())
 }

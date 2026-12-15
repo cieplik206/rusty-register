@@ -40,6 +40,10 @@ fn instant(ctx: &Context, key: &str) -> Result<Option<Timestamp>> {
 async fn summaries(ctx: &Context, id: Option<u32>) -> Result<Value> {
     let ch = ctx.channel;
     let number = ctx.q("number");
+    let origin = ctx.q("origin");
+    if origin.is_some_and(|s| !matches!(s, "unknown" | "storefront" | "admin" | "integration" | "historical")) {
+        return Err(invalid());
+    }
     let status = ctx.q("status");
     if status.is_some_and(|s| {
         !matches!(
@@ -59,10 +63,12 @@ async fn summaries(ctx: &Context, id: Option<u32>) -> Result<Value> {
     let tie = pos[1].as_i64().unwrap_or_default();
     let limit = ctx.limit()?;
     let take = limit as i64 + 1;
-    let rows=db::query!("SELECT o.id,o.increment_id,coalesce(o.created_at,'epoch') AS placed,coalesce(o.status,'pending') AS state,
+    let rows=db::query!("SELECT o.id,o.increment_id,o.origin,o.order_locale,o.payment_fee,o.base_payment_fee,
+ coalesce(v.changed_at,o.updated_at,o.created_at) AS modified,
+ (SELECT occurred_at FROM order_events WHERE order_id=o.id AND kind IN ('created','status_changed') ORDER BY id DESC LIMIT 1) AS status_at,coalesce(o.created_at,'epoch') AS placed,coalesce(o.status,'pending') AS state,
  coalesce(v.revision,1) AS revision,coalesce(o.order_currency_code,o.base_currency_code) AS currency,o.grand_total,
- CASE WHEN o.grand_total_refunded>0 AND o.grand_total_refunded>=o.grand_total THEN 'refunded'
- WHEN o.grand_total_refunded>0 THEN 'partially_refunded'
+ CASE WHEN p.refunded>0 AND p.refunded>=o.grand_total THEN 'refunded'
+ WHEN p.refunded>0 THEN 'partially_refunded'
  WHEN p.paid>0 AND p.paid>=o.grand_total THEN 'paid' WHEN p.paid>0 THEN 'partially_paid'
  WHEN a.state='unknown' THEN 'review' WHEN a.state IN ('pending','action_required') THEN 'pending'
  WHEN o.status='pending_payment' THEN 'pending' ELSE 'unpaid' END AS payment,
@@ -70,13 +76,10 @@ async fn summaries(ctx: &Context, id: Option<u32>) -> Result<Value> {
  WHEN f.sent>0 AND f.sent>=f.physical THEN 'shipped' WHEN f.sent>0 THEN 'partial' ELSE 'unfulfilled' END AS fulfillment
  FROM orders o LEFT JOIN rr_api_versions v ON v.channel_id=o.channel_id AND v.kind='order' AND v.resource_id=o.id
  LEFT JOIN rr_api_attempts a ON a.order_id=o.id
- LEFT JOIN LATERAL (SELECT sum(d.amount) AS paid FROM
-  (SELECT DISTINCT ON (payment_method,transaction_id) amount FROM order_transactions
-   WHERE order_id=o.id AND amount>0 AND transaction_id<>'' AND lower(coalesce(type,'')) NOT IN ('refund','refunds','chargeback')
-   AND lower(status) IN ('paid','success','completed','captured','settled','payment_captured') ORDER BY payment_method,transaction_id,id DESC) d) p ON true
+ LEFT JOIN rr_order_balances p ON p.order_id=o.id
  LEFT JOIN LATERAL (SELECT coalesce(sum(coalesce(qty_ordered,0)-coalesce(qty_canceled,0)),0) AS physical,coalesce(sum(qty_shipped),0) AS sent
  FROM order_items WHERE order_id=o.id AND parent_id IS NULL AND coalesce(type,'simple') NOT IN ('virtual','downloadable','booking')) f ON true
- WHERE o.channel_id={ch} AND ({id}::bigint IS NULL OR o.id={id})
+ WHERE o.channel_id={ch} AND ({origin}::text IS NULL OR o.origin={origin}) AND ({id}::bigint IS NULL OR o.id={id})
  AND ({number}::text IS NULL OR o.increment_id={number}) AND ({status}::text IS NULL OR o.status={status})
  AND ({from}::timestamptz IS NULL OR o.created_at>={from}) AND ({until}::timestamptz IS NULL OR o.created_at<{until})
  AND ({time}::timestamptz IS NULL OR (coalesce(o.created_at,'epoch'),o.id)<({time},{tie}))
@@ -91,9 +94,15 @@ async fn summaries(ctx: &Context, id: Option<u32>) -> Result<Value> {
             .try_get::<Option<String>>("currency")?
             .unwrap_or_else(|| core::current().current_currency_code());
         let total = money(r.try_get::<Option<Decimal>>("grand_total")?.as_ref(), &currency)?;
-        let item = json!({"id":format!("ord_{key}"),"number":r.try_get::<String>("increment_id")?,"channel":ctx.code,
+        let mut item = json!({"id":format!("ord_{key}"),"number":r.try_get::<String>("increment_id")?,"channel":ctx.code,
  "revision":r.try_get::<i64>("revision")?,"placed_at":placed,"status":r.try_get::<String>("state")?,
  "payment_state":r.try_get::<String>("payment")?,"fulfillment_state":r.try_get::<String>("fulfillment")?,"total":total});
+        if ctx.direct() || ctx.op.write() {
+            item["origin"] = json!(r.try_get::<String>("origin")?);
+            item["locale"] = json!(r.try_get::<Option<String>>("order_locale")?);
+            item["updated_at"] = json!(r.try_get::<Option<Timestamp>>("modified")?.map(|t| t.to_string()));
+            item["status_changed_at"] = json!(r.try_get::<Option<Timestamp>>("status_at")?.map(|t| t.to_string()));
+        }
         if id.is_some() {
             return Ok(item);
         }
@@ -108,9 +117,21 @@ async fn summaries(ctx: &Context, id: Option<u32>) -> Result<Value> {
     Ok(json!({"items":items,"next_cursor":next}))
 }
 
-fn address(a: OrderAddress) -> Value {
+fn address(a: &OrderAddress, direct: bool) -> Value {
     let mut value = json!({"name":format!("{} {}",a.first_name,a.last_name),"street":a.address,"city":a.city,"postal_code":a.postcode,"country":a.country});
-    if let Some(phone) = a.phone {
+    if direct {
+        let mut lines = a.address.lines();
+        value["street_name"] = json!(lines.next());
+        value["house_number"] = json!(lines.next());
+        value["apartment_number"] = json!(lines.next());
+        value["first_name"] = json!(a.first_name);
+        value["last_name"] = json!(a.last_name);
+        value["company_name"] = json!(a.company_name);
+        value["vat_id"] = json!(a.vat_id);
+        value["email"] = json!(a.email);
+        value["state"] = json!(a.state);
+    }
+    if let Some(phone) = &a.phone {
         value["phone"] = json!(phone)
     }
     value
@@ -146,18 +167,39 @@ pub(super) async fn read(ctx: &Context) -> Result<Reply> {
         .await?
         .ok_or_else(missing)?;
     match ctx.op {
+        Op::ListReturns => value = returns::read(id, version).await?,
+        Op::ListShipments => value = fulfillment::packages(ctx, id, version, None).await?,
         Op::ShowDocument => {
             let kind = ctx.param("kind")?;
             if !matches!(kind, "invoices" | "shipments" | "cancellations") {
                 return Err(missing());
             }
-            value = commands::document(ctx, kind, id, ctx.param("document_id")?).await?.data;
+            value = if ctx.direct() && kind == "shipments" {
+                fulfillment::packages(ctx, id, version, Some(ctx.param("document_id")?)).await?
+            } else {
+                commands::document(ctx, kind, id, ctx.param("document_id")?).await?.data
+            };
+        }
+        Op::Transactions => {
+            value = transactions::read(
+                &order,
+                version,
+                value["total"]["currency"].as_str().ok_or_else(invalid)?,
+            )
+            .await?
         }
         Op::ShowContact => {
             let bill = order.billing_address().first().await?.ok_or_else(missing)?;
-            value = json!({"order_id":format!("ord_{id}"),"order_revision":version,"billing":address(bill),"email":order.customer_email});
+            value = json!({"order_id":format!("ord_{id}"),"order_revision":version,"billing":address(&bill,ctx.direct()),"email":order.customer_email});
+            if ctx.direct() {
+                let extra = bill.additional.as_ref().unwrap_or(&Value::Null);
+                value["buyer"] = json!({"first_name":order.customer_first_name,"last_name":order.customer_last_name,"email":order.customer_email,"phone":extra.get("buyer_phone").filter(|p| !p.is_null()).cloned().unwrap_or_else(||json!(bill.phone))});
+                value["buyer_note"] = extra["buyer_note"].clone();
+                value["invoice_requested"] = extra["invoice_requested"].clone();
+                value["fulfillment_notes"]=db::query!("SELECT coalesce(jsonb_agg(comment ORDER BY id),jsonb_build_array()) FROM order_comments WHERE order_id={id}").scalar::<Value>().await?.unwrap_or(json!([]));
+            }
             if let Some(shipping) = order.shipping_address().first().await? {
-                value["shipping"] = address(shipping);
+                value["shipping"] = address(&shipping, ctx.direct());
             }
         }
         _ => details(ctx, &order, &mut value).await?,
@@ -177,6 +219,7 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         .map(|p| p.method)
         .unwrap_or_else(|| "unknown".into());
     let currency = v["total"]["currency"].as_str().ok_or_else(invalid)?.to_owned();
+    let base = order.base_currency_code.as_deref().unwrap_or(&currency);
     let mut lines = Vec::new();
     let mut reserved = Vec::new();
     let all = order
@@ -202,9 +245,43 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         } else {
             i.product_id
         };
-        lines.push(json!({"id":format!("line_{line_id}"),"variant_id":product.map(|p|format!("var_{p}")),"sku":i.sku,"name":i.name,
+        let mut line = json!({"id":format!("line_{line_id}"),"variant_id":product.map(|p|format!("var_{p}")),"sku":i.sku,"name":i.name,
  "qty":i.qty_ordered,"qty_invoiced":i.qty_invoiced.unwrap_or_default(),"qty_shipped":i.qty_shipped.unwrap_or_default(),
- "qty_canceled":i.qty_canceled.unwrap_or_default(),"qty_refunded":i.qty_refunded.unwrap_or_default(),"gross":money(Some(&i.total_incl_tax),&currency)?}));
+ "qty_canceled":i.qty_canceled.unwrap_or_default(),"qty_refunded":i.qty_refunded.unwrap_or_default(),"gross":money(Some(&i.total_incl_tax),&currency)?});
+        if ctx.direct() {
+            let children = all.iter().filter(|c| c.parent_id == Some(i.id)).collect::<Vec<_>>();
+            let sold = if i.r#type.as_deref() == Some("configurable") {
+                children.first().copied().unwrap_or(i)
+            } else {
+                i
+            };
+            line["product_id"] = json!(i.product_id.map(|p| format!("prod_{p}")));
+            line["sku"] = json!(sold.sku.as_ref().or(i.sku.as_ref()));
+            line["ean"] = json!(
+                sold.additional
+                    .as_ref()
+                    .and_then(|a| a.get("ean"))
+                    .and_then(Value::as_str)
+            );
+            line["variant_name"] = json!(sold.name);
+            line["variant_description"] = json!(
+                i.additional
+                    .as_ref()
+                    .and_then(|a| a["attributes"].as_array())
+                    .into_iter()
+                    .flatten()
+                    .map(|a| json!({"label":a["attribute_name"],"value":a["option_label"]}))
+                    .collect::<Vec<_>>()
+            );
+            line["qty_reserved"] = json!(sold.qty_reserved);
+            line["vat_rate"] = json!(i.tax_percent.as_ref().map(ToString::to_string));
+            line["amounts"] = amounts::line(i, &currency, false)?;
+            line["base_amounts"] = amounts::line(i, base, true)?;
+            line["components"]=json!(children.into_iter().map(|c|json!({"id":format!("line_{}",c.id),
+                "variant_id":c.product_id.map(|p|format!("var_{p}")),"sku":c.sku,"qty":c.qty_ordered,"qty_reserved":c.qty_reserved,
+                "ean":c.additional.as_ref().and_then(|a|a.get("ean")).and_then(Value::as_str)})).collect::<Vec<_>>());
+        }
+        lines.push(line);
     }
     v["lines"] = json!(lines);
     v["delivery_method"] = json!(order.shipping_method);
@@ -222,9 +299,16 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
     v["delivery_gross"] = money(Some(&order.shipping_amount_incl_tax), &currency)?;
     v["discount"] = money(order.discount_amount.as_ref(), &currency)?;
     v["tax_included"] = money(order.tax_amount.as_ref(), &currency)?;
-    v["payment_fee"] = money(None, &currency)?;
+
     let refs = db::query!(
         "SELECT
+ (SELECT payment_fee FROM orders WHERE id={id}) AS fee,
+ (SELECT base_payment_fee FROM orders WHERE id={id}) AS base_fee,
+ (SELECT jsonb_agg(jsonb_build_object('status',payload->>'status','at',occurred_at AT TIME ZONE 'UTC') ORDER BY id)
+    FROM order_events WHERE order_id={id} AND kind IN ('created','status_changed')) AS history,
+ (SELECT jsonb_agg(result->'data'->>'id' ORDER BY id) FROM rr_api_documents
+    WHERE kind='cancellations' AND resource_id={id} AND channel_id=(SELECT channel_id FROM orders WHERE id={id})) AS cancellations,
+ (SELECT jsonb_agg('doc_'||id ORDER BY id) FROM order_events WHERE order_id={id} AND kind='external' AND payload->>'topic'='document.available') AS documents,
  (SELECT jsonb_agg('ship_'||id ORDER BY id) FROM shipments WHERE order_id={id}) AS packages,
  (SELECT jsonb_agg('inv_'||id ORDER BY id) FROM invoices WHERE order_id={id}) AS bills,
  (SELECT jsonb_agg('pay_'||id ORDER BY id) FROM rr_api_attempts WHERE order_id={id}) AS attempts,
@@ -234,6 +318,29 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
     .select_one()
     .await?
     .ok_or_else(missing)?;
+    let fee = refs.try_get::<Decimal>("fee")?;
+    v["payment_fee"] = money(Some(&fee), &currency)?;
+    if ctx.direct() {
+        fulfillment::details(id, v).await?;
+        v["invoice_requested"] = order
+            .billing_address()
+            .first()
+            .await?
+            .and_then(|b| b.additional)
+            .and_then(|a| a.get("invoice_requested").cloned())
+            .unwrap_or_default();
+        v["coupon"] = json!(order.coupon_code);
+        v["applied_rule_ids"] = json!(order.applied_cart_rule_ids);
+        v["totals"] = amounts::totals(order, &v["lines"], &currency, false, &fee)?;
+        v["base_totals"] = amounts::totals(order, &v["lines"], base, true, &refs.try_get::<Decimal>("base_fee")?)?;
+        for (key, col) in [
+            ("status_history", "history"),
+            ("cancellation_ids", "cancellations"),
+            ("document_ids", "documents"),
+        ] {
+            v[key] = refs.try_get::<Option<Value>>(col)?.unwrap_or_else(|| json!([]));
+        }
+    }
     for (key, col) in [
         ("shipment_ids", "packages"),
         ("payment_attempt_ids", "attempts"),
@@ -248,10 +355,18 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
     }
     if ctx.op.admin() {
         let mut allowed = Vec::new();
-        if ctx.can("orders:cancel") && v["payment_state"] == "unpaid" && order.can_cancel().await? {
+        if ctx.can("orders:cancel")
+            && v["payment_state"] == "unpaid"
+            && order.can_cancel().await?
+            && db::query!("SELECT NOT EXISTS(SELECT 1 FROM order_events WHERE order_id={id} AND kind='first_handover')")
+                .scalar::<bool>()
+                .await?
+                == Some(true)
+        {
             allowed.push("cancel")
         }
         if ctx.can("shipments:write")
+            && !matches!(v["operational_state"].as_str(), Some("on_hold" | "waiting_for_stock"))
             && (v["payment_state"] == "paid" || payment::is_offline(&method))
             && order.can_ship().await?
         {
@@ -259,6 +374,9 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         }
         if ctx.can("invoices:write") && order.can_invoice().await? {
             allowed.push("invoice")
+        }
+        if v["origin"] == "historical" {
+            allowed.clear();
         }
         v["allowed_actions"] = json!(allowed);
         v["reservation_lines"] = json!(reserved);
@@ -284,11 +402,32 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
     if snapshot["revision"] != ctx.body["expected_revision"] {
         return Err(problem(409, "order_revision_changed"));
     }
+    if snapshot["origin"] == "historical" {
+        return Err(problem(409, "historical_order"));
+    }
+    if matches!(ctx.op, Op::ReturnDecision | Op::Restock) {
+        return returns::write(ctx, id).await;
+    }
+    if ctx.op == Op::Advance && !matches!(order.status.as_deref(), Some("canceled" | "closed" | "fraud")) {
+        return fulfillment::advance(ctx, &order, &snapshot).await;
+    }
     if matches!(
         order.status.as_deref(),
         Some("canceled" | "closed" | "fraud" | "completed")
     ) {
         return Err(problem(409, "order_locked"));
+    }
+    if matches!(ctx.op, Op::ShipLines | Op::PrepareShipment)
+        && db::query!("SELECT stage FROM rr_fulfillment WHERE order_id={id}")
+            .scalar::<Option<String>>()
+            .await?
+            .flatten()
+            .is_some_and(|s| matches!(s.as_str(), "on_hold" | "waiting_for_stock"))
+    {
+        return Err(problem(409, "shipment_on_hold"));
+    }
+    if ctx.op == Op::PrepareShipment {
+        return fulfillment::prepare(ctx, &order).await;
     }
     let mut items = Vec::new();
     let mut sum = 0i32;
@@ -318,6 +457,13 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
     }
     let (name, doc) = match ctx.op {
         Op::CancelLines => {
+            if db::query!("SELECT EXISTS(SELECT 1 FROM order_events WHERE order_id={id} AND kind='first_handover')")
+                .scalar::<bool>()
+                .await?
+                == Some(true)
+            {
+                return Err(problem(409, "already_dispatched"));
+            }
             if snapshot["payment_state"] != "unpaid" || !order.can_cancel().await? {
                 return Err(problem(409, "cancellation_unavailable"));
             }
@@ -357,6 +503,7 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
             {
                 return Err(problem(409, "shipment_unavailable"));
             }
+            let prep = fulfillment::check_package(ctx, id).await?;
             let package = shipments::create(
                 NewShipment {
                     order_id: id,
@@ -371,6 +518,7 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
                 None,
             )
             .await?;
+            fulfillment::issued(ctx, package.id, prep).await?;
             ("shipments", format!("ship_{}", package.id))
         }
         _ => {

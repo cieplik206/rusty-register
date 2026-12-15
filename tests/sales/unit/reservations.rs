@@ -285,6 +285,16 @@ async fn concurrent_sales_keep_the_other_orders_reservation(app: Application) ->
     })
     .await?;
 
+    let last = set_product_stock(&create_simple_product(json!({})).await?, 1).await?;
+    let mut first = connection.begin().await?;
+    first.scope(async |_| buy(&last, 1).await).await?;
+    while_locked(first, async || {
+        assert!(buy(&last, 1).await.unwrap_err().is::<InsufficientInventory>());
+        assert_eq!(quantities(&last).await?, (1, 1));
+        Ok(())
+    })
+    .await?;
+
     let mut cancel = connection.begin().await?;
     assert!(cancel.scope(async |_| orders::cancel(&a).await).await?);
     while_locked(cancel, async || {

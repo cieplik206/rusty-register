@@ -70,6 +70,7 @@ pub(super) async fn confirm(
     }
     documents::prepare_cart(model, locale, Some(&accepted)).await?;
     let mut data = transformers::order_resource(model).await?;
+    data["order_locale"] = json!(locale);
     if data["payment"]["method"] != method {
         return Err(problem(409, "payment_unavailable"));
     }

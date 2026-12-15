@@ -62,6 +62,43 @@ pub fn routes(route: &mut Router) {
             route.get("/shop/payment-attempts/{attempt_id}", async |request: Request| {
                 handle(request, Op::ShowAttempt).await
             });
+            route.get("/admin/orders/{order_id}/transactions", async |request: Request| {
+                handle(request, Op::Transactions).await
+            });
+            route.get(
+                "/admin/inventory/variants/{variant_id}/reservations",
+                async |request: Request| handle(request, Op::Reservations).await,
+            );
+            route.get("/admin/operations", async |request: Request| {
+                handle(request, Op::Operation).await
+            });
+            route.get("/admin/orders/{order_id}/shipments", async |request: Request| {
+                handle(request, Op::ListShipments).await
+            });
+            route.post("/admin/orders/{order_id}/preparations", async |request: Request| {
+                handle(request, Op::PrepareShipment).await
+            });
+            route.post("/admin/orders/{order_id}/fulfillment", async |request: Request| {
+                handle(request, Op::Advance).await
+            });
+            route.get("/admin/products", async |request: Request| {
+                handle(request, Op::ListProducts).await
+            });
+            route.get("/admin/products/{product_id}", async |request: Request| {
+                handle(request, Op::AdminProduct).await
+            });
+            route.patch("/admin/products/{product_id}/prices", async |request: Request| {
+                handle(request, Op::Price).await
+            });
+            route.get("/admin/orders/{order_id}/returns", async |request: Request| {
+                handle(request, Op::ListReturns).await
+            });
+            route.post("/admin/orders/{order_id}/return-decisions", async |request: Request| {
+                handle(request, Op::ReturnDecision).await
+            });
+            route.post("/admin/orders/{order_id}/restocks", async |request: Request| {
+                handle(request, Op::Restock).await
+            });
             route.get("/admin/orders", async |request: Request| {
                 handle(request, Op::ListOrders).await
             });

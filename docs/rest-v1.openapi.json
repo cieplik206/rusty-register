@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Rusty Register • API sprzedaży i stanów",
-    "version": "1.0.0-rc.1",
-    "description": "REST API v1 dla jednego kanału w żądaniu. Wymaga RR_API_ENABLED. RR_API_SHOP uruchamia zakupy gości, RR_API_WRITES zezwala na zapisy administracyjne. Operacje administracyjne wymagają klienta przypisanego do kanału. Klucz Idempotency-Key obowiązuje co najmniej 48 godzin. Ponowienie wymaga tych samych parametrów, treści i wersji. Referencje dokumentów i ruchów są trwałe w obrębie klienta i kanału. Kwoty w jednostkach najmniejszych z podaną skalą. Kursor wygasa po 30 dniach. Przy wdrożeniu uruchom migracje. Zarejestruj klienta poleceniem rest:client --name IDENTYFIKATOR --channel KANAŁ --sha256 SKRÓT --scopes orders:read,changes:read --days 30. Przekaż szesnastkowy SHA-256 losowego sekretu wygenerowanego z co najmniej 32 bajtów. Użyj --revoke zamiast --sha256 do cofnięcia dostępu i unieważnienia tokenów. Utrzymuj harmonogram zadań dla rest:prune i rest:deliver. Jeden opcjonalny odbiorca HTTPS na instalację wymaga RR_API_WEBHOOK_URL, RR_API_WEBHOOK_CHANNEL, RR_API_WEBHOOK_SECRET oraz RR_API_WEBHOOK_FROM w formacie RFC 3339. Ponów wyczerpaną dostawę przez rest:deliver --retry NUMER_ZDARZENIA bez prefiksu evt_."
+    "version": "1.1.0-rc.1",
+    "description": "REST API v1 dla jednego kanału w żądaniu. Wymaga RR_API_ENABLED. RR_API_SHOP uruchamia zakupy gości, RR_API_WRITES zezwala na zapisy administracyjne. Operacje administracyjne wymagają klienta przypisanego do kanału. Klucz Idempotency-Key obowiązuje co najmniej 48 godzin. Ponowienie wymaga tych samych parametrów, treści i wersji. Referencje dokumentów i ruchów są trwałe w obrębie klienta i kanału. Kwoty w jednostkach najmniejszych z podaną skalą. Kursor wygasa po 30 dniach. Przy wdrożeniu uruchom migracje. Zarejestruj klienta poleceniem rest:client --name IDENTYFIKATOR --channel KANAŁ --sha256 SKRÓT --scopes orders:read,changes:read --days 30. Przekaż szesnastkowy SHA-256 losowego sekretu wygenerowanego z co najmniej 32 bajtów. Użyj --revoke zamiast --sha256 do cofnięcia dostępu i unieważnienia tokenów. Utrzymuj harmonogram zadań dla rest:prune i rest:deliver. Jeden opcjonalny odbiorca HTTPS na instalację wymaga RR_API_WEBHOOK_URL, RR_API_WEBHOOK_CHANNEL, RR_API_WEBHOOK_SECRET oraz RR_API_WEBHOOK_FROM w formacie RFC 3339. Ponów wyczerpaną dostawę przez rest:deliver --retry NUMER_ZDARZENIA bez prefiksu evt_. Rozszerzenia odpowiedzi wymagają expand=direct. Po utracie odpowiedzi pobierz operations po referencji i odczytaj zasób. 409 i 412 wymagają odświeżenia, 5xx lub brak odpowiedzi oznaczają nieznany wynik. Czasy RFC 3339."
   },
   "servers": [
     {
@@ -1519,6 +1519,32 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "expand",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "origin",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unknown",
+                "integration",
+                "historical",
+                "storefront",
+                "admin"
+              ]
+            },
+            "required": false,
+            "in": "query"
           }
         ],
         "responses": {
@@ -1538,7 +1564,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderPage"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OrderPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DirectOrderPage"
+                    }
+                  ]
                 }
               }
             }
@@ -1576,7 +1609,8 @@
         },
         "x-required-scopes": [
           "orders:read"
-        ]
+        ],
+        "description": "Wybierz origin=storefront i expand=direct do obsługi bieżących zakupów. historical jest tylko do odczytu. unknown oznacza brak dowodu pochodzenia. Rozpocznij od POST change-cursors, po ostatniej stronie odczytaj changes."
       }
     },
     "/admin/orders/{order_id}": {
@@ -1616,6 +1650,17 @@
               "maxLength": 96,
               "pattern": "^[a-zA-Z0-9_-]+$"
             }
+          },
+          {
+            "name": "expand",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            },
+            "required": false,
+            "in": "query"
           }
         ],
         "responses": {
@@ -1635,7 +1680,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminOrder"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DirectOrder"
+                    }
+                  ]
                 }
               }
             }
@@ -1670,7 +1722,8 @@
         },
         "x-required-scopes": [
           "orders:read"
-        ]
+        ],
+        "description": "expand=direct dodaje źródło, daty, pozycje wariantów, składniki, kwoty w obu walutach, odnośniki oraz historię. Użyj revision do pobrania spójnych podzasobów. operational_state nie zastępuje statusu płatności ani stanu wydanych ilości."
       }
     },
     "/admin/orders/{order_id}/contact": {
@@ -1722,6 +1775,17 @@
               "maximum": 9007199254740991
             },
             "description": "Wymagany podczas składania kompletnego obrazu z wielu odczytów. Rozbieżność daje 409."
+          },
+          {
+            "name": "expand",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            },
+            "required": false,
+            "in": "query"
           }
         ],
         "responses": {
@@ -1741,7 +1805,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Contact"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Contact"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DirectContact"
+                    }
+                  ]
                 }
               }
             }
@@ -1777,7 +1848,8 @@
         "x-required-scopes": [
           "orders:pii",
           "orders:read"
-        ]
+        ],
+        "description": "Wymaga obu zakresów, także z expand=direct. Podaj order_revision z zamówienia. Przy 409 ponów cały odczyt. Brak danych historycznych lub decyzji o VAT daje null. Bez danych kontaktowych w webhookach."
       }
     },
     "/admin/orders/{order_id}/cancellations": {
@@ -1906,7 +1978,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Częściowe albo pełne anulowanie kwalifikujących się linii nieopłaconego zamówienia przed pierwszym nadaniem. Zwalnia odpowiednie rezerwacje, bez wypłaty i przyjęcia na stan. Porównaj pokwitowanie oraz qty_canceled."
       }
     },
     "/admin/orders/{order_id}/shipments": {
@@ -2036,6 +2109,113 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "listShipments",
+        "summary": "Faktyczne wydania i śledzenie",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "orders:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          },
+          {
+            "name": "order_revision",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "reference",
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Operacja zakończona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Packages"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "orders:read"
+        ],
+        "description": "Odczyt po zapisie na podstawie reference wydania. Sprawdź numer, przewoźnika, źródło i wydane ilości. Pole issued_at oznacza rozchód, dispatched_at fizyczne przekazanie, delivered_at doręczenie."
       }
     },
     "/admin/orders/{order_id}/invoices": {
@@ -2247,6 +2427,25 @@
               "maxLength": 96,
               "pattern": "^[a-zA-Z0-9_-]+$"
             }
+          },
+          {
+            "name": "expand",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "sku",
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "in": "query"
           }
         ],
         "responses": {
@@ -2266,7 +2465,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SourcePage"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SourcePage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DirectSourcePage"
+                    }
+                  ]
                 }
               }
             }
@@ -2304,7 +2510,8 @@
         },
         "x-required-scopes": [
           "inventory:read"
-        ]
+        ],
+        "description": "Dokładne SKU jako tekst. expand=direct zawiera wersję dostępności oraz pool_reserved wspólne dla puli. Nie sumuj rezerwacji po źródłach."
       }
     },
     "/admin/inventory/items/{item_id}": {
@@ -2344,6 +2551,17 @@
               "maxLength": 96,
               "pattern": "^[a-zA-Z0-9_-]+$"
             }
+          },
+          {
+            "name": "expand",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            },
+            "required": false,
+            "in": "query"
           }
         ],
         "responses": {
@@ -2373,7 +2591,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SourceItem"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SourceItem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DirectSource"
+                    }
+                  ]
                 }
               }
             }
@@ -2408,7 +2633,8 @@
         },
         "x-required-scopes": [
           "inventory:read"
-        ]
+        ],
+        "description": "Użyj ETag jako If-Match, a z odpowiedzi expand=direct pobierz availability_revision do warunkowego przeliczenia."
       },
       "patch": {
         "operationId": "countSourceItem",
@@ -2555,7 +2781,7 @@
             }
           }
         },
-        "description": "Dla niedoboru podaj acknowledge_shortage=true i aktualną availability_revision. Nieaktualna wersja przy potwierdzaniu niedoboru daje 409, zmiana ETag źródła 412."
+        "description": "Ustawienie ilości fizycznej. Dla automatu podaj If-Match oraz availability_revision. Przy 412 ponownie pobierz stan i rezerwacje. Wynik przez GET operations?reference= oraz GET pozycji i puli."
       }
     },
     "/admin/inventory/items/{item_id}/movements": {
@@ -2923,6 +3149,17 @@
               "maximum": 100,
               "default": 50
             }
+          },
+          {
+            "name": "expand",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            },
+            "required": false,
+            "in": "query"
           }
         ],
         "responses": {
@@ -2942,7 +3179,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangePage"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ChangePage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DirectChanges"
+                    }
+                  ]
                 }
               }
             }
@@ -3118,6 +3362,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "expand",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            },
+            "required": false,
+            "in": "query"
           }
         ],
         "responses": {
@@ -3137,7 +3392,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Receipt"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Package"
+                    }
+                  ]
                 }
               }
             }
@@ -3172,7 +3434,8 @@
         },
         "x-required-scopes": [
           "orders:read"
-        ]
+        ],
+        "description": "Dla shipments i expand=direct zwraca bieżące dane paczki. Pozostałe odczyty zwracają pokwitowanie z chwili zapisu, porównaj je z bieżącym zamówieniem."
       }
     },
     "/admin/inventory/items/{item_id}/movements/{movement_id}": {
@@ -3513,6 +3776,1252 @@
           }
         }
       }
+    },
+    "/admin/orders/{order_id}/transactions": {
+      "get": {
+        "operationId": "listTransactions",
+        "summary": "Historia i saldo płatności",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "orders:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          },
+          {
+            "name": "order_revision",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false,
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Operacja zakończona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transactions"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "orders:read"
+        ],
+        "description": "Księguj tylko confirmed_payment i confirmed_refund. Próby nie są wpłatami. Saldo należności porównuje pierwotną kwotę z wpłatami przed zwrotami. Bez zmiany stanu."
+      }
+    },
+    "/admin/inventory/variants/{variant_id}/reservations": {
+      "get": {
+        "operationId": "listReservations",
+        "summary": "Aktywne rezerwacje wariantu",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "orders:read",
+              "inventory:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "variant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Operacja zakończona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservations"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "orders:read",
+          "inventory:read"
+        ],
+        "description": "Rezerwacje puli kanału. Przy reconciled=false nie podwyższaj stanu. Wydanie zmniejsza stan i rezerwację, anulowanie zwalnia rezerwację."
+      }
+    },
+    "/admin/operations": {
+      "get": {
+        "operationId": "showOperation",
+        "summary": "Potwierdzenie po referencji",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "orders:read"
+            ]
+          },
+          {
+            "AdminBearer": [
+              "inventory:read"
+            ]
+          },
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "reference",
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Operacja zakończona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          }
+        },
+        "description": "Tylko klient i kanał polecenia. Wymaga inventory:read dla stanu, products:read dla cen lub orders:read dla sprzedaży. 404 nie wyklucza trwającego zapisu."
+      }
+    },
+    "/admin/orders/{order_id}/preparations": {
+      "post": {
+        "operationId": "prepareShipment",
+        "summary": "Rejestracja etykiety",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "shipments:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "201": {
+            "description": "Utworzono zasób",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "Location": {
+                "description": "Adres nowego zasobu",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProof"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "shipments:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Prepare"
+              }
+            }
+          }
+        },
+        "description": "Bez ruchu, powiadomienia i pobrania płatności. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
+      }
+    },
+    "/admin/orders/{order_id}/fulfillment": {
+      "post": {
+        "operationId": "advanceFulfillment",
+        "summary": "Zmiana etapu realizacji",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "shipments:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "201": {
+            "description": "Utworzono zasób",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "Location": {
+                "description": "Adres nowego zasobu",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProof"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "shipments:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stage"
+              }
+            }
+          }
+        },
+        "description": "accepted → picking → packed → ready. Wstrzymanie i oczekiwanie na towar wymagają powrotu do accepted. dispatched i delivered wymagają shipment_id po wydaniu. Pierwsze nadanie generuje first_handover. Bez ponownego rozchodu ani wpłaty. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
+      }
+    },
+    "/admin/products": {
+      "get": {
+        "operationId": "listAdminProducts",
+        "summary": "Produkty i warianty kanału",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "sku",
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "ean",
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Operacja zakończona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPage"
+                }
+              }
+            }
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          }
+        },
+        "x-required-scopes": [
+          "products:read"
+        ],
+        "description": "Filtry dokładne jako ciągi znaków. Zachowaj zera początkowe. Kontynuuj do next_cursor=null."
+      }
+    },
+    "/admin/products/{product_id}": {
+      "get": {
+        "operationId": "showAdminProduct",
+        "summary": "Weryfikacja produktu i cen w indeksie",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Operacja zakończona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSnapshot"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read"
+        ],
+        "description": "Odczyt w kanale, również dla nieaktywnych produktów."
+      }
+    },
+    "/admin/products/{product_id}/prices": {
+      "patch": {
+        "operationId": "updatePrices",
+        "summary": "Cena i okres promocji",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "prices:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Aktualny produkt po zapisie",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSnapshot"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "prices:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceUpdate"
+              }
+            }
+          }
+        },
+        "description": "Tylko simple, virtual lub downloadable przypisane do jednego kanału. price_minor w walucie bazowej. Brak special_minor zachowuje promocję, null usuwa, liczba zastępuje ją wraz z okresem. Aktualizacja indeksów i zlecenie indeksacji wyszukiwania. Bez zmiany zamówień, płatności i stanów. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
+      }
+    },
+    "/admin/orders/{order_id}/returns": {
+      "get": {
+        "operationId": "listReturns",
+        "summary": "Sprawy RMA i ich historia",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "orders:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          },
+          {
+            "name": "order_revision",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false,
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Operacja zakończona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Returns"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "orders:read"
+        ],
+        "description": "Statusy rejestrowane od migracji. Sprawdź decyzję i przyjęcie przez history oraz bieżący stan magazynu."
+      }
+    },
+    "/admin/orders/{order_id}/return-decisions": {
+      "post": {
+        "operationId": "decideReturn",
+        "summary": "Zapis decyzji operatora",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "orders:read",
+              "returns:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "201": {
+            "description": "Utworzono zasób",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "Location": {
+                "description": "Adres nowego zasobu",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProof"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "orders:read",
+          "returns:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnDecision"
+              }
+            }
+          }
+        },
+        "description": "Kod decyzji w historii RMA. Bez automatycznej zmiany statusu, operacji finansowej i zmiany magazynu. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
+      }
+    },
+    "/admin/orders/{order_id}/restocks": {
+      "post": {
+        "operationId": "restockReturn",
+        "summary": "Fizyczne przyjęcie zwrotu",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "orders:read",
+              "returns:write",
+              "inventory:adjust"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "201": {
+            "description": "Utworzono zasób",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "Location": {
+                "description": "Adres nowego zasobu",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProof"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "orders:read",
+          "returns:write",
+          "inventory:adjust"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restock"
+              }
+            }
+          }
+        },
+        "description": "Zwiększa stan w źródle wydania. Wymaga aktualnej wersji pozycji i puli, wydanej pozycji prostej oraz ilości pozostałej na zgłoszeniu. Bez wypłaty i rezerwacji. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
+      }
     }
   },
   "components": {
@@ -3537,7 +5046,10 @@
               "inventory:read": "Odczyt stanów",
               "inventory:count": "Spis",
               "inventory:adjust": "Ruchy",
-              "changes:read": "Strumień zmian"
+              "changes:read": "Strumień zmian",
+              "products:read": "Odczyt katalogu kanału, cen i indeksów grup",
+              "prices:write": "Zmiana ceny bazowej i promocji",
+              "returns:write": "Zapis decyzji i przyjęć zwrotu"
             }
           }
         }
@@ -3602,7 +5114,8 @@
           "code": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność."
           },
           "detail": {
             "type": "string",
@@ -3999,6 +5512,21 @@
           "state": {
             "type": "string",
             "maxLength": 128
+          },
+          "company_name": {
+            "type": "string"
+          },
+          "vat_id": {
+            "type": "string"
+          },
+          "house_number": {
+            "type": "string"
+          },
+          "apartment_number": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
           }
         }
       },
@@ -4026,9 +5554,57 @@
           },
           "shipping": {
             "$ref": "#/components/schemas/Address"
+          },
+          "buyer_note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "invoice_requested": {
+            "type": "boolean"
+          },
+          "buyer": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "first_name": {
+                "type": "string"
+              },
+              "last_name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "first_name",
+              "last_name"
+            ]
           }
         },
-        "description": "Imię i nazwisko oddziel spacją. Podaj numer telefonu oraz region, jeżeli wymaga ich formularz dla wybranego kraju."
+        "description": "VAT ID wyłącznie w billing. Numer lokalu wymaga numeru domu. Brak decyzji o fakturze daje null przy odczycie.",
+        "examples": [
+          {
+            "expected_revision": 2,
+            "email": "buyer@example.test",
+            "buyer": {
+              "first_name": "Jan",
+              "last_name": "Test"
+            },
+            "invoice_requested": true,
+            "billing": {
+              "name": "Anna Test",
+              "company_name": "Test",
+              "vat_id": "PL5260250274",
+              "street": "Testowa",
+              "house_number": "2",
+              "city": "Warszawa",
+              "postal_code": "00-001",
+              "country": "PL",
+              "phone": "123456789"
+            }
+          }
+        ]
       },
       "DeliveryOptions": {
         "type": "object",
@@ -5417,13 +6993,23 @@
           "carrier": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 96,
-            "pattern": "^[a-zA-Z0-9_-]+$"
+            "maxLength": 128
           },
           "tracking_number": {
             "type": "string",
             "minLength": 1,
             "maxLength": 128
+          },
+          "service": {
+            "type": "string"
+          },
+          "tracking_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "preparation_reference": {
+            "type": "string"
           }
         },
         "examples": [
@@ -5441,7 +7027,8 @@
             "carrier": "standard",
             "tracking_number": "TEST000946"
           }
-        ]
+        ],
+        "description": "Wydanie fizyczne we wskazanym źródle. Zmniejsza rezerwację i stan, nie oznacza nadania. Użyj preparation_reference dla już przygotowanej paczki."
       },
       "Invoice": {
         "type": "object",
@@ -5475,7 +7062,8 @@
             "type": "string",
             "const": "default"
           }
-        }
+        },
+        "description": "Rozliczenie wewnętrzne, również bez żądania VAT. Rozliczaj tylko niewykazane wcześniej ilości. Ilości w pełni rozliczone i wydane pozwalają zamknąć zamówienie. Brak publikacji dokumentu fiskalnego."
       },
       "Receipt": {
         "type": "object",
@@ -5815,7 +7403,8 @@
             "on_hand": 9,
             "reference": "count_301",
             "reason": "Przeliczenie półki",
-            "counted_at": "2026-12-14T10:02:00Z"
+            "counted_at": "2026-12-14T10:02:00Z",
+            "availability_revision": 8
           }
         ],
         "if": {
@@ -5833,7 +7422,7 @@
             "availability_revision"
           ]
         },
-        "description": "Spis stanu fizycznego z aktualnym If-Match. counted_at jest czasem obserwacji do audytu. Chronologię zapisu określa wersja, a klient nie powinien automatycznie podmieniać ETag po konflikcie."
+        "description": "Dla automatu podaj availability_revision wraz z If-Match. Niezgodność którejkolwiek wersji zwraca 412 także bez niedoboru. Wartość on_hand jest fizyczna."
       },
       "Adjustment": {
         "type": "object",
@@ -5946,7 +7535,8 @@
           "event_type": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128
+            "maxLength": 128,
+            "description": "order.created, order.updated, order.deleted, source_item.changed, availability.changed, product.changed, product.deleted. Odczytaj aktualny zasób po resource_id. Zmiany płatności, dokumentów, RMA i przesyłek są zmianami zamówienia."
           },
           "schema_version": {
             "type": "integer",
@@ -6120,6 +7710,2822 @@
             ]
           }
         }
+      },
+      "ContactAddress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "street": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "street_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "house_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "apartment_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "street",
+          "street_name",
+          "house_number",
+          "apartment_number",
+          "first_name",
+          "last_name",
+          "company_name",
+          "vat_id",
+          "email",
+          "city",
+          "postal_code",
+          "country",
+          "state",
+          "name"
+        ]
+      },
+      "DirectContact": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "billing",
+          "email",
+          "order_id",
+          "order_revision",
+          "buyer",
+          "buyer_note",
+          "invoice_requested",
+          "fulfillment_notes"
+        ],
+        "properties": {
+          "billing": {
+            "$ref": "#/components/schemas/ContactAddress"
+          },
+          "shipping": {
+            "$ref": "#/components/schemas/ContactAddress"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "order_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "buyer": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "first_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "first_name",
+              "last_name",
+              "email",
+              "phone"
+            ]
+          },
+          "buyer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "invoice_requested": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fulfillment_notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LineAmounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "unit_net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "unit_gross": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "vat": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "final_net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "final_gross": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "unit_net",
+          "unit_gross",
+          "net",
+          "discount",
+          "vat",
+          "final_net",
+          "final_gross"
+        ]
+      },
+      "OrderTotals": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "delivery_gross": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "delivery_vat": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "delivery_discount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "delivery_final": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payment_fee": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "vat": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "unallocated_discount_minor": {
+            "type": "integer"
+          },
+          "difference_minor": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "delivery_gross",
+          "delivery_vat",
+          "delivery_discount",
+          "delivery_final",
+          "discount",
+          "payment_fee",
+          "vat",
+          "total",
+          "unallocated_discount_minor",
+          "difference_minor"
+        ],
+        "description": "Suma final_gross linii + delivery_final + payment_fee − unallocated_discount_minor + difference_minor = total w najmniejszych jednostkach. VAT już wliczony. Rabat obejmuje kupon i dostawę. Różnicę uzgodnij przed księgowaniem."
+      },
+      "DirectLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "variant_id",
+          "sku",
+          "name",
+          "qty",
+          "qty_invoiced",
+          "qty_shipped",
+          "qty_canceled",
+          "qty_refunded",
+          "gross",
+          "product_id",
+          "ean",
+          "variant_name",
+          "variant_description",
+          "qty_reserved",
+          "vat_rate",
+          "amounts",
+          "base_amounts",
+          "components"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qty_invoiced": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "qty_shipped": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "qty_canceled": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "qty_refunded": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "gross": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Wartość brutto pozycji przed rabatem."
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_description": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            }
+          },
+          "qty_reserved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vat_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amounts": {
+            "$ref": "#/components/schemas/LineAmounts"
+          },
+          "base_amounts": {
+            "$ref": "#/components/schemas/LineAmounts"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "variant_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sku": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "qty": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "qty_reserved": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ean": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "variant_id",
+                "sku",
+                "qty",
+                "qty_reserved",
+                "ean"
+              ]
+            }
+          }
+        },
+        "description": "qty jest liczbą sprzedanych jednostek linii. Dla configurable identyfikator wariantu i SKU odnoszą się do sprzedanego dziecka. components i reservation_lines nie są dodatkowymi liniami finansowymi. EAN ze stanu sprzedaży może być pusty."
+      },
+      "DirectOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "number",
+          "channel",
+          "revision",
+          "placed_at",
+          "status",
+          "payment_state",
+          "fulfillment_state",
+          "total",
+          "lines",
+          "shipment_ids",
+          "payment_attempt_ids",
+          "return_ids",
+          "invoice_ids",
+          "refund_ids",
+          "reservation_lines",
+          "allowed_actions",
+          "items_gross",
+          "discount",
+          "delivery_gross",
+          "payment_fee",
+          "tax_included",
+          "delivery_method",
+          "pickup_point_id",
+          "payment_method",
+          "origin",
+          "updated_at",
+          "status_changed_at",
+          "locale",
+          "coupon",
+          "applied_rule_ids",
+          "totals",
+          "base_totals",
+          "status_history",
+          "document_ids",
+          "cancellation_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "pending_payment",
+              "processing",
+              "completed",
+              "canceled",
+              "closed",
+              "fraud"
+            ]
+          },
+          "payment_state": {
+            "type": "string",
+            "enum": [
+              "unpaid",
+              "pending",
+              "authorized",
+              "partially_paid",
+              "paid",
+              "partially_refunded",
+              "refunded",
+              "review"
+            ]
+          },
+          "fulfillment_state": {
+            "type": "string",
+            "enum": [
+              "unfulfilled",
+              "partial",
+              "shipped",
+              "not_required",
+              "canceled"
+            ]
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectLine"
+            }
+          },
+          "shipment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "payment_attempt_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "return_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "invoice_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "refund_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "reservation_lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "order_line_id",
+                "variant_id",
+                "qty_reserved",
+                "basis"
+              ],
+              "properties": {
+                "order_line_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "variant_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "qty_reserved": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "tracked",
+                    "legacy"
+                  ]
+                }
+              },
+              "if": {
+                "properties": {
+                  "basis": {
+                    "const": "tracked"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "qty_reserved": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "qty_reserved": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            "minItems": 0,
+            "maxItems": 1000
+          },
+          "allowed_actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "items_gross": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "delivery_gross": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payment_fee": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "tax_included": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "delivery_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pickup_point_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_method": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "integration",
+              "historical",
+              "storefront",
+              "admin"
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status_changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coupon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applied_rule_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/OrderTotals"
+          },
+          "base_totals": {
+            "$ref": "#/components/schemas/OrderTotals"
+          },
+          "status_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "status",
+                "at"
+              ]
+            }
+          },
+          "document_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cancellation_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "operational_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "accepted",
+                  "waiting_for_stock",
+                  "on_hold",
+                  "picking",
+                  "packed",
+                  "ready",
+                  "dispatched",
+                  "delivered",
+                  "canceled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fulfillment_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "waiting_for_stock",
+                    "on_hold",
+                    "picking",
+                    "packed",
+                    "ready",
+                    "dispatched",
+                    "delivered"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "reference": {
+                  "type": "string"
+                },
+                "shipment_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "stage",
+                "at",
+                "reference",
+                "shipment_id"
+              ]
+            }
+          },
+          "preparations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                },
+                "carrier": {
+                  "type": "string"
+                },
+                "service": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tracking_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tracking_number": {
+                  "type": "string"
+                },
+                "shipment_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "reference",
+                "carrier",
+                "service",
+                "tracking_url",
+                "tracking_number",
+                "shipment_id",
+                "created_at"
+              ]
+            }
+          },
+          "invoice_requested": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DirectSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "number",
+          "channel",
+          "revision",
+          "placed_at",
+          "status",
+          "payment_state",
+          "fulfillment_state",
+          "total",
+          "origin",
+          "updated_at",
+          "status_changed_at",
+          "locale"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "pending_payment",
+              "processing",
+              "completed",
+              "canceled",
+              "closed",
+              "fraud"
+            ]
+          },
+          "payment_state": {
+            "type": "string",
+            "enum": [
+              "unpaid",
+              "pending",
+              "authorized",
+              "partially_paid",
+              "paid",
+              "partially_refunded",
+              "refunded",
+              "review"
+            ]
+          },
+          "fulfillment_state": {
+            "type": "string",
+            "enum": [
+              "unfulfilled",
+              "partial",
+              "shipped",
+              "not_required",
+              "canceled"
+            ]
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "integration",
+              "historical",
+              "storefront",
+              "admin"
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status_changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DirectOrderPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectSummary"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operator_transaction_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "original_transaction_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_payment": {
+            "type": "boolean"
+          },
+          "confirmed_refund": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "method",
+          "operation",
+          "provider",
+          "operator_transaction_id",
+          "original_transaction_id",
+          "reference",
+          "status",
+          "amount",
+          "base_amount",
+          "created_at",
+          "confirmed_at",
+          "confirmed_payment",
+          "confirmed_refund"
+        ],
+        "description": "confirmed_payment i confirmed_refund uwzględniają deduplikację. Kwota z bramki jest bazowa. Druga kwota wynika z proporcji obu sum zamówienia. Powiązanie ze źródłową transakcją jest opcjonalne."
+      },
+      "Transactions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {
+            "type": "string"
+          },
+          "order_revision": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "state",
+                "created_at"
+              ]
+            }
+          },
+          "due": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "refunded": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "outstanding": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "overpaid": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "order_id",
+          "order_revision",
+          "items",
+          "attempts",
+          "due",
+          "paid",
+          "refunded",
+          "outstanding",
+          "overpaid"
+        ]
+      },
+      "DirectSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source_id",
+          "vendor_id",
+          "variant_id",
+          "sku",
+          "on_hand",
+          "revision",
+          "updated_at",
+          "availability_revision",
+          "pool_reserved",
+          "active",
+          "isolated"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "vendor_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "variant_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "on_hand": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "availability_revision": {
+            "type": "integer"
+          },
+          "pool_reserved": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isolated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DirectSourcePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectSource"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Reservations": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "order_id": {
+                  "type": "string"
+                },
+                "order_line_id": {
+                  "type": "string"
+                },
+                "stock_line_id": {
+                  "type": "string"
+                },
+                "variant_id": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "unknown",
+                    "integration",
+                    "historical",
+                    "storefront",
+                    "admin"
+                  ]
+                },
+                "qty_reserved": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "active"
+                  ]
+                }
+              },
+              "required": [
+                "order_id",
+                "order_line_id",
+                "stock_line_id",
+                "variant_id",
+                "origin",
+                "qty_reserved",
+                "state"
+              ]
+            }
+          },
+          "tracked": {
+            "type": "integer"
+          },
+          "reconciled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "availability",
+          "items",
+          "tracked",
+          "reconciled"
+        ]
+      },
+      "Operation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceItem"
+              },
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "$ref": "#/components/schemas/Movement"
+              },
+              {
+                "$ref": "#/components/schemas/OrderProof"
+              },
+              {
+                "$ref": "#/components/schemas/ProductSnapshot"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "reference",
+          "committed_at",
+          "result",
+          "location"
+        ],
+        "examples": [
+          {
+            "kind": "preparations",
+            "reference": "label-22",
+            "committed_at": "2026-12-15T09:00:00Z",
+            "result": {
+              "id": "prep_12",
+              "order_id": "ord_42",
+              "order_revision": 7,
+              "reference": "label-22"
+            },
+            "location": "/api/v1/admin/orders/ord_42?expand=direct"
+          }
+        ]
+      },
+      "DirectChanges": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectChange"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DirectChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "event_type",
+          "schema_version",
+          "channel",
+          "resource_id",
+          "resource_type",
+          "resource_revision",
+          "occurred_at",
+          "deleted"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "event_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "order.created, order.updated, order.deleted, source_item.changed, availability.changed, product.changed, product.deleted. Odczytaj aktualny zasób po resource_id. Zmiany płatności, dokumentów, RMA i przesyłek są zmianami zamówienia."
+          },
+          "schema_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "resource_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "resource_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "resource_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "integration",
+                  "historical",
+                  "storefront",
+                  "admin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Package": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "order_revision": {
+            "type": "integer"
+          },
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tracking_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issued_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dispatched_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "order_line_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sku": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "qty": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "order_line_id",
+                "sku",
+                "qty"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "order_revision",
+          "carrier",
+          "service",
+          "tracking_url",
+          "tracking_number",
+          "source_id",
+          "reference",
+          "issued_at",
+          "dispatched_at",
+          "delivered_at",
+          "lines"
+        ],
+        "examples": [
+          {
+            "id": "ship_12",
+            "order_id": "ord_42",
+            "order_revision": 12,
+            "carrier": "DPD",
+            "service": "standard",
+            "tracking_url": "https://example.test/00122",
+            "tracking_number": "00122",
+            "source_id": "src_1",
+            "reference": "issue-42-A",
+            "issued_at": "2026-12-15T10:00:00Z",
+            "dispatched_at": null,
+            "delivered_at": null,
+            "lines": [
+              {
+                "order_line_id": "line_8",
+                "sku": "0001-A",
+                "qty": 1
+              }
+            ]
+          }
+        ]
+      },
+      "Packages": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {
+            "type": "string"
+          },
+          "order_revision": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Package"
+            }
+          }
+        },
+        "required": [
+          "order_id",
+          "order_revision",
+          "items"
+        ]
+      },
+      "Prepare": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "carrier": {
+            "type": "string"
+          },
+          "tracking_number": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "tracking_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "carrier",
+          "tracking_number"
+        ],
+        "examples": [
+          {
+            "expected_revision": 6,
+            "reference": "label-22",
+            "carrier": "DPD",
+            "tracking_number": "00122"
+          }
+        ]
+      },
+      "Stage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "waiting_for_stock",
+              "on_hold",
+              "picking",
+              "packed",
+              "ready",
+              "dispatched",
+              "delivered"
+            ]
+          },
+          "shipment_id": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "stage"
+        ],
+        "examples": [
+          {
+            "expected_revision": 7,
+            "reference": "handover-12",
+            "stage": "dispatched",
+            "shipment_id": "ship_12"
+          }
+        ],
+        "if": {
+          "properties": {
+            "stage": {
+              "type": "string",
+              "enum": [
+                "dispatched",
+                "delivered"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "shipment_id"
+          ]
+        },
+        "else": {
+          "not": {
+            "required": [
+              "shipment_id"
+            ]
+          }
+        }
+      },
+      "OrderProof": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "order_revision": {
+            "type": "integer"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "order_revision",
+          "reference"
+        ],
+        "examples": [
+          {
+            "id": "prep_12",
+            "order_id": "ord_42",
+            "order_revision": 7,
+            "reference": "label-22"
+          }
+        ]
+      },
+      "ProductSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_id": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "tax_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group_prices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "group_id": {
+                  "type": "integer"
+                },
+                "regular": {
+                  "$ref": "#/components/schemas/Money"
+                },
+                "effective": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              },
+              "required": [
+                "group_id",
+                "regular",
+                "effective"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "variant_id",
+          "sku",
+          "ean",
+          "type",
+          "active",
+          "channel",
+          "revision",
+          "tax_category_id",
+          "price",
+          "special_price",
+          "special_from",
+          "special_to",
+          "group_prices"
+        ],
+        "description": "Kwoty w bazowej walucie kanału, w konwencji podatkowej katalogu. Grupy pochodzą z indeksu cen, przed rabatami koszykowymi i podatkiem właściwym dla adresu. Brak ceny lub EAN daje null."
+      },
+      "CatalogPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSnapshot"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "PriceUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "currency": {
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "special_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99999999999
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "special_to": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "currency",
+          "price_minor"
+        ],
+        "examples": [
+          {
+            "expected_revision": 5,
+            "reference": "price-1",
+            "currency": "PLN",
+            "price_minor": 12500,
+            "special_minor": 7500,
+            "special_from": "2026-12-01",
+            "special_to": "2026-12-31"
+          }
+        ],
+        "dependentRequired": {
+          "special_from": [
+            "special_minor"
+          ],
+          "special_to": [
+            "special_minor"
+          ]
+        }
+      },
+      "ReturnLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "order_line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qty": {
+            "type": "integer"
+          },
+          "reason_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "order_line_id",
+          "variant_id",
+          "qty",
+          "reason_id",
+          "reason",
+          "resolution"
+        ]
+      },
+      "ReturnEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "status",
+              "decision",
+              "restock"
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "return_line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reference",
+          "decision",
+          "status_id",
+          "return_line_id",
+          "item_id",
+          "qty",
+          "created_at"
+        ]
+      },
+      "Returns": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {
+            "type": "string"
+          },
+          "order_revision": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status_id": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReturnLine"
+                  }
+                },
+                "history": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReturnEvent"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "created_at",
+                "status_id",
+                "status",
+                "lines",
+                "history"
+              ]
+            }
+          }
+        },
+        "required": [
+          "order_id",
+          "order_revision",
+          "items"
+        ]
+      },
+      "ReturnDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "return_id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "return_id",
+          "decision"
+        ],
+        "examples": [
+          {
+            "expected_revision": 10,
+            "reference": "decision-1",
+            "return_id": "rma_12",
+            "decision": "accepted"
+          }
+        ]
+      },
+      "Restock": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "return_id": {
+            "type": "string"
+          },
+          "return_line_id": {
+            "type": "string"
+          },
+          "item_id": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "item_revision": {
+            "type": "integer"
+          },
+          "availability_revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "return_id",
+          "return_line_id",
+          "item_id",
+          "qty",
+          "item_revision",
+          "availability_revision"
+        ],
+        "examples": [
+          {
+            "expected_revision": 11,
+            "reference": "restock-1",
+            "return_id": "rma_12",
+            "return_line_id": "returnline_3",
+            "item_id": "itm_1",
+            "qty": 1,
+            "item_revision": 7,
+            "availability_revision": 13
+          }
+        ]
       }
     },
     "responses": {

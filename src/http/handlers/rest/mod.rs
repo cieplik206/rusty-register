@@ -5,11 +5,16 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 mod access;
+mod amounts;
+mod catalog;
 mod changes;
 mod commands;
+mod fulfillment;
 mod inventory;
 mod orders;
+mod returns;
 mod shop;
+mod transactions;
 mod validation;
 mod webhooks;
 
@@ -17,6 +22,9 @@ mod webhooks;
 pub(crate) enum Op {
     Token,
     ShowProduct,
+    ListProducts,
+    AdminProduct,
+    Price,
     IssueGuestSession,
     CreateCart,
     ShowCart,
@@ -35,8 +43,17 @@ pub(crate) enum Op {
     ListOrders,
     ShowOrder,
     ShowContact,
+    Transactions,
+    Reservations,
+    ListReturns,
+    ReturnDecision,
+    Restock,
+    Operation,
     CancelLines,
     ShipLines,
+    ListShipments,
+    PrepareShipment,
+    Advance,
     InvoiceLines,
     ListInventory,
     ShowSourceItem,
@@ -51,10 +68,19 @@ pub(crate) enum Op {
 impl Op {
     fn scopes(self) -> &'static [&'static str] {
         match self {
-            Self::ListOrders | Self::ShowOrder | Self::ShowDocument => &["orders:read"],
+            Self::Reservations => &["inventory:read", "orders:read"],
+            Self::ListProducts | Self::AdminProduct => &["products:read"],
+            Self::Price => &["products:read", "prices:write"],
+            Self::ListReturns => &["orders:read"],
+            Self::ReturnDecision => &["orders:read", "returns:write"],
+            Self::Restock => &["orders:read", "returns:write", "inventory:adjust"],
+            Self::Operation => &[],
+            Self::ListShipments | Self::Transactions | Self::ListOrders | Self::ShowOrder | Self::ShowDocument => {
+                &["orders:read"]
+            }
             Self::ShowContact => &["orders:pii", "orders:read"],
             Self::CancelLines => &["orders:cancel"],
-            Self::ShipLines => &["shipments:write"],
+            Self::Advance | Self::PrepareShipment | Self::ShipLines => &["shipments:write"],
             Self::InvoiceLines => &["invoices:write"],
             Self::ListInventory | Self::ShowSourceItem | Self::ShowAvailability | Self::ShowMovement => {
                 &["inventory:read"]
@@ -66,7 +92,7 @@ impl Op {
         }
     }
     fn admin(self) -> bool {
-        !self.scopes().is_empty()
+        self == Self::Operation || !self.scopes().is_empty()
     }
     fn write(self) -> bool {
         matches!(
@@ -79,7 +105,12 @@ impl Op {
                 | Self::SelectDelivery
                 | Self::SelectPayment
                 | Self::PlaceOrder
+                | Self::ReturnDecision
+                | Self::Restock
+                | Self::Price
                 | Self::CancelLines
+                | Self::Advance
+                | Self::PrepareShipment
                 | Self::ShipLines
                 | Self::InvoiceLines
                 | Self::CountSourceItem
@@ -188,6 +219,9 @@ impl Context {
     fn can(&self, scope: &str) -> bool {
         self.scopes.split_whitespace().any(|a| a == scope)
     }
+    fn direct(&self) -> bool {
+        self.q("expand") == Some("direct")
+    }
     fn q(&self, name: &str) -> Option<&str> {
         self.query.get(name).map(String::as_str)
     }
@@ -209,6 +243,9 @@ impl Context {
         let mut filters = self.query.clone();
         filters.remove("cursor");
         filters.remove("limit");
+        if self.op == Op::ListChanges {
+            filters.remove("expand");
+        }
         hash(&format!(
             "{:?}:{}:{}:{}:{filters:?}",
             if self.op == Op::StartFeed {
@@ -329,14 +366,38 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
         }
     }
     let allowed: &[&str] = match op {
-        Op::ListOrders => &["cursor", "limit", "number", "status", "placed_from", "placed_until"],
-        Op::ShowContact => &["order_revision"],
-        Op::ListInventory => &["cursor", "limit", "variant_id", "source_id", "vendor_id"],
+        Op::ListProducts => &["sku", "ean", "limit", "cursor"],
+        Op::ListOrders => &[
+            "cursor",
+            "limit",
+            "number",
+            "status",
+            "placed_from",
+            "placed_until",
+            "origin",
+        ],
+        Op::ListShipments => &["order_revision", "reference"],
+        Op::ListReturns | Op::Transactions | Op::ShowContact => &["order_revision"],
+        Op::Operation => &["reference"],
+        Op::ListInventory => &["cursor", "limit", "variant_id", "source_id", "vendor_id", "sku"],
         Op::ListChanges => &["cursor", "limit"],
         Op::ShowProduct => &["currency", "locale"],
         _ => &[],
     };
-    if query.keys().any(|k| !allowed.contains(&k.as_str())) {
+    let expanded = matches!(
+        op,
+        Op::ListOrders
+            | Op::ShowOrder
+            | Op::ShowContact
+            | Op::ListInventory
+            | Op::ShowSourceItem
+            | Op::ShowDocument
+            | Op::ListChanges
+    ) && query.get("expand").is_some_and(|s| s == "direct");
+    if query
+        .keys()
+        .any(|k| !allowed.contains(&k.as_str()) && !(expanded && k == "expand"))
+    {
         return Err(invalid());
     }
     let params = [
@@ -411,6 +472,9 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
         }
     })
     .await?;
+    if matches!(op, Op::Restock | Op::Price | Op::CountSourceItem | Op::AdjustSourceItem) {
+        crate::fpc::clear().await?;
+    }
     if op == Op::PlaceOrder {
         shop::start_attempt(&ctx, &reply.data).await?;
     }
@@ -419,11 +483,32 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
 
 async fn dispatch(ctx: &Context) -> Result<Reply> {
     match ctx.op {
-        Op::ListOrders | Op::ShowOrder | Op::ShowContact | Op::ShowCustomerOrder | Op::ShowDocument => {
-            orders::read(ctx).await
+        Op::ListProducts | Op::AdminProduct => catalog::read(ctx).await,
+        Op::Price => {
+            // Keep the repository and storage futures out of the shared router's Send bound.
+            let update: std::pin::Pin<Box<dyn Future<Output = Result<Reply>> + Send + '_>> =
+                Box::pin(catalog::write(ctx));
+            update.await
         }
-        Op::CancelLines | Op::ShipLines | Op::InvoiceLines => orders::write(ctx).await,
-        Op::ListInventory | Op::ShowSourceItem | Op::ShowAvailability | Op::ShowMovement => inventory::read(ctx).await,
+        Op::Operation => commands::lookup(ctx).await,
+        Op::ListReturns
+        | Op::ListShipments
+        | Op::Transactions
+        | Op::ListOrders
+        | Op::ShowOrder
+        | Op::ShowContact
+        | Op::ShowCustomerOrder
+        | Op::ShowDocument => orders::read(ctx).await,
+        Op::ReturnDecision
+        | Op::Restock
+        | Op::Advance
+        | Op::PrepareShipment
+        | Op::CancelLines
+        | Op::ShipLines
+        | Op::InvoiceLines => orders::write(ctx).await,
+        Op::Reservations | Op::ListInventory | Op::ShowSourceItem | Op::ShowAvailability | Op::ShowMovement => {
+            inventory::read(ctx).await
+        }
         Op::CountSourceItem | Op::AdjustSourceItem => inventory::write(ctx).await,
         Op::ListChanges | Op::StartFeed => changes::handle(ctx).await,
         _ => shop::handle(ctx).await,

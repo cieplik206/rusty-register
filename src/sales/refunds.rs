@@ -80,7 +80,14 @@ async fn create_refund(data: &NewRefund) -> laravel::Result<Refund> {
 
         let mut order_item = order.items().filter(OrderItem::id.eq(item_id)).first_or_fail().await?;
 
-        if qty < 0 || qty > order_item.qty_to_refund() {
+        // The native refund also receives shipped units. Refuse overlapping physical receipts.
+        let received = db::query!(
+            "SELECT coalesce(sum(qty),0)::bigint FROM rr_return_events WHERE line_id={item_id} AND kind='restock'"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap_or_default();
+        if qty < 0 || i64::from(qty) + received > i64::from(order_item.qty_to_refund()) {
             return Err(InvalidRefundQuantity(trans("admin::app.sales.refunds.create.invalid-qty", &[])).into());
         }
         let qty_ordered = f64::from(order_item.qty_ordered.unwrap_or(0));

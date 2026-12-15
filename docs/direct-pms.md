@@ -1,0 +1,227 @@
+# Rusty Register Direct dla agenta PMS
+
+Dokument dotyczy zmian z 15 grudnia 2026. Punkty odniesienia, proponowany podział wypłat i tabela luk są w [audycie](direct-audit.md). Obowiązujące nazwy pól i ograniczenia są w [OpenAPI silnika](rest-v1.openapi.json) i w `bagistorust/docs/pms-mail.openapi.json`. Plan PMS pochodzi z `cieplik206/pms`, rewizja `eddb3b0`. Zakres po stronie sklepu nie obejmuje zmian w PMS.
+
+## Uruchomienie
+
+1. Udostępnij core i paczkę RMA z tego samego commita. Po publikacji odśwież zależność Git w Luvu przez `cargo update -p rusty-register`, sprawdź oba wpisy w `Cargo.lock` i wykonaj test z `--locked`. Dokładną rewizję silnika i RMA dla danej wersji sklepu wskazuje `bagistorust/Cargo.lock`.
+2. Uruchom migracje core z 15 grudnia przed `2026_12_15_100000_direct_orders` Luvu. Luvu wymaga widoków i kolumn nowego core. Dla REST ustaw `RR_API_ENABLED=true`, dla zapisów administracyjnych `RR_API_WRITES=true`. `RR_API_SHOP` dotyczy ścieżek sklepowych. Zleć cyklicznie `rest:prune`, `rest:deliver` i `order-events:deliver`. Identyfikatory klientów, sekret webhooka i ustawienia poczty są oddzielne dla środowisk.
+3. Wywołaj `POST /api/v1/oauth/token` z Basic klienta, `X-Channel: default` i formularzem `grant_type=client_credentials`. Kolejne żądania mają Bearer, ten sam X-Channel i dla ciała JSON nagłówek `Content-Type: application/json`. Token klienta działa godzinę. Zmiana zakresu, usunięcie lub wygaśnięcie klienta unieważnia stary dostęp. Do logów nie kopiuj kontaktów, linków klienta, tokenów i podpisów.
+4. Wszystkie ścieżki w kolejnych tabelach są względem `/api/v1/admin`. Wartości typu `ord_42`, `line_8`, `var_9` i `itm_3` są odrębnymi identyfikatorami. Zachowuj numery handlowe, SKU i EAN jako tekst. Nie łącz sprzedaży na podstawie numeru.
+
+Przykładowe utworzenie klienta tylko do odczytu. Wartość zmiennej jest skrótem SHA-256 losowego sekretu, nie samym sekretem. Dostęp do kontaktów nadaj jedynie procesowi obsługi zamówienia.
+
+```sh
+rest:client --name pms-read --channel default --sha256 "$PMS_CLIENT_SHA256" --scopes orders:read,orders:pii,inventory:read,products:read,changes:read --days 30
+```
+
+Dla klienta zapisującego nadaj wymagane prawa zapisu oraz odczytu tych samych zasobów. Po utracie odpowiedzi odczytaj operację tożsamością klienta, który dokonał zapisu. Po 48 godzinach klucz może zostać usunięty przez `rest:prune`, referencja dokumentu pozostaje trwała. Nie wpisuj do referencji danych osobowych.
+
+## P0. Odczyt i synchronizacja
+
+|Operacja|Uprawnienia|Wynik lub warunek|
+|---|---|---|
+|POST `/change-cursors` bez ciała|changes:read|Punkt początkowy i termin ważności|
+|GET `/orders?expand=direct&origin=storefront&limit=100`|orders:read|Strona podsumowań w kanale, `next_cursor`|
+|GET `/orders/{order_id}?expand=direct`|orders:read|DirectOrder z `revision`, stanami, liniami, cenami i historią|
+|GET `/orders/{order_id}/contact?expand=direct&order_revision=7`|orders:read i orders:pii|Kupujący, billing, opcjonalny shipping, NIP, uwagi i wybór VAT|
+|GET `/orders/{order_id}/transactions?order_revision=7`|orders:read|Transakcje, próby REST i saldo|
+|GET `/changes?expand=direct&cursor=…&limit=100`|changes:read oraz odpowiedni zakres odczytu|Zmiany zamówień, pozycji stanów, dostępności i produktów|
+|GET `/operations?reference=…`|orders:read, inventory:read lub products:read według rodzaju operacji|Potwierdzenie tego samego klienta w tym samym kanale|
+
+Najpierw zapisz punkt początkowy, następnie pobierz wszystkie strony z tymi samymi filtrami, na końcu czytaj zmiany od zapisanego punktu. Dla list koniec oznacza `next_cursor=null`. W zmianach zapisuj kolejny kursor również przy `has_more=false`. Koduj kursor jako parametr URL. Paginacja ma domyślnie 50 i maksymalnie 100 wpisów. Zapisuj postęp atomowo z przetworzeniem strony. Deduplikuj przez `event_id`, a stan przez kanał, rodzaj, ID i rewizję. Nie zakładaj ciągłości numerów rewizji. Webhook zawiera metadane. Po jego otrzymaniu odczytaj zasób ponownie. Zmiana płatności, pozycji, RMA, faktu z Luvu albo wydania generuje zmianę zamówienia. Status wysyłki maila odpytuj osobno.
+
+Do realizacji kwalifikuj wyłącznie `origin=storefront`. `historical` wynika z trybu importu lub mapowania Luvu, `admin` pochodzi z panelu, `integration` z pozostałych nowych zapisów. Starsze wpisy bez dowodu pochodzenia mają `unknown`. Zamówienia historyczne blokują zapis. Zdarzenie usunięcia może mieć `origin=null`. Jeżeli zasób znika lub zmienia pochodzenie, zatrzymaj automatyczne działania dla tej sprzedaży. Po wygaśnięciu kursora (30 dni, HTTP 410), zmianie klienta albo zakresów zacznij od nowego punktu, pełnych list i porównania także wcześniej otwartych pozycji. Po przerwie z ważnym kursorem kontynuuj od ostatniej zatwierdzonej strony. W PMS pilnuj generacji konfiguracji i blokady równoległych zadań.
+
+Kontakt, transakcje, przesyłki i zwroty odczytuj z rewizją pobranego zamówienia. Przy 409 pobierz komplet od początku. Brak uprawnień do kontaktu wstrzymuje realizację. Sklepowe `PUT /api/v1/shop/carts/{cart_id}/addresses` przyjmuje `email` kupującego oraz opcjonalne `buyer`, `buyer_note`, `invoice_requested`, osobne adresy i VAT ID w billing. Brak informacji o żądaniu to null. Uwagi realizacyjne z komentarzy są danymi wewnętrznymi. Numerów ulicy i lokalu nie należy odgadywać z nieustrukturyzowanej linii.
+
+### Rozliczenie
+
+Kwota ma postać `{"amount_minor":1230,"currency":"PLN","scale":2}`. Używaj liczb całkowitych. W linii `amounts` i `base_amounts` rozdzielają ceny jednostkowe od wartości całej linii. `final_net = net − discount`, `final_gross = final_net + vat` przed zaokrągleniem. Nie dodawaj ponownie składników zestawów, VAT, kuponu ani rabatu. Sprawdź w obu walutach
+
+```text
+suma(final_gross) + delivery_final + payment_fee
+    − unallocated_discount_minor + difference_minor = total
+```
+
+Pola `unallocated_discount_minor` i `difference_minor` mogą mieć znak ujemny. Oba są wyrażone w jednostce najmniejszej. Niezgodność lub niezerową różnicę skieruj do uzgodnienia. Silnik nie nalicza dziś osobnej dopłaty w standardowym koszyku. Zamówienie może zachować rzeczywiste `payment_fee` oraz `base_payment_fee` podane przy tworzeniu. Nie wyliczaj prowizji z różnicy. Historyczne braki EAN, kursu operatora i szczegółowego rozbicia rabatu na każdą regułę nie są uzupełniane z aktualnego katalogu.
+
+Księguj tylko `items[].confirmed_payment` i `confirmed_refund`. Próba, wewnętrzne rozliczenie pozycji i zakup za pobraniem same nie potwierdzają wpłaty. Transakcje bramek są bazowe, przeliczenie wykorzystuje stosunek utrwalonych sum zamówienia. Wpłaty z tym samym operatorem/metodą i ID są deduplikowane w zamówieniu. `paid` jest kwotą wpłat przed zwrotami. `outstanding` i `overpaid` porównują ją z `due`, a `refunded` odczytuje się oddzielnie. Identyfikator pierwotnej transakcji może być pusty, jeśli źródło go nie podało. Dostępne są zapisane transakcje operatorów i próby REST. Szczegóły prób zatrzymanych wyłącznie we wtyczce wymagają jej własnej obsługi.
+
+### Bezpieczny zapis i utracona odpowiedź
+
+W żądaniach zmieniających stan przesyłaj `Idempotency-Key` (16–128 znaków), stałą unikatową `reference` w obrębie klienta i kanału oraz `expected_revision` dla zamówienia lub produktu. Utworzenie kursora wymaga tylko klucza. Zachowaj oryginalną ścieżkę, treść, wersje i klucz na ponowienie. Odczytaj `GET /operations?reference=issue-42-A`, a następnie aktualny zasób. Potwierdzenie operacji zawiera wynik z chwili zapisu. Brak wyniku przy trwającej transakcji nie wyklucza późniejszego zatwierdzenia.
+
+|HTTP|Reakcja PMS|
+|---|---|
+|400, 422|Popraw parametr, kursor lub dane. Nie powtarzaj bez korekty|
+|401, 403|Sprawdź klienta, kanał i uprawnienia, zatrzymaj niedozwoloną czynność|
+|404|Sprawdź kanał, widoczność i klucz zasobu. Dla niepewnego zapisu ponów odczyt|
+|409|Odczytaj `code` i stan. Konflikt wersji wymaga przeliczenia. `key_reused` lub `reference_reused` oznacza konflikt treści|
+|410|Odtwórz synchronizację|
+|412, 428|Odśwież stan i dostępność lub dostarcz If-Match|
+|429|Odczekaj zgodnie z Retry-After|
+|5xx, timeout|Wynik nieznany. Najpierw odczyt i uzgodnienie, ewentualnie identyczne ponowienie|
+
+### Magazyn
+
+|Operacja|Zakres|Znaczenie|
+|---|---|---|
+|GET `/inventory/items?expand=direct&sku=0001-A`|inventory:read|Strona pozycji z `revision`, `availability_revision`, `source_id`, fizyczną ilością, flagami aktywności i izolacji|
+|GET `/inventory/items/{item_id}?expand=direct`|inventory:read|Aktualna pozycja i ETag do zapisu|
+|GET `/inventory/availability/{variant_id}`|inventory:read|Pula aktywnych źródeł kanału, rezerwacja, niedobór i dostępność|
+|GET `/inventory/variants/{variant_id}/reservations`|inventory:read i orders:read|Powiązanie z zamówieniem, linią sprzedaży i linią składnika magazynowego|
+|PATCH `/inventory/items/{item_id}`|inventory:count|Ustawienie fizycznej ilości z If-Match i wersją puli|
+|POST `/inventory/items/{item_id}/movements`|inventory:adjust|Oddzielny ruch ilościowy. Nie powtarzaj rozchodu przesyłki|
+
+Przykładowy PATCH z nagłówkiem `If-Match: "itm_3-v7"` i własnym kluczem idempotencji
+
+```json
+{"reference":"count-3-001","on_hand":10,"availability_revision":11,"reason":"sync","counted_at":"2026-12-15T10:00:00Z"}
+```
+
+Starszy klient może pominąć wersję dostępności bez niedoboru. PMS musi przesyłać obie wersje za każdym razem. `pool_reserved` dotyczy całej puli. Nie sumuj go po źródłach. Przy `reconciled=false`, nieznanym składniku, stanie niezarządzanym lub współdzielonym źródle wstrzymaj automatyczną korektę. Ewentualny niedobór wymaga `acknowledge_shortage=true` i aktualnej wersji puli.
+
+|Zdarzenie|Stan fizyczny|Rezerwacja sklepu|Dostępne|
+|---|---:|---:|---:|
+|Start|10|0|10|
+|Zakup, następnie ten sam import do PMS|10|2|8|
+|Wydanie pierwszej sztuki|9|1|8|
+|Wydanie pozostałej sztuki|8|0|8|
+|Zgoda na zwrot jednej sztuki|8|0|8|
+|Fizyczne przyjęcie jednej sztuki|9|0|9|
+
+Dla pojedynczego źródła, gdy PMS raportuje już 8 wolnych sztuk, dodaj wyłącznie potwierdzone pokrycie tej samej rezerwacji (2). Wynikiem fizycznym jest 10. Po obu wydaniach pokrycie wynosi 0. Anulowanie przed wydaniem zwalnia tylko niewydane, anulowane ilości. Odróżniaj linię zamówienia od składnika. Nie zwiększaj stanu na podstawie samej zgodności SKU.
+
+## P1. Wydanie, nadanie i dokumenty
+
+W tabeli `O` oznacza `/api/v1/admin/orders/{order_id}`. Wersje w przykładach są ilustracyjne. Za każdym razem odczytaj aktualną wartość, bo jedna operacja może zmienić rewizję wielokrotnie.
+
+|Operacja|Zakres|Skutek i potwierdzenie|
+|---|---|---|
+|POST `O/preparations`|shipments:write|Zapis numeru i opcjonalnego linku bez ruchu i maila. Sprawdź `preparations` w DirectOrder|
+|POST `O/fulfillment`|shipments:write|Zapis kroku. Sprawdź `operational_state`, `fulfillment_history` i daty przesyłki|
+|POST `O/shipments`|shipments:write|Fizyczne wydanie, zmniejszenie stanu i rezerwacji, zwrot Receipt|
+|GET `O/shipments?reference=issue-42-A&order_revision=18`|orders:read|Faktyczne przesyłki, bez filtra wszystkie paczki|
+|GET `O/shipments/{shipment_id}?expand=direct`|orders:read|Package z pozycjami, usługą, trackingiem, źródłem i czasami|
+|POST `O/invoices`|invoices:write|Rozliczenie wewnętrzne, bez wystawienia i publikacji dokumentu VAT|
+|GET `O/{kind}/{document_id}`|orders:read|Pokwitowanie operacji REST dla shipments, invoices lub cancellations|
+
+Dla pojedynczej paczki kolejno przygotuj etykietę i zarejestruj faktyczne wydanie. Użyj dwóch różnych referencji.
+
+```json
+{"reference":"label-42-A","expected_revision":7,"carrier":"DPD","service":"standard","tracking_number":"000123","tracking_url":"https://example.test/000123"}
+```
+
+```json
+{"reference":"issue-42-A","expected_revision":8,"source_id":"src_1","vendor_id":"vendor_0","carrier":"DPD","tracking_number":"000123","preparation_reference":"label-42-A","lines":[{"order_line_id":"line_8","qty":1}]}
+```
+
+Pole `status` opisuje zamówienie, `payment_state` płatność, `fulfillment_state` wydane ilości. Pole `operational_state` opisuje faktyczny postęp. Kolejność pracy to `accepted → picking → packed → ready`. Po `on_hold` i `waiting_for_stock` wróć przez `accepted`. Kompletację dopuszcza opłacenie lub pobranie. Dla każdej wydanej paczki prześlij `dispatched`, następnie `delivered`. Nadanie wymaga numeru. Stan całego zamówienia osiąga te etapy po wszystkich wymaganych wydaniach i potwierdzeniach. Nie wysyłaj dowolnego statusu silnika.
+
+```json
+{"reference":"handover-42-A","expected_revision":18,"stage":"dispatched","shipment_id":"ship_12","occurred_at":"2026-12-15T10:15:00Z"}
+```
+
+`first_handover` powstaje raz na zamówienie. Luvu widzi nadane paczki także przy użyciu REST. Dla dowodu pocztowego Luvu można zgłosić `parcel.dispatched` po wydaniu z tą samą referencją co wydanie, numerem, przewoźnikiem i linkiem. Sprawdź aktualną rewizję po każdym kanale zapisu. Nie próbuj drugi raz przejść do `dispatched`, jeżeli pakiet ma już datę. Starszy endpoint Luvu zachowuje możliwość zgłoszenia zewnętrznej paczki bez lokalnego wydania. W Direct zawsze najpierw wydawaj towar. Zakup etykiety, walidacja punktu dla usługi, druk i rzeczywiste przekazanie pozostają w PMS.
+
+Dla linii pozostałych po rozliczeniach bramki wywołaj `O/invoices`, również w sprzedaży bez żądania VAT. W pełni zafakturowane wewnętrznie i wydane nieanulowane ilości umożliwiają `completed`. Nie wystawiaj ponownie rozliczenia wcześniejszego operatora. Porównaj `qty_invoiced`, `qty_shipped`, `qty_canceled` i `invoice_ids`. Dokument Fakturowni ma odrębne `doc_…`.
+
+```json
+{"reference":"settle-42","expected_revision":20,"series":"default","lines":[{"order_line_id":"line_8","qty":1}]}
+```
+
+### Luvu i komunikaty dla klienta
+
+`POST /api/pms/v1/orders/{number}/mail-events` i `GET /api/pms/v1/orders/{number}/mail-events/{event}/{reference}` używają **numeru handlowego** z kanału default. Wymagają adresu z `LUVU_MAIL_PMS_IPS`, Bearer odpowiadającego `LUVU_MAIL_PMS_TOKEN_SHA256`, `X-PMS-Timestamp` w sekundach Unix z tolerancją 300 sekund i `X-PMS-Signature` w hex. Podpisz HMAC-SHA256 sekretem `LUVU_MAIL_PMS_SECRET` ciąg `timestamp + LF + ścieżka od /api + LF + oryginalne bajty ciała`. Bez parametrów zapytania. GET ma puste ciało. Do referencji używaj prostego segmentu URL bez ukośnika. Ponowienie wymaga tej samej treści, zdarzenia, numeru i referencji, ze świeżym podpisem. Przesyłaj opcjonalne dla starszych klientów `expected_revision`.
+
+|Zdarzenie|Pola oprócz event, reference i wersji|Odczyt skutku|
+|---|---|---|
+|parcel.dispatched|carrier, tracking_number, tracking_url|Fakty paczki i wiadomość po pierwszym nadaniu|
+|order.delivered|delivered_at|Data doręczenia i opóźniona prośba o ocenę. Przekaż po wszystkich paczkach|
+|document.available|requested, kind, document_number, document_url|Przy true sprawdź document_id, link i numer. Przy false brak publikacji|
+|payment.confirmed|amount, currency, method, opcjonalnie transaction_id|Pełna wpłata, np. rozliczone pobranie. Porównaj transactions, bez osobnej wiadomości za fakt PMS|
+|refund.completed|amount, currency, method, transaction_id, original_transaction_id|Informacja o wykonanym zwrocie. Przekaż obydwa ID, jeżeli istnieją. Sprawdź saldo i wpis|
+|order.status|state|Komunikat. Nie zmienia etapu magazynowego|
+|order.delay|estimated_dispatch_date|Zapamiętana informacja z datą YYYY-MM-DD|
+
+Tutaj kwota jest dziesiętna w głównej jednostce waluty, zgodnie ze starszym protokołem Luvu. `payment.confirmed` musi odpowiadać całej kwocie i walucie. Nie używaj go do dopłaty częściowej. Rodzaje dokumentów to `invoice`, `advance`, `final`, `correction`. Używaj linku klienta HTTPS z domeny Fakturowni bez klucza API.
+
+```json
+{"event":"document.available","reference":"vat-42","expected_revision":23,"requested":true,"kind":"invoice","document_number":"FV/42","document_url":"https://luvu.fakturownia.pl/invoice/example.pdf"}
+```
+
+Po 204 wykonaj np. `GET /api/pms/v1/orders/100042/mail-events/document.available/vat-42`. Sprawdź `accepted`, `recorded`, `effect_visible`, `facts`, `accepted_at`, `occurred_at`, `queued`, `notification`. Rozróżnij `pending`, `queued`, `sending`, `not_scheduled`, `failed`, `uncertain` i `accepted_by_provider`. Ostatni stan potwierdza udane przekazanie do transportu, bez gwarancji odebrania w skrzynce. Przy `uncertain` uzgodnij wynik z dostawcą. GET dotyczy potwierdzeń zapisanych od wdrożenia nowej migracji. Sprawdzaj niezależnie fakty sprzedaży przez REST.
+
+## P2. Anulowania, zwroty, katalog
+
+|Operacja|Zakres|Ograniczenia|
+|---|---|---|
+|POST `O/cancellations`|orders:cancel|Linie i ilości kwalifikujące się do anulowania nieopłaconego zamówienia przed nadaniem. Sprawdź pokwitowanie, ilości i rezerwacje|
+|GET `O/returns?order_revision=…`|orders:read|Sprawy, linie, przyczyna, resolution, status i historia od migracji|
+|POST `O/return-decisions`|orders:read i returns:write|Decyzja jako osobny wpis w historii. Bez narzucenia przejścia RMA, wypłaty i przyjęcia|
+|POST `O/restocks`|orders:read, returns:write, inventory:adjust|Oddzielne przyjęcie do źródła wydania, proste pozycje vendor_0, kontrola limitów sprawy i wydania|
+|GET `/products?sku=0001-A` lub `/products?ean=…`|products:read|Lista kanału z paginacją, relacją parent_id, variant_id, grupami, VAT i okresem promocji|
+|GET `/products/{product_id}`|products:read|Odczyt bieżącej ceny i indeksów|
+|PATCH `/products/{product_id}/prices`|products:read i prices:write|Ogólny cennik produktu lub wariantu simple, virtual albo downloadable z jednym kanałem|
+
+```json
+{"reference":"restock-42","expected_revision":31,"return_id":"rma_12","return_line_id":"returnline_3","item_id":"itm_3","qty":1,"item_revision":12,"availability_revision":25}
+```
+
+Po przyjęciu sprawdź historię RMA oraz stan. Nie wysyłaj dodatkowego ruchu magazynowego. Wypłata, korekta, decyzja i przyjęcie to oddzielne czynności. Rzeczywiste wypłaty oraz nowe reguły anulowania po zapłacie czekają na zatwierdzenie podziału odpowiedzialności opisanego w audycie. Nie powtarzaj wypłaty po utracie jej odpowiedzi.
+
+```json
+{"reference":"price-42","expected_revision":5,"currency":"PLN","price_minor":12500,"special_minor":7500,"special_from":"2026-12-01","special_to":"2026-12-31"}
+```
+
+Cena musi być dodatnia i w walucie bazowej kanału. Promocja bez `special_minor` pozostaje bez zmian, jawne null usuwa ją, liczba zastępuje ją wraz z okresem. Okresy stosują reguły sklepu. Współdzielone ceny, rodzice złożeni oraz edycja reguł grupowych są poza tym zakresem. Porównaj zapis, `group_prices` właściwej grupy, a po przeliczeniu koszyka kwotę z podatkiem i regułami koszyka. Zapis odświeża indeksy cenowe, płaski indeks produktu, zleca indeksowanie wyszukiwania core i czyści cache stron. Luvu ma osobny indeks Typesense PL/PLN. Weryfikuje zwrócone karty z bieżącą bazą, lecz aktualizacja zakresów i kolejności w Typesense wymaga osobnego `luvu:search:reindex`. Zarządzanie zdjęciami, opisami i kategoriami pozostaje kolejnym etapem.
+
+## Dowody i granice odbioru
+
+Wykorzystano PostgreSQL 17.12 na localhost, Rust 1.100.1, dwie odrębne testowe bazy aplikacji i testy HTTP. Testy integracji z PMS sprawdzają stronę sklepu. Wymagania obejmujące działanie drugiego systemu, operatora lub przewoźnika mają osobną kolumnę. Przy testach dokumentów log biblioteki PDF informował o zastępczej czcionce dla Arial. Nie weryfikowano wyglądu wydruków. Dodatkowe ścieżki interfejsu klienta opisuje `bagistorust/docs/storefront-orders.openapi.json`.
+
+|Scenariusz planu|Sprawdzenie lokalne po stronie sklepu|Pozostaje w PMS lub na stagingu|
+|---|---|---|
+|T01|Mapowanie historii IdoSell, blokada komunikatu i filtr origin w Luvu|Zbieżny numer w drugim systemie i jedna karta sprzedaży|
+|T02|Zakup między stronami, ponowny odczyt zmiany i powtórzenie podpisanego webhooka|Dwa zadania importu i transakcyjny zapis kursora w PMS|
+|T03|Aktualizacja adresu, 409 na starym odczycie, nowa wersja, odmowa bez orders:pii|Alert dla operatora|
+|T04|Unieważnienie klienta, wygaśnięcie kursora po 30 dniach i odczyt stron|Pełne odtworzenie i uzgodnienie otwartych kart po przerwie|
+|T05|Dwie linie 0001-A, rozliczenie VAT, kupon, rabat i dostawa, wyszukanie EAN z zerami|Reguły mapowania produktów i blokada braku powiązania|
+|T06|Dane transakcji zgodne z wtyczkami Paynow (w tym BLIK, karta, przelew), Przelewy24, InPost Pay, moneytransfer i pobranie. Próba, wpłata, duplikat, waluty i częściowy zwrot|Rzeczywiste odpowiedzi środowisk testowych operatorów i księgowanie PMS|
+|T07|Pobranie, duplikat, weryfikacja salda w koncie klienta i przez REST|Rozrachunek z przewoźnikiem|
+|T08|Dwie transakcje sprzedaży o ostatnią sztukę pod blokadą. Osobno HTTP z równoległymi żądaniami jednego koszyka|Dwa niezależne koszyki HTTP, pomiar opóźnień między kanałami|
+|T09|10 fizycznych, 2 rezerwacje, dostępność 8, 412 po samej zmianie rezerwacji i dwa wydania po sztuce|Uzgodnienie magazynu z wieloma kanałami PMS|
+|T10|Wybór punktu, zmiana podczas zakupu, zapis punktu mobilnego, kurier, przygotowanie bez rozchodu|Zakup etykiety, ponowienie druku i błędy przewoźnika|
+|T11|Odczyt wydania po referencji bez użycia odpowiedzi, dwie paczki, tracking, daty, jedno powiadomienie|Awaria sieci po zatwierdzeniu i potwierdzenie przewoźnika|
+|T12|Faktura i korekta na koncie, blokada obcego klienta, niedozwolonego URL i duplikatu, zakończenie sprzedaży bez VAT|Fakturownia, KSeF, faktury zaliczkowe i końcowe u dostawcy, skrzynka testowa|
+|T13|Częściowe i pełne anulowanie przed wysyłką, ochrona drugiej rezerwacji, odmowa po nadaniu|Reguły zamówień opłaconych|
+|T14|RMA, decyzja i osobny ruch fizyczny, odmowa powtórnego przyjęcia, raport zwrotu częściowego i pełnego|Równoległa reklamacja, zatwierdzenie polityki i uzgodnienie rzeczywistej wypłaty|
+|T15|Izolacja dwóch kanałów, cofnięte uprawnienia, odczyt dowodu operacji i wymagane podpisy|Pauza i zmiana generacji konfiguracji zadań PMS|
+|T16|Cena regularna, promocja, indeks grupy, koszyk USD, konflikt wersji i niezmienność starszej linii|Inne grupy, waluty, przejście granicy okresu promocji i przebudowa Typesense|
+
+### Odtworzenie testów
+
+Użyj pustych baz testowych PostgreSQL z prawem tworzenia baz i ustaw `TEST_DATABASE_URL` osobno dla każdego repozytorium. Do weryfikacji opublikowanej wersji użyj `cargo test --locked` bez lokalnego nadpisania zależności. Przed publikacją testuj w kopii aplikacji z wpisem w `.cargo/config.local.toml`, dostosowując ścieżki.
+
+```toml
+[patch."https://github.com/cieplik206/rusty-register.git"]
+rusty-register = { path = "/workspace/rusty-register" }
+rusty-register-rma = { path = "/workspace/rusty-register/crates/rusty-register-rma" }
+```
+
+W tej kopii pierwsze lokalne rozwiązanie zależności Cargo zmienia tylko dwa wpisy źródłowe. Następne przebiegi korzystają z lokalnego locka. Przygotuj zasoby przez `rusty-register:publish`, `npm ci` i `npm run build:storefront`. Wskaż lokalną binarkę aplikacji w `CHECKOUT_TEST_BIN`. Test konkurencji wymaga PostgreSQL na 127.0.0.1, polecenia `psql` i wolnego portu 8147. Uruchamia serwer testowy i lokalny serwer punktów odbioru. Przelewy24 działa w trybie symulatora.
+
+|Repozytorium|Zestaw|Wynik lokalny|
+|---|---|---|
+|rusty-register|`cargo test --locked --test rest`|13/13|
+|rusty-register|`cargo test --locked --test sales`|76/76|
+|rusty-register|`cargo test --locked --test checkout`|178/178|
+|rusty-register|`cargo test --locked -p rusty-register-rma`|13/13|
+|bagistorust|`cargo test --locked --test store_integrations` z lokalnym core|5/5|
+|bagistorust|`cargo test --locked --test customer_links --test staging_password --test storefront_locker` z lokalnym core|15/15|
+|bagistorust|`node --test tests/checkout*.test.mjs`|20/20 wraz z podtestami|
+
+W obu repozytoriach przeszły `cargo fmt --all --check` oraz `git diff --check`. Zweryfikowano lokalne odwołania, unikalność operationId, zadeklarowane zakresy i przykłady schematów w trzech plikach OpenAPI. Porównanie metod i tras REST v1 z routerem wykazało zgodność 45 operacji.
+
+**Staging i produkcja.** Nie wykonano wdrożenia, testów na zdalnym stagingu, wywołań produkcyjnych, zakupu etykiet, publikacji w Fakturowni ani operacji finansowych. Testy `staging_password` dotyczą lokalnej konfiguracji middleware. Poczta korzystała z transportu testowego. Nadal potrzebne są testy z adapterem PMS oraz zatwierdzenie zasad anulowań i wypłat.

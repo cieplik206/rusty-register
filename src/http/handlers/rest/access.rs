@@ -3,6 +3,9 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use subtle::ConstantTimeEq;
 
 pub(super) const SCOPES: &[&str] = &[
+    "products:read",
+    "prices:write",
+    "returns:write",
     "orders:read",
     "orders:pii",
     "orders:cancel",

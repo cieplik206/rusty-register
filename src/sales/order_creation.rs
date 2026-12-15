@@ -121,6 +121,22 @@ async fn create_order(data: &Value) -> laravel::Result<Order> {
     })
     .await?;
 
+    let origin = match data["origin"].as_str() {
+        Some("storefront") => "storefront",
+        Some("admin") => "admin",
+        _ => "integration",
+    };
+    let locale = data["order_locale"].as_str();
+    let fee = amount(&data["payment_fee"]).unwrap_or_default();
+    let base_fee = amount(&data["base_payment_fee"]).unwrap_or_default();
+    let oid = order.id;
+    db::query!(
+        "UPDATE orders SET origin={origin},order_locale={locale},payment_fee={fee},base_payment_fee={base_fee}
+                WHERE id={oid} AND origin<>'historical'"
+    )
+    .statement()
+    .await?;
+
     if let Some(channel_id) = order.channel_id {
         crate::cms::documents::record(
             order.id,
@@ -209,6 +225,21 @@ async fn create_address(address: &Value, order: &Order) -> laravel::Result<Order
 
 /// `$this->orderItemRepository->create(array_merge($item, ['order_id' => .., 'parent_id' => ..]))`.
 async fn create_order_item(item: &Value, order_id: u32, parent_id: Option<u32>) -> laravel::Result<OrderItem> {
+    let mut additional = item["additional"].clone();
+    if let Some(pid) = id(&item["product_id"]) {
+        let ean = db::query!(
+            "SELECT v.text_value FROM product_attribute_values v JOIN attributes a ON a.id=v.attribute_id
+         WHERE v.product_id={pid} AND a.code='ean' AND v.text_value<>'' ORDER BY v.id LIMIT 1"
+        )
+        .scalar::<String>()
+        .await?;
+        if let Some(ean) = ean {
+            if !additional.is_object() {
+                additional = serde_json::json!({});
+            }
+            additional["ean"] = Value::String(ean);
+        }
+    }
     create!(OrderItem {
         order_id: Some(order_id),
         parent_id: parent_id,
@@ -235,7 +266,7 @@ async fn create_order_item(item: &Value, order_id: u32, parent_id: Option<u32>) 
         discount_percent: amount(&item["discount_percent"]),
         discount_amount: amount(&item["discount_amount"]),
         base_discount_amount: amount(&item["base_discount_amount"]),
-        additional: Some(item["additional"].clone()).filter(|additional| !additional.is_null()),
+        additional: Some(additional).filter(|additional| !additional.is_null()),
         rma_return_period: item["rma_return_period"].as_i64().map(|days| days as i32),
     })
     .await

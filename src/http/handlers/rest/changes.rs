@@ -4,7 +4,8 @@ pub(super) async fn handle(ctx: &Context) -> Result<Reply> {
     let ch = ctx.channel;
     let orders = ctx.can("orders:read");
     let stock = ctx.can("inventory:read");
-    if !orders && !stock {
+    let catalog = ctx.can("products:read");
+    if !orders && !stock && !catalog {
         return Err(problem(403, "forbidden"));
     }
     let limit = ctx.limit()? as i64;
@@ -26,8 +27,9 @@ pub(super) async fn handle(ctx: &Context) -> Result<Reply> {
     }
     let pos = ctx.position()?.and_then(|v| v.as_i64()).ok_or_else(invalid)?;
     let take = limit + 1;
-    let rows=db::query!("SELECT id,kind,resource_id,revision,event_type,deleted,position,occurred_at FROM rr_api_changes
- WHERE channel_id={ch} AND position>{pos} AND position<={high} AND ((kind='order' AND {orders}) OR (kind IN ('source_item','availability') AND {stock}))
+    let rows=db::query!("SELECT id,kind,resource_id,revision,event_type,deleted,position,occurred_at,
+ (SELECT origin FROM orders WHERE id=resource_id AND channel_id={ch} AND kind='order') AS origin FROM rr_api_changes
+ WHERE channel_id={ch} AND position>{pos} AND position<={high} AND ((kind='product' AND {catalog}) OR (kind='order' AND {orders}) OR (kind IN ('source_item','availability') AND {stock}))
  ORDER BY position LIMIT {take}").select().await?;
     let more = rows.len() > limit as usize;
     let mut next = high;
@@ -36,7 +38,11 @@ pub(super) async fn handle(ctx: &Context) -> Result<Reply> {
         if more {
             next = row.try_get("position")?;
         }
-        items.push(event(&row, &ctx.code)?);
+        let mut item = event(&row, &ctx.code)?;
+        if ctx.direct() && item["resource_type"] == "order" {
+            item["origin"] = json!(row.try_get::<Option<String>>("origin")?);
+        }
+        items.push(item);
     }
     Ok(ok(
         json!({"items":items,"next_cursor":ctx.cursor(json!(next))?,"has_more":more}),
@@ -47,6 +53,7 @@ pub(super) fn event(row: &db::Row, channel: &str) -> Result<Value> {
     let kind: String = row.try_get("kind")?;
     let prefix = match kind.as_str() {
         "order" => "ord",
+        "product" => "prod",
         "availability" => "var",
         _ => "itm",
     };

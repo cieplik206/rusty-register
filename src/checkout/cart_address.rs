@@ -44,7 +44,17 @@ pub const SHIPPING_FIELDS: [&str; 11] = [
 
 /// Port of `CartAddress::save`: write the posted billing and shipping addresses.
 pub async fn save(cart: &Cart, params: &Value) -> laravel::Result<()> {
-    update_or_create_billing(cart, &params["billing"]).await?;
+    let billing = update_or_create_billing(cart, &params["billing"]).await?;
+    let id = billing.id;
+    let requested = params["invoice_requested"].as_bool();
+    let note = params["buyer_note"].as_str().filter(|v| !v.is_empty());
+    if note.is_some_and(|s| s.chars().count() > 1000)
+        || (params.get("invoice_requested").is_some() && requested.is_none())
+    {
+        return Err(laravel::abort(422));
+    }
+    let facts = serde_json::json!({"invoice_requested":requested,"buyer_note":note});
+    db::query!("UPDATE addresses SET additional=coalesce(additional,jsonb_build_object()::jsonb) || {facts}::jsonb WHERE id={id}").statement().await?;
 
     let shipping = params
         .get("shipping")

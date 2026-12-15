@@ -49,7 +49,12 @@ pub(super) async fn perform(ctx: &Context) -> Result<Reply> {
                 .map(|s| s.parse::<laravel::time::Timestamp>())
                 .transpose()?;
             let (kind, id) = match ctx.op {
+                Op::ReturnDecision => ("return_decisions", ctx.id("order_id", "ord_")?),
+                Op::Restock => ("restocks", ctx.id("order_id", "ord_")?),
+                Op::Price => ("prices", ctx.id("product_id", "prod_")?),
                 Op::InvoiceLines => ("invoices", ctx.id("order_id", "ord_")?),
+                Op::PrepareShipment => ("preparations", ctx.id("order_id", "ord_")?),
+                Op::Advance => ("fulfillment", ctx.id("order_id", "ord_")?),
                 Op::ShipLines => ("shipments", ctx.id("order_id", "ord_")?),
                 Op::CancelLines => ("cancellations", ctx.id("order_id", "ord_")?),
                 Op::CountSourceItem => ("counts", ctx.id("item_id", "itm_")?),
@@ -81,4 +86,28 @@ pub(super) async fn document(ctx: &Context, kind: &str, id: u32, doc: &str) -> R
     .await?
     .ok_or_else(missing)?;
     Ok(ok(result["data"].clone()))
+}
+
+pub(super) async fn lookup(ctx: &Context) -> Result<Reply> {
+    let actor = &ctx.actor;
+    let ch = ctx.channel;
+    let reference = ctx
+        .q("reference")
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(invalid)?;
+    let row=db::query!("SELECT kind,result,created_at FROM rr_api_documents WHERE actor={actor} AND channel_id={ch} AND reference={reference}").select_one().await?.ok_or_else(missing)?;
+    let kind = row.try_get::<String>("kind")?;
+    let scope = match kind.as_str() {
+        "counts" | "movements" => "inventory:read",
+        "prices" => "products:read",
+        _ => "orders:read",
+    };
+    if !ctx.can(scope) {
+        return Err(problem(403, "forbidden"));
+    }
+    let result = row.try_get::<Value>("result")?;
+    Ok(ok(
+        json!({"kind":kind,"reference":reference,"committed_at":row.try_get::<laravel::time::Timestamp>("created_at")?.to_string(),
+        "result":result["data"],"location":result["location"]}),
+    ))
 }

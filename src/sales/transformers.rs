@@ -39,6 +39,11 @@ pub async fn order_resource_with_payment_data(cart: &Cart, order_data: Value) ->
     let channel = core.channel_by_id(cart.channel_id);
 
     let mut data = Map::new();
+    data.insert("origin".into(), json!("storefront"));
+    data.insert(
+        "order_locale".into(),
+        json!(core.current_locale().map(|locale| locale.code.clone())),
+    );
     data.insert("cart_id".into(), json!(cart.id));
     data.insert("is_guest".into(), json!(cart.is_guest));
     data.insert("customer_id".into(), json!(cart.customer_id));
@@ -198,6 +203,7 @@ pub fn order_address_resource(address: Option<&CartAddress>) -> Value {
         "email": address.email,
         "phone": address.phone,
         "vat_id": address.vat_id,
+        "additional":address.additional,
     })
 }
 
