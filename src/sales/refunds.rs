@@ -10,6 +10,7 @@ use super::{
     order_channel_id, order_items, orders, product_of, shows_quantity_box, whole,
 };
 use crate::checkout::{decimal, float, float_or_zero};
+use crate::config::bagisto::Bagisto;
 use crate::events::{RefundSaved, RefundSaving};
 use crate::models::sales::{Order, OrderItem, Refund, RefundItem};
 use serde_json::{Value, json};
@@ -38,7 +39,7 @@ pub struct NewRefundItems {
 }
 
 /// Port of `Webkul\Sales\Repositories\RefundRepository::create`: refunds the given quantities, the
-/// shipping and the adjustments of the order, returns the refunded items to stock and moves the
+/// shipping and the adjustments of the order, applies the refund inventory policy and moves the
 /// order to its state.
 pub async fn create(data: NewRefund) -> laravel::Result<Refund> {
     db::transaction(async |_| create_refund(&data).await).await
@@ -260,6 +261,11 @@ pub async fn collect_totals(mut refund: Refund) -> laravel::Result<Refund> {
 
 async fn return_qty_to_product_inventory(item: &OrderItem, qty: i32) -> laravel::Result<()> {
     if item.is_stockable() {
+        if !laravel::config().section::<Bagisto>().restock_refunded_shipments {
+            // A credit may precede the physical return. Free this line's open reservations
+            // without treating the shipped part of the refund as stock received.
+            return order_items::release(item, qty).await;
+        }
         return order_items::return_units(item, qty).await;
     }
 

@@ -127,6 +127,46 @@ async fn refund(order: &Order, item: &OrderItem, qty: i32) -> laravel::Result<()
     Ok(())
 }
 
+fn manual_receipt_shop() -> Application {
+    app::testing::configure()
+        .with_envs([("RR_RESTOCK_REFUNDED_SHIPMENTS", "false")])
+        .create()
+}
+
+#[laravel::test(app = manual_receipt_shop)]
+async fn credit_for_the_last_shipped_unit_is_not_a_physical_receipt(_app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let product = set_product_stock(&create_simple_product(json!({})).await?, 1).await?;
+    let order = buy(&product, 1).await?;
+    let item = order.items().first_or_fail().await?;
+    invoice_order(&order, vec![(item.id, 1)], None, None).await?;
+    ship_order(&order, vec![(item.id, 1)], None).await?;
+    assert_eq!(quantities(&product).await?, (0, 0));
+    refund(&order, &item, 1).await?;
+    assert_eq!(OrderItem::find_or_fail(item.id).await?.qty_refunded, Some(1));
+    assert!(refund(&order, &item, 1).await.is_err());
+    assert_eq!(quantities(&product).await?, (0, 0));
+    assert!(buy(&product, 1).await.unwrap_err().is::<InsufficientInventory>());
+    Ok(())
+}
+
+#[laravel::test(app = manual_receipt_shop)]
+async fn mixed_credit_releases_only_this_lines_unshipped_reservation(_app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let product = set_product_stock(&create_simple_product(json!({})).await?, 4).await?;
+    let held = buy(&product, 1).await?.items().first_or_fail().await?;
+    let order = buy(&product, 2).await?;
+    let item = order.items().first_or_fail().await?;
+    invoice_order(&order, vec![(item.id, 2)], None, None).await?;
+    ship_order(&order, vec![(item.id, 1)], None).await?;
+    assert_eq!(quantities(&product).await?, (3, 2));
+    refund(&order, &item, 2).await?;
+    assert_eq!(quantities(&product).await?, (3, 1));
+    assert_eq!(OrderItem::find_or_fail(held.id).await?.qty_reserved, Some(1));
+    assert_eq!(OrderItem::find_or_fail(item.id).await?.qty_reserved, Some(0));
+    Ok(())
+}
+
 #[laravel::test]
 async fn partial_operations_only_release_their_own_units(_app: Application) -> laravel::Result<()> {
     let _mail = mail::fake();

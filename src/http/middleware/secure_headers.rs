@@ -27,8 +27,18 @@ pub async fn secure_headers(request: Request, next: Next) -> Response {
 
     let headers = response.headers_mut();
 
+    // Private storefronts can suppress the referrer altogether. A handler cannot
+    // use a weaker policy to override the default protections of other routes.
+    if !headers
+        .get("referrer-policy")
+        .is_some_and(|value| value == "no-referrer")
+    {
+        headers.insert(
+            "referrer-policy",
+            HeaderValue::from_static("no-referrer-when-downgrade"),
+        );
+    }
     for (name, value) in [
-        ("referrer-policy", "no-referrer-when-downgrade"),
         ("x-content-type-options", "nosniff"),
         ("x-xss-protection", "1; mode=block"),
         ("strict-transport-security", "max-age=31536000; includeSubDomains"),

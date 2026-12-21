@@ -26,6 +26,11 @@ pub struct Bagisto {
     #[env("APP_CURRENCY", default = "USD")]
     pub currency: String,
 
+    /// Whether a refund alone puts shipped physical units back into sellable stock.
+    /// Unshipped reservations are always released. Storefront visibility is a separate policy.
+    #[env("RR_RESTOCK_REFUNDED_SHIPMENTS", default = true)]
+    pub restock_refunded_shipments: bool,
+
     #[env("APP_TIMEZONE", default = "Asia/Kolkata")]
     pub timezone: String,
 
