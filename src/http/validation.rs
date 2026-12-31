@@ -12,6 +12,7 @@ use laravel::validation::{Field, InputValue, InvalidInput, RuleError, Validation
 use regex::Regex;
 use serde_json::{Map, Value};
 
+use crate::http::input::Submitted;
 use crate::support::core::sanitizer::mime_type;
 use crate::support::php;
 use crate::support::translator::trans;
@@ -824,8 +825,8 @@ impl ValidationRule for ImageAllowSvg {
         let mut extensions = IMAGE_EXTENSIONS.to_vec();
         extensions.push("svg");
 
-        match field.value {
-            Some(InputValue::File(file)) if file_matches_mimes(&extensions, file).await? => Ok(()),
+        match field.value.map(Submitted::of) {
+            Some(Submitted::File(file)) if file_matches_mimes(&extensions, file).await? => Ok(()),
             _ => Err(field.reject(trans("validation.image", &[]))),
         }
     }
@@ -837,9 +838,9 @@ pub struct MaxText(pub usize);
 
 impl ValidationRule for MaxText {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let length = match field.value {
-            Some(InputValue::String(text)) => text.chars().count(),
-            Some(InputValue::Number(number)) => number.to_string().chars().count(),
+        let length = match field.value.map(Submitted::of) {
+            Some(Submitted::String(text)) => text.chars().count(),
+            Some(Submitted::Number(number)) => number.to_string().chars().count(),
             _ => return Ok(()),
         };
 
@@ -857,10 +858,10 @@ pub struct Boolean;
 
 impl ValidationRule for Boolean {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let accepted = match field.value {
-            None | Some(InputValue::Bool(_)) => true,
-            Some(InputValue::Number(number)) => matches!(number.to_string().as_str(), "0" | "1"),
-            Some(InputValue::String(text)) => matches!(text.as_str(), "0" | "1"),
+        let accepted = match field.value.map(Submitted::of) {
+            None | Some(Submitted::Bool(_)) => true,
+            Some(Submitted::Number(number)) => matches!(number.to_string().as_str(), "0" | "1"),
+            Some(Submitted::String(text)) => matches!(text, "0" | "1"),
             Some(_) => false,
         };
 
@@ -877,9 +878,9 @@ pub struct Numeric;
 
 impl ValidationRule for Numeric {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let numeric = match field.value {
-            None | Some(InputValue::Null | InputValue::Number(_)) => true,
-            Some(InputValue::String(text)) => crate::support::php::is_numeric(text),
+        let numeric = match field.value.map(Submitted::of) {
+            None | Some(Submitted::Null | Submitted::Number(_)) => true,
+            Some(Submitted::String(text)) => crate::support::php::is_numeric(text),
             Some(_) => false,
         };
 
@@ -896,8 +897,8 @@ pub struct IsArray;
 
 impl ValidationRule for IsArray {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value {
-            None | Some(InputValue::Null | InputValue::Array(_) | InputValue::Object(_)) => Ok(()),
+        match field.value.map(Submitted::of) {
+            None | Some(Submitted::Null | Submitted::Array(_) | Submitted::Object(_)) => Ok(()),
             Some(_) => Err(field.reject(trans("validation.array", &[]))),
         }
     }
@@ -931,7 +932,7 @@ impl ValidationRule for ConfiguredMimeTypes {
 async fn validate_mime_types(field: &Field<'_>, types: &[&str]) -> Result<(), RuleError> {
     let reject = || field.reject(trans("validation.mimetypes", &[("values", &types.join(", "))]));
 
-    let Some(InputValue::File(file)) = field.value else {
+    let Some(file) = field.value.and_then(InputValue::as_file) else {
         return Err(reject());
     };
 
@@ -1061,7 +1062,7 @@ impl ValidationRule for Mimes {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         let reject = || field.reject(trans("validation.mimes", &[("values", &self.0.join(", "))]));
 
-        let Some(InputValue::File(file)) = field.value else {
+        let Some(file) = field.value.and_then(InputValue::as_file) else {
             return Err(reject());
         };
 
@@ -1086,8 +1087,8 @@ impl Image {
 
 impl ValidationRule for Image {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value {
-            Some(InputValue::File(file)) if Self::matches(file).await? => Ok(()),
+        match field.value.map(Submitted::of) {
+            Some(Submitted::File(file)) if Self::matches(file).await? => Ok(()),
             _ => Err(field.reject(trans("validation.image", &[]))),
         }
     }

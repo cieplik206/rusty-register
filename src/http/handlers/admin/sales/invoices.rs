@@ -242,7 +242,7 @@ pub async fn send_duplicate_email(
 pub struct MassUpdateState {
     #[validate(required)]
     indices: Vec<u32>,
-    #[validate(required, one_of("pending", "paid", "overdue"))]
+    #[validate(required, one_of(["pending", "paid", "overdue"]))]
     value: String,
 }
 

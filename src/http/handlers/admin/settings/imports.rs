@@ -51,9 +51,9 @@ const DISK: &str = "private";
 pub struct ImportForm {
     #[validate(required)]
     r#type: Option<String>,
-    #[validate(required, one_of("append", "delete"))]
+    #[validate(required, one_of(["append", "delete"]))]
     action: Option<String>,
-    #[validate(required, one_of("stop-on-errors", "skip-errors"))]
+    #[validate(required, one_of(["stop-on-errors", "skip-errors"]))]
     validation_strategy: Option<String>,
     #[validate(required, min_value(0))]
     allowed_errors: Option<i64>,

@@ -8,6 +8,7 @@ use super::view_data;
 use crate::admin::data_grids::sales::shipments::OrderShipmentDataGrid;
 use crate::http::handlers::admin::catalog::request_all;
 use crate::http::handlers::admin::settings::datagrid;
+use crate::http::input::Submitted;
 use crate::models::product::ProductInventory;
 use crate::models::sales::{Order, OrderItem, Shipment};
 use crate::sales::shipments::{self, NewShipment, NewShipmentItems};
@@ -29,16 +30,16 @@ struct SourceQuantities;
 
 impl ValidationRule for SourceQuantities {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let quantities: Vec<&InputValue> = match field.value {
-            Some(InputValue::Object(sources)) => sources.values().collect(),
-            Some(InputValue::Array(sources)) => sources.iter().collect(),
+        let quantities: Vec<&InputValue> = match field.value.map(Submitted::of) {
+            Some(Submitted::Object(sources)) => sources.values().collect(),
+            Some(Submitted::Array(sources)) => sources.iter().collect(),
             _ => return Ok(()),
         };
 
         for qty in quantities {
-            let valid = match qty {
-                InputValue::Number(number) => number.as_f64().is_some_and(|number| number >= 0.0),
-                InputValue::String(text) => {
+            let valid = match Submitted::of(qty) {
+                Submitted::Number(number) => number.as_f64().is_some_and(|number| number >= 0.0),
+                Submitted::String(text) => {
                     crate::support::php::is_numeric(text)
                         && text.trim().parse::<f64>().is_ok_and(|number| number >= 0.0)
                 }

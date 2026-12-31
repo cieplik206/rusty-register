@@ -1,7 +1,7 @@
 //! Port of `Webkul\Admin\Http\Controllers\CMS\PageController`.
 
 use laravel::prelude::*;
-use laravel::validation::{Field, InputValue, Rule, RuleError, Rules, ValidatesRequest, ValidationRule};
+use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule};
 use serde_json::{Map, Value, json};
 
 use crate::admin::data_grids::cms::CMSPageDataGrid;
@@ -10,6 +10,7 @@ use crate::cms::pages;
 use crate::http::handlers::admin::catalog::MassDestroyRequest;
 use crate::http::handlers::admin::marketing::route_id;
 use crate::http::handlers::admin::settings::{datagrid, message, request_only};
+use crate::http::input::Submitted;
 use crate::support::core;
 use crate::support::core::clean_content::clean_content;
 use crate::support::core::config::display;
@@ -36,9 +37,9 @@ struct UrlKeyUnique(u32);
 
 impl ValidationRule for UrlKeyUnique {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let url_key = match field.value {
-            Some(InputValue::String(text)) => text.clone(),
-            Some(InputValue::Number(number)) => number.to_string(),
+        let url_key = match field.value.map(Submitted::of) {
+            Some(Submitted::String(text)) => text.to_owned(),
+            Some(Submitted::Number(number)) => number.to_string(),
             _ => return Ok(()),
         };
 

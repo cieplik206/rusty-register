@@ -53,7 +53,7 @@ pub struct AddressRequest {
     vat_id: Option<String>,
     #[validate(required, max_length(255))]
     email: String,
-    #[validate(one_of("0", "1"))]
+    #[validate(one_of(["0", "1"]))]
     default_address: Option<Value>,
 }
 

@@ -18,7 +18,7 @@ use crate::support::translator::trans;
 pub struct TemplateRequest {
     #[validate(required, max_length(255))]
     name: Option<String>,
-    #[validate(required, one_of("active", "inactive", "draft"))]
+    #[validate(required, one_of(["active", "inactive", "draft"]))]
     status: Option<String>,
     #[validate(required)]
     content: Option<String>,

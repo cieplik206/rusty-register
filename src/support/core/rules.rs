@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use laravel::validation::{Field, InputValue, Message, RuleError, ValidationRule};
 use serde_json::Value;
 
+use crate::http::input::Submitted;
 use crate::models::core::CountryState;
 use crate::support::translator::trans;
 
@@ -153,8 +154,8 @@ impl Regex {
 
 impl ValidationRule for Regex {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let value = match field.value {
-            Some(InputValue::String(text)) => Value::String(text.clone()),
+        let value = match field.value.map(Submitted::of) {
+            Some(Submitted::String(text)) => Value::String(text.to_owned()),
             _ => Value::Null,
         };
 
@@ -264,21 +265,21 @@ fn reject(field: &Field<'_>, message: &str) -> RuleError {
 
 /// A scalar input as PHP casts it to a string; `None` for arrays, objects and files.
 fn scalar_text(value: &InputValue) -> Option<String> {
-    match value {
-        InputValue::Null => Some(String::new()),
-        InputValue::Bool(flag) => Some(if *flag { "1".to_owned() } else { String::new() }),
-        InputValue::Number(number) => Some(number.to_string()),
-        InputValue::String(text) => Some(text.clone()),
+    match Submitted::of(value) {
+        Submitted::Null => Some(String::new()),
+        Submitted::Bool(flag) => Some(if flag { "1".to_owned() } else { String::new() }),
+        Submitted::Number(number) => Some(number.to_string()),
+        Submitted::String(text) => Some(text.to_owned()),
         _ => None,
     }
 }
 
 /// Laravel's `blank()`.
 fn is_blank(value: &InputValue) -> bool {
-    match value {
-        InputValue::Null => true,
-        InputValue::String(text) => text.trim().is_empty(),
-        InputValue::Array(items) => items.is_empty(),
+    match Submitted::of(value) {
+        Submitted::Null => true,
+        Submitted::String(text) => text.trim().is_empty(),
+        Submitted::Array(items) => items.is_empty(),
         _ => false,
     }
 }

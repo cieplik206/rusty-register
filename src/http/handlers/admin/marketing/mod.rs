@@ -5,9 +5,10 @@ pub mod promotions;
 pub mod search_seo;
 
 use laravel::prelude::*;
-use laravel::validation::{Field, InputValue, RuleError, ValidationRule};
+use laravel::validation::{Field, RuleError, ValidationRule};
 use serde_json::{Value, json};
 
+use crate::http::input::Submitted;
 use crate::support::translator::trans;
 
 /// Laravel's `in:a,b`: the value, as PHP casts it to a string, is one of the choices.
@@ -15,11 +16,11 @@ pub struct InText(pub &'static [&'static str]);
 
 impl ValidationRule for InText {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let text = match field.value {
+        let text = match field.value.map(Submitted::of) {
             None => return Ok(()),
-            Some(InputValue::String(text)) => text.clone(),
-            Some(InputValue::Number(number)) => number.to_string(),
-            Some(InputValue::Bool(flag)) => if *flag { "1" } else { "" }.to_owned(),
+            Some(Submitted::String(text)) => text.to_owned(),
+            Some(Submitted::Number(number)) => number.to_string(),
+            Some(Submitted::Bool(flag)) => if flag { "1" } else { "" }.to_owned(),
             Some(_) => String::new(),
         };
 

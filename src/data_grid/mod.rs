@@ -11,8 +11,10 @@ use std::sync::{LazyLock, PoisonError, RwLock};
 
 use laravel::db::{Builder, Condition};
 use laravel::event::Event;
-use laravel::validation::{Field, InputValue, Message, Rule, RuleError, Rules, ValidationRule};
+use laravel::validation::{Field, Message, Rule, RuleError, Rules, ValidationRule};
 use serde_json::{Map, Value, json};
+
+use crate::http::input::Submitted;
 
 pub use row::GridRow;
 
@@ -670,8 +672,8 @@ struct IsArray;
 
 impl ValidationRule for IsArray {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value {
-            Some(InputValue::Array(_) | InputValue::Object(_)) | None => Ok(()),
+        match field.value.map(Submitted::of) {
+            Some(Submitted::Array(_) | Submitted::Object(_)) | None => Ok(()),
             Some(_) => Err(field.reject(Message::new(crate::support::translator::trans("validation.array", &[])))),
         }
     }
@@ -682,10 +684,10 @@ struct IsBoolean;
 
 impl ValidationRule for IsBoolean {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let accepted = match field.value {
-            None | Some(InputValue::Bool(_)) => true,
-            Some(InputValue::Number(number)) => matches!(number.to_string().as_str(), "0" | "1"),
-            Some(InputValue::String(text)) => matches!(text.as_str(), "0" | "1"),
+        let accepted = match field.value.map(Submitted::of) {
+            None | Some(Submitted::Bool(_)) => true,
+            Some(Submitted::Number(number)) => matches!(number.to_string().as_str(), "0" | "1"),
+            Some(Submitted::String(text)) => matches!(text, "0" | "1"),
             Some(_) => false,
         };
 

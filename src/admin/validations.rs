@@ -3,6 +3,7 @@
 use laravel::db::{self, col};
 use laravel::validation::{Field, InputValue, RuleError, ValidationRule};
 
+use crate::http::input::Submitted;
 use crate::product::search::find_product_by_slug;
 use crate::support::translator::trans;
 
@@ -45,9 +46,9 @@ impl ProductCategoryUniqueSlug {
 
 impl ValidationRule for ProductCategoryUniqueSlug {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let slug = match field.value {
-            Some(InputValue::String(slug)) => slug.clone(),
-            Some(InputValue::Number(number)) => number.to_string(),
+        let slug = match field.value.map(Submitted::of) {
+            Some(Submitted::String(slug)) => slug.to_owned(),
+            Some(Submitted::Number(number)) => number.to_string(),
             _ => return Ok(()),
         };
 
@@ -107,21 +108,21 @@ fn already_taken(name: &str) -> String {
 
 /// `collect(request()->input('variants'))->pluck('sku')`: each posted variant's sku.
 fn requested_variant_skus(variants: Option<&InputValue>) -> Vec<String> {
-    let variants: Vec<&InputValue> = match variants {
-        Some(InputValue::Array(items)) => items.iter().collect(),
-        Some(InputValue::Object(items)) => items.values().collect(),
+    let variants: Vec<&InputValue> = match variants.map(Submitted::of) {
+        Some(Submitted::Array(items)) => items.iter().collect(),
+        Some(Submitted::Object(items)) => items.values().collect(),
         _ => Vec::new(),
     };
 
     variants
         .into_iter()
-        .filter_map(|variant| match variant {
-            InputValue::Object(variant) => variant.get("sku"),
+        .filter_map(|variant| match Submitted::of(variant) {
+            Submitted::Object(variant) => variant.get("sku"),
             _ => None,
         })
-        .map(|sku| match sku {
-            InputValue::String(sku) => sku.clone(),
-            InputValue::Number(number) => number.as_str().to_owned(),
+        .map(|sku| match Submitted::of(sku) {
+            Submitted::String(sku) => sku.to_owned(),
+            Submitted::Number(number) => number.as_str().to_owned(),
             _ => String::new(),
         })
         .collect()

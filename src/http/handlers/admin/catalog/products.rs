@@ -19,6 +19,7 @@ use crate::events::{
     ProductsDatagridSync,
 };
 use crate::http::handlers::admin::settings::datagrid;
+use crate::http::input::Submitted;
 use crate::http::validation::{MaxText, Mimes, detected_mime_type};
 use crate::models::attribute::{Attribute, AttributeFamily};
 use crate::models::product::Product;
@@ -43,7 +44,7 @@ async fn product_uploads() -> Arc<Mutex<Vec<(String, UploadedFile)>>> {
 
 /// Records an upload the form's rules checked.
 async fn record_upload(field: &Field<'_>) {
-    if let Some(InputValue::File(file)) = field.value {
+    if let Some(file) = field.value.and_then(InputValue::as_file) {
         product_uploads()
             .await
             .lock()
@@ -148,11 +149,11 @@ struct ArrayMinOne;
 
 impl ValidationRule for ArrayMinOne {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value {
+        match field.value.map(Submitted::of) {
             None => Ok(()),
-            Some(InputValue::Array(items)) if !items.is_empty() => Ok(()),
-            Some(InputValue::Object(items)) if !items.is_empty() => Ok(()),
-            Some(InputValue::Array(_) | InputValue::Object(_)) => {
+            Some(Submitted::Array(items)) if !items.is_empty() => Ok(()),
+            Some(Submitted::Object(items)) if !items.is_empty() => Ok(()),
+            Some(Submitted::Array(_) | Submitted::Object(_)) => {
                 Err(field.reject(trans("validation.min.array", &[("min", "1")])))
             }
             Some(_) => Err(field.reject(trans("validation.array", &[]))),
@@ -403,11 +404,11 @@ struct RequiredMedia {
 
 impl ValidationRule for RequiredMedia {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value {
-            Some(InputValue::File(_)) => Ok(()),
+        match field.value.map(Submitted::of) {
+            Some(Submitted::File(_)) => Ok(()),
             _ if self.stored => Ok(()),
-            None | Some(InputValue::Null) => Err(field.reject(trans("validation.required", &[]))),
-            Some(InputValue::String(text)) if text.trim().is_empty() => {
+            None | Some(Submitted::Null) => Err(field.reject(trans("validation.required", &[]))),
+            Some(Submitted::String(text)) if text.trim().is_empty() => {
                 Err(field.reject(trans("validation.required", &[])))
             }
             _ => Ok(()),
@@ -556,16 +557,16 @@ impl ValidationRule for ProductImage {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         let key = field.name.rsplit('.').next().unwrap_or_default();
 
-        match field.value {
-            Some(InputValue::File(_)) => {
+        match field.value.map(Submitted::of) {
+            Some(Submitted::File(_)) => {
                 Mimes(&["bmp", "jpeg", "jpg", "png", "webp"]).validate(field).await?;
                 record_upload(field).await;
 
                 Ok(())
             }
-            None | Some(InputValue::Null) if !key.contains("image_") => Ok(()),
-            Some(InputValue::String(text)) if text.is_empty() && !key.contains("image_") => Ok(()),
-            None | Some(InputValue::Null) | Some(InputValue::String(_)) if key.contains("image_") => {
+            None | Some(Submitted::Null) if !key.contains("image_") => Ok(()),
+            Some(Submitted::String(text)) if text.is_empty() && !key.contains("image_") => Ok(()),
+            None | Some(Submitted::Null) | Some(Submitted::String(_)) if key.contains("image_") => {
                 Err(field.reject(trans("validation.required", &[])))
             }
             _ => Mimes(&["bmp", "jpeg", "jpg", "png", "webp"]).validate(field).await,
@@ -582,10 +583,10 @@ struct ProductVideo;
 
 impl ValidationRule for ProductVideo {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let Some(InputValue::File(file)) = field.value else {
-            return match field.value {
-                None | Some(InputValue::Null) => Ok(()),
-                Some(InputValue::String(text)) if text.is_empty() => Ok(()),
+        let Some(file) = field.value.and_then(InputValue::as_file) else {
+            return match field.value.map(Submitted::of) {
+                None | Some(Submitted::Null) => Ok(()),
+                Some(Submitted::String(text)) if text.is_empty() => Ok(()),
                 _ => Err(not_a_video(field)),
             };
         };
@@ -630,7 +631,7 @@ struct AttributeUpload {
 
 impl ValidationRule for AttributeUpload {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let Some(InputValue::File(file)) = field.value else {
+        let Some(file) = field.value.and_then(InputValue::as_file) else {
             return Ok(());
         };
 
@@ -667,10 +668,10 @@ struct UniqueValue {
 
 impl ValidationRule for UniqueValue {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let value = match field.value {
-            Some(InputValue::String(text)) => json!(text),
-            Some(InputValue::Number(number)) => json!(number.as_str()),
-            Some(InputValue::Bool(flag)) => json!(flag),
+        let value = match field.value.map(Submitted::of) {
+            Some(Submitted::String(text)) => json!(text),
+            Some(Submitted::Number(number)) => json!(number.as_str()),
+            Some(Submitted::Bool(flag)) => json!(flag),
             _ => Value::Null,
         };
 
@@ -698,15 +699,15 @@ struct SometimesRequiredBoolean;
 
 impl ValidationRule for SometimesRequiredBoolean {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let text = match field.value {
+        let text = match field.value.map(Submitted::of) {
             None => return Ok(()),
-            Some(InputValue::Null) => return Err(field.reject(trans("validation.required", &[]))),
-            Some(InputValue::String(text)) if text.trim().is_empty() => {
+            Some(Submitted::Null) => return Err(field.reject(trans("validation.required", &[]))),
+            Some(Submitted::String(text)) if text.trim().is_empty() => {
                 return Err(field.reject(trans("validation.required", &[])));
             }
-            Some(InputValue::String(text)) => text.clone(),
-            Some(InputValue::Number(number)) => number.as_str().to_owned(),
-            Some(InputValue::Bool(flag)) => if *flag { "1" } else { "" }.to_owned(),
+            Some(Submitted::String(text)) => text.to_owned(),
+            Some(Submitted::Number(number)) => number.as_str().to_owned(),
+            Some(Submitted::Bool(flag)) => if flag { "1" } else { "" }.to_owned(),
             Some(_) => String::new(),
         };
 
@@ -727,9 +728,9 @@ struct Integer;
 
 impl ValidationRule for Integer {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let valid = match field.value {
-            Some(InputValue::Number(number)) => number.as_str().parse::<i64>().is_ok(),
-            Some(InputValue::String(text)) => text.trim().parse::<i64>().is_ok(),
+        let valid = match field.value.map(Submitted::of) {
+            Some(Submitted::Number(number)) => number.as_str().parse::<i64>().is_ok(),
+            Some(Submitted::String(text)) => text.trim().parse::<i64>().is_ok(),
             _ => true,
         };
 
@@ -746,9 +747,9 @@ struct Date;
 
 impl ValidationRule for Date {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value {
-            Some(InputValue::String(text)) if crate::support::php::parse_date(text).is_some() => Ok(()),
-            Some(InputValue::String(_) | InputValue::Number(_) | InputValue::Bool(_)) => {
+        match field.value.map(Submitted::of) {
+            Some(Submitted::String(text)) if crate::support::php::parse_date(text).is_some() => Ok(()),
+            Some(Submitted::String(_) | Submitted::Number(_) | Submitted::Bool(_)) => {
                 Err(field.reject(trans("validation.date", &[])))
             }
             _ => Ok(()),
@@ -762,8 +763,8 @@ struct AfterOrEqual(&'static str);
 
 impl ValidationRule for AfterOrEqual {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let date = |value: Option<&InputValue>| match value {
-            Some(InputValue::String(text)) => crate::support::php::parse_date(text),
+        let date = |value: Option<&InputValue>| match value.map(Submitted::of) {
+            Some(Submitted::String(text)) => crate::support::php::parse_date(text),
             _ => None,
         };
 
@@ -784,10 +785,10 @@ struct RmaRuleExists {
 
 impl ValidationRule for RmaRuleExists {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let id = match field.value {
-            Some(InputValue::Number(number)) => number.as_str().to_owned(),
+        let id = match field.value.map(Submitted::of) {
+            Some(Submitted::Number(number)) => number.as_str().to_owned(),
             // `nullable`: Laravel's middleware turns an empty field into null before validation.
-            Some(InputValue::String(text)) if !text.trim().is_empty() => text.clone(),
+            Some(Submitted::String(text)) if !text.trim().is_empty() => text.to_owned(),
             _ => return Ok(()),
         };
 
@@ -817,7 +818,7 @@ struct PatternRule(String);
 
 impl ValidationRule for PatternRule {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let Some(InputValue::String(text)) = field.value else {
+        let Some(text) = field.value.and_then(InputValue::as_str) else {
             return Ok(());
         };
 
@@ -833,9 +834,9 @@ struct NamedRule(String);
 
 impl ValidationRule for NamedRule {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let text = match field.value {
-            Some(InputValue::String(text)) => text.clone(),
-            Some(InputValue::Number(number)) => number.as_str().to_owned(),
+        let text = match field.value.map(Submitted::of) {
+            Some(Submitted::String(text)) => text.to_owned(),
+            Some(Submitted::Number(number)) => number.as_str().to_owned(),
             _ => return Ok(()),
         };
 
@@ -864,7 +865,7 @@ struct Customizable {
 
 impl ValidationRule for Customizable {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        if !matches!(field.value, Some(InputValue::Array(_) | InputValue::Object(_))) {
+        if !field.value.is_some_and(|value| value.is_array() || value.is_object()) {
             return Err(field.reject(trans("validation.array", &[])));
         }
 
@@ -903,24 +904,24 @@ struct BundleOptionsSimple;
 
 impl ValidationRule for BundleOptionsSimple {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let options: Vec<&InputValue> = match field.value {
-            Some(InputValue::Array(options)) => options.iter().collect(),
-            Some(InputValue::Object(options)) => options.values().collect(),
+        let options: Vec<&InputValue> = match field.value.map(Submitted::of) {
+            Some(Submitted::Array(options)) => options.iter().collect(),
+            Some(Submitted::Object(options)) => options.values().collect(),
             _ => Vec::new(),
         };
 
         let product_ids: Vec<String> = options
             .into_iter()
             .filter_map(|option| option.as_object().and_then(|option| option.get("products")))
-            .flat_map(|products| match products {
-                InputValue::Array(products) => products.iter().collect::<Vec<_>>(),
-                InputValue::Object(products) => products.values().collect(),
+            .flat_map(|products| match Submitted::of(products) {
+                Submitted::Array(products) => products.iter().collect::<Vec<_>>(),
+                Submitted::Object(products) => products.values().collect(),
                 _ => Vec::new(),
             })
             .filter_map(|product| product.as_object().and_then(|product| product.get("product_id")))
-            .map(|product_id| match product_id {
-                InputValue::Number(number) => number.as_str().to_owned(),
-                InputValue::String(text) => text.clone(),
+            .map(|product_id| match Submitted::of(product_id) {
+                Submitted::Number(number) => number.as_str().to_owned(),
+                Submitted::String(text) => text.to_owned(),
                 _ => String::new(),
             })
             .collect();
@@ -1055,9 +1056,9 @@ struct NonNegativeNumber;
 
 impl ValidationRule for NonNegativeNumber {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let number = match field.value {
-            Some(InputValue::Number(number)) => number.as_str().parse::<f64>().ok(),
-            Some(InputValue::String(text)) => text.trim().parse::<f64>().ok(),
+        let number = match field.value.map(Submitted::of) {
+            Some(Submitted::Number(number)) => number.as_str().parse::<f64>().ok(),
+            Some(Submitted::String(text)) => text.trim().parse::<f64>().ok(),
             _ => None,
         };
 

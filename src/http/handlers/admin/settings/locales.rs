@@ -2,7 +2,7 @@
 
 use laravel::http::UploadedFile;
 use laravel::prelude::*;
-use laravel::validation::{InvalidInput, ValidatesRequest};
+use laravel::validation::{InvalidInput, ValidationError};
 use serde_json::json;
 
 use super::{datagrid, message, uploads};
@@ -21,7 +21,7 @@ pub struct StoreLocale {
     code: String,
     #[validate(required, max_length(255))]
     name: String,
-    #[validate(required, one_of("ltr", "rtl"))]
+    #[validate(required, one_of(["ltr", "rtl"]))]
     direction: String,
     #[validate(each(ImageAllowSvg, extensions("jpeg", "jpg", "png", "svg", "webp")).label("Locale Logo").invalid("The :attribute field must be an image."))]
     logo_path: Option<Vec<UploadedFile>>,
@@ -33,7 +33,7 @@ pub struct UpdateLocale {
     id: u32,
     #[validate(required, max_length(255))]
     name: String,
-    #[validate(required, one_of("ltr", "rtl"))]
+    #[validate(required, one_of(["ltr", "rtl"]))]
     direction: String,
     #[validate(each(ImageAllowSvg, extensions("jpeg", "jpg", "png", "svg", "webp")).label("Locale Logo").invalid("The :attribute field must be an image."))]
     logo_path: Option<Vec<UploadedFile>>,
@@ -49,8 +49,8 @@ pub async fn index(request: Request) -> laravel::Result<Response> {
 }
 
 /// `admin.settings.locales.store`.
-pub async fn store(form: laravel::Result<Valid<StoreLocale>>) -> laravel::Result<Json<serde_json::Value>> {
-    let Valid(form) = with_logo_label(form)?;
+pub async fn store(request: Request) -> laravel::Result<Json<serde_json::Value>> {
+    let form = with_logo_label(request.validate::<StoreLocale>().await)?;
 
     LocaleCreating.dispatch().await?;
 
@@ -68,14 +68,11 @@ pub async fn store(form: laravel::Result<Valid<StoreLocale>>) -> laravel::Result
 /// The message `logo_path.*` declares for an item that is not a file. The framework renders a list
 /// item that fails its type check with the default message, without the item's label, so the
 /// message is put on those items here: `The Locale Logo field must be an image.`
-fn with_logo_label<T: ValidatesRequest>(validated: laravel::Result<Valid<T>>) -> laravel::Result<Valid<T>> {
-    let error = match validated {
-        Ok(valid) => return Ok(valid),
-        Err(error) => error,
-    };
-
-    let Some(invalid) = error.downcast_ref::<InvalidInput>() else {
-        return Err(error);
+fn with_logo_label<T>(validated: Result<T, ValidationError>) -> laravel::Result<T> {
+    let invalid = match validated {
+        Ok(form) => return Ok(form),
+        Err(ValidationError::Invalid(invalid)) => invalid,
+        Err(error) => return Err(error.into()),
     };
 
     let mut labelled = InvalidInput::new();
@@ -109,8 +106,8 @@ pub async fn edit(Params(id): Params<u32>) -> laravel::Result<Json<serde_json::V
 }
 
 /// `admin.settings.locales.update`.
-pub async fn update(form: laravel::Result<Valid<UpdateLocale>>) -> laravel::Result<Json<serde_json::Value>> {
-    let Valid(form) = with_logo_label(form)?;
+pub async fn update(request: Request) -> laravel::Result<Json<serde_json::Value>> {
+    let form = with_logo_label(request.validate::<UpdateLocale>().await)?;
 
     LocaleUpdating { id: form.id }.dispatch().await?;
 

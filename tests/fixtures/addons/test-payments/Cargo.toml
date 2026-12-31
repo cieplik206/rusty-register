@@ -12,6 +12,6 @@ description = "A test add-on: two manual payment methods (cash on delivery, mone
 doctest = false
 
 [dependencies]
-laravel-rust = { version = "0.3", default-features = false, features = ["database-postgres"] }
+laravel-rust = { version = "0.4", default-features = false, features = ["database-postgres"] }
 rusty-register = { path = "../../../.." }
 serde_json = "1"

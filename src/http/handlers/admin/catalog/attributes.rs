@@ -71,7 +71,7 @@ struct SwatchValueRule(&'static str);
 
 impl ValidationRule for SwatchValueRule {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let Some(InputValue::File(file)) = field.value else {
+        let Some(file) = field.value.and_then(InputValue::as_file) else {
             return Ok(());
         };
 
@@ -154,7 +154,7 @@ pub struct StoreAttribute {
     #[validate(
         required,
         max_length(255),
-        not_one_of("type", "attribute_family_id"),
+        not_one_of(["type", "attribute_family_id"]),
         unique(Attribute::code),
         Code
     )]

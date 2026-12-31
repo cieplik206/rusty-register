@@ -8,17 +8,18 @@ pub mod catalog_rules;
 use laravel::validation::{Field, InputValue, Message, RuleError, ValidationRule};
 use serde_json::{Map, Value};
 
+use crate::http::input::Submitted;
 use crate::models::customer::CustomerGroup;
 use crate::support::php;
 use crate::support::translator::trans;
 
 /// A scalar input as PHP casts it to a string; `None` for lists, objects and files.
 fn scalar_text(value: &InputValue) -> Option<String> {
-    match value {
-        InputValue::Null => Some(String::new()),
-        InputValue::Bool(flag) => Some(if *flag { "1" } else { "" }.to_owned()),
-        InputValue::Number(number) => Some(number.to_string()),
-        InputValue::String(text) => Some(text.clone()),
+    match Submitted::of(value) {
+        Submitted::Null => Some(String::new()),
+        Submitted::Bool(flag) => Some(if flag { "1" } else { "" }.to_owned()),
+        Submitted::Number(number) => Some(number.to_string()),
+        Submitted::String(text) => Some(text.to_owned()),
         _ => None,
     }
 }
@@ -28,10 +29,10 @@ pub struct Numeric;
 
 impl ValidationRule for Numeric {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let numeric = match field.value {
+        let numeric = match field.value.map(Submitted::of) {
             None => return Ok(()),
-            Some(InputValue::Number(_)) => true,
-            Some(InputValue::String(text)) => is_numeric(text),
+            Some(Submitted::Number(_)) => true,
+            Some(Submitted::String(text)) => is_numeric(text),
             Some(_) => false,
         };
 
@@ -129,10 +130,10 @@ pub fn loosely_equal(left: &str, right: &str) -> bool {
 
 /// Laravel's `blank()` of a submitted value: missing, `null`, blank text or an empty list.
 pub fn is_blank(value: Option<&InputValue>) -> bool {
-    match value {
-        None | Some(InputValue::Null) => true,
-        Some(InputValue::String(text)) => text.trim().is_empty(),
-        Some(InputValue::Array(items)) => items.is_empty(),
+    match value.map(Submitted::of) {
+        None | Some(Submitted::Null) => true,
+        Some(Submitted::String(text)) => text.trim().is_empty(),
+        Some(Submitted::Array(items)) => items.is_empty(),
         Some(_) => false,
     }
 }
@@ -140,9 +141,9 @@ pub fn is_blank(value: Option<&InputValue>) -> bool {
 impl ValidationRule for RequiredIfLoose {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         let other = field.get(self.other);
-        let other_text = match other {
-            Some(InputValue::Number(number)) => Some(number.to_string()),
-            Some(InputValue::String(text)) => Some(text.clone()),
+        let other_text = match other.map(Submitted::of) {
+            Some(Submitted::Number(number)) => Some(number.to_string()),
+            Some(Submitted::String(text)) => Some(text.to_owned()),
             _ => None,
         };
 

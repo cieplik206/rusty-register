@@ -89,7 +89,7 @@ pub async fn edit(Params(id): Params<u32>) -> laravel::Result<Json<Value>> {
 #[laravel::input]
 #[validate(anyone)]
 pub struct UpdateReview {
-    #[validate(required, one_of("approved", "disapproved", "pending"))]
+    #[validate(required, one_of(["approved", "disapproved", "pending"]))]
     status: String,
 }
 

@@ -18,6 +18,7 @@ use crate::events::{
     CategoryUpdated, CategoryUpdating,
 };
 use crate::http::handlers::admin::settings::datagrid;
+use crate::http::input::Submitted;
 use crate::http::validation::Mimes;
 use crate::models::category::Category;
 use crate::support::core::config::display;
@@ -40,7 +41,7 @@ impl ValidationRule for CategoryImage {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         Mimes(&["bmp", "jpeg", "jpg", "png", "webp"]).validate(field).await?;
 
-        if let Some(InputValue::File(file)) = field.value {
+        if let Some(file) = field.value.and_then(InputValue::as_file) {
             image_uploads()
                 .await
                 .lock()
@@ -57,8 +58,8 @@ struct IsArray;
 
 impl ValidationRule for IsArray {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value {
-            None | Some(InputValue::Array(_) | InputValue::Object(_)) => Ok(()),
+        match field.value.map(Submitted::of) {
+            None | Some(Submitted::Array(_) | Submitted::Object(_)) => Ok(()),
             _ => Err(field.reject(trans("validation.array", &[]))),
         }
     }
@@ -116,17 +117,17 @@ pub(crate) struct RequiredIfIn {
 
 impl ValidationRule for RequiredIfIn {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let other = match field.get(self.other) {
-            Some(InputValue::String(other)) => other.clone(),
-            Some(InputValue::Number(other)) => other.to_string(),
+        let other = match field.get(self.other).map(Submitted::of) {
+            Some(Submitted::String(other)) => other.to_owned(),
+            Some(Submitted::Number(other)) => other.to_string(),
             _ => return Ok(()),
         };
 
-        let filled = match field.value {
-            None | Some(InputValue::Null) => false,
-            Some(InputValue::String(value)) => !value.trim().is_empty(),
-            Some(InputValue::Array(items)) => !items.is_empty(),
-            Some(InputValue::Object(entries)) => !entries.is_empty(),
+        let filled = match field.value.map(Submitted::of) {
+            None | Some(Submitted::Null) => false,
+            Some(Submitted::String(value)) => !value.trim().is_empty(),
+            Some(Submitted::Array(items)) => !items.is_empty(),
+            Some(Submitted::Object(entries)) => !entries.is_empty(),
             Some(_) => true,
         };
 

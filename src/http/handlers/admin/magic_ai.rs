@@ -26,9 +26,9 @@ pub struct ImageGeneration {
     model: Option<String>,
     #[validate(min_value(1), max_value(10), invalid = "The :attribute field must be an integer.")]
     n: Option<i64>,
-    #[validate(required, one_of("1:1", "2:3", "3:2"))]
+    #[validate(required, one_of(["1:1", "2:3", "3:2"]))]
     size: String,
-    #[validate(one_of("high", "medium", "low"))]
+    #[validate(one_of(["high", "medium", "low"]))]
     quality: Option<String>,
 }
 

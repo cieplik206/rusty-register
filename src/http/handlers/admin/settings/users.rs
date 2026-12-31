@@ -4,7 +4,7 @@ use laravel::db::{self, Values, col};
 use laravel::hash;
 use laravel::http::UploadedFile;
 use laravel::prelude::*;
-use laravel::validation::{Field, InputValue, Rule, RuleError, Rules, ValidatesRequest, ValidationRule};
+use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule};
 use serde_json::{Value, json};
 
 use super::{datagrid, message, request_only};
@@ -12,6 +12,7 @@ use crate::admin::data_grids::settings::users::UserDataGrid;
 use crate::events::{
     AdminCreated, AdminCreating, AdminDeleted, AdminDeleting, AdminPasswordUpdated, AdminUpdated, AdminUpdating,
 };
+use crate::http::input::Submitted;
 use crate::http::validation::{Mimes, forget_blank_fields};
 use crate::models::user::{Admin, PermissionType, Role};
 use crate::support::core;
@@ -25,9 +26,9 @@ struct GrantableRole;
 
 impl ValidationRule for GrantableRole {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let id = match field.value {
-            Some(InputValue::Number(number)) => number.as_u64(),
-            Some(InputValue::String(text)) => text.trim().parse().ok(),
+        let id = match field.value.map(Submitted::of) {
+            Some(Submitted::Number(number)) => number.as_u64(),
+            Some(Submitted::String(text)) => text.trim().parse().ok(),
             _ => None,
         };
 

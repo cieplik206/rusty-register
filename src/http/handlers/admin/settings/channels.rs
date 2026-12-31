@@ -12,6 +12,7 @@ use super::{datagrid, request_only};
 use crate::admin::data_grids::settings::channels::ChannelDataGrid;
 use crate::data_grid::GridRow;
 use crate::events::{ChannelCreated, ChannelCreating, ChannelDeleted, ChannelDeleting, ChannelSaved, ChannelUpdating};
+use crate::http::input::Submitted;
 use crate::http::validation::{Boolean, Mimes};
 use crate::models::core::{Channel, Currency};
 use crate::models::inventory::InventorySource;
@@ -29,17 +30,17 @@ struct InArray(&'static str);
 
 impl ValidationRule for InArray {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let text = |value: &InputValue| match value {
-            InputValue::String(text) => Some(text.clone()),
-            InputValue::Number(number) => Some(number.to_string()),
-            InputValue::Bool(flag) => Some(if *flag { "1".to_owned() } else { String::new() }),
+        let text = |value: &InputValue| match Submitted::of(value) {
+            Submitted::String(text) => Some(text.to_owned()),
+            Submitted::Number(number) => Some(number.to_string()),
+            Submitted::Bool(flag) => Some(if flag { "1".to_owned() } else { String::new() }),
             _ => None,
         };
 
         let value = field.value.and_then(text);
-        let items: Vec<String> = match field.input.get(self.0) {
-            Some(InputValue::Array(items)) => items.iter().filter_map(text).collect(),
-            Some(InputValue::Object(items)) => items.values().filter_map(text).collect(),
+        let items: Vec<String> = match field.input.get(self.0).map(Submitted::of) {
+            Some(Submitted::Array(items)) => items.iter().filter_map(text).collect(),
+            Some(Submitted::Object(items)) => items.values().filter_map(text).collect(),
             _ => Vec::new(),
         };
         let found = value.is_some_and(|value| items.contains(&value));

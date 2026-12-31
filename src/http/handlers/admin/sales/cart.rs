@@ -4,13 +4,14 @@
 use laravel::db::col;
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
-use laravel::validation::{Field, InputValue, Rule, RuleError, Rules, ValidatesRequest, ValidationRule};
+use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule};
 use serde_json::{Map, Value, json};
 
 use crate::checkout::cart::{Cart, CartSession};
 use crate::http::handlers::admin::catalog::products::product_resource;
 use crate::http::handlers::admin::catalog::request_all;
 use crate::http::handlers::shop::json_resource;
+use crate::http::input::Submitted;
 use crate::http::validation::IsArray;
 use crate::models::cart_rule::{CartRule, CartRuleCoupon};
 use crate::models::checkout::{Cart as CartModel, CartAddress, CartItem, CartPayment};
@@ -242,11 +243,11 @@ struct Integer;
 
 impl ValidationRule for Integer {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let valid = match field.value {
-            None | Some(InputValue::Null) => true,
-            Some(InputValue::Number(number)) => number.as_i64().is_some() || number.as_u64().is_some(),
-            Some(InputValue::String(text)) => text.trim().parse::<i64>().is_ok(),
-            Some(InputValue::Bool(_)) => false,
+        let valid = match field.value.map(Submitted::of) {
+            None | Some(Submitted::Null) => true,
+            Some(Submitted::Number(number)) => number.as_i64().is_some() || number.as_u64().is_some(),
+            Some(Submitted::String(text)) => text.trim().parse::<i64>().is_ok(),
+            Some(Submitted::Bool(_)) => false,
             Some(_) => false,
         };
 

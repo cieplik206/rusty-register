@@ -27,7 +27,7 @@ struct GroupRules {
     code: Option<Value>,
     #[validate(required, max_length(255))]
     name: Option<Value>,
-    #[validate(required, one_of("1", "2"))]
+    #[validate(required, one_of(["1", "2"]))]
     column: Option<Value>,
 }
 

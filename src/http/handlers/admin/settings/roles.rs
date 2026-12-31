@@ -20,7 +20,7 @@ use crate::user::{bouncer, roles};
 pub struct RoleRequest {
     #[validate(required, max_length(255))]
     name: String,
-    #[validate(required, one_of("all", "custom"))]
+    #[validate(required, one_of(["all", "custom"]))]
     permission_type: String,
     #[validate(required, max_length(255))]
     description: String,
