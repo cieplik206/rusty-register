@@ -49,7 +49,7 @@ rusty-register-rma = { path = "crates/rusty-register-rma", version = "0.1.0" }
 futures-util = "0.3"
 infer = "0.19"
 laravel-rust = { version = "0.7", features = ["database-postgres", "redis", "s3", "ses"] }
-spatie-laravel-medialibrary = "=0.1.8"
+spatie-laravel-medialibrary = "0.1.15"
 minijinja = "2.24"
 regex = "1"
 # HTMLPurifier (`Purify::clean`), which `clean_content` runs rich text through.
