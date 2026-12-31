@@ -18,7 +18,7 @@ path = "src/main.rs"
 test = false
 
 [dependencies]
-laravel-rust = { version = "0.4", features = ["database-postgres"] }
+laravel-rust = { version = "0.5", features = ["database-postgres"] }
 mimalloc = "0.1"
 rusty-register = { path = ".." }
 # The test add-ons (tests/fixtures/addons), installed the way a shop installs add-ons: as
