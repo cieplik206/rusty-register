@@ -4511,6 +4511,8 @@
                             "info": "Hoe gegenereerde bestelnummers zijn opgebouwd.",
                             "length": "Lengte ordernummer",
                             "prefix": "Voorvoegsel ordernummer",
+                            "start": "Eerste ordernummer",
+                            "start-info": "Nieuwe orders tellen vanaf dit nummer en slaan gebruikte nummers over. Laat leeg om op order-ID te nummeren.",
                             "suffix": "Achtervoegsel ordernummer",
                             "title": "Instellingen ordernummer"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Na korting",
                             "apply-tax-on": "Belasting toepassen op",
+                            "discount-reduces-included-tax": "Korting verlaagt de inbegrepen belasting",
+                            "discount-reduces-included-tax-info": "Bereken bij prijzen inclusief belasting de belasting over het bedrag na kortingen uit winkelwagenregels.",
                             "apply-tax-on-info": "Kies of de belasting wordt berekend over de oorspronkelijke productprijs (Vóór korting) of over de prijs nadat winkelwagenregelkortingen zijn toegepast (Na korting). Deze instelling geldt alleen voor prijzen exclusief belasting.",
                             "based-on": "Berekening op basis van",
                             "before-discount": "Vóór korting",

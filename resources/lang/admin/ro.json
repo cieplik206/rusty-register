@@ -4511,6 +4511,8 @@
                             "info": "Cum sunt construite numerele de comandă generate.",
                             "length": "Order Number Length",
                             "prefix": "Order Number Prefix",
+                            "start": "Primul număr de comandă",
+                            "start-info": "Comenzile noi pornesc de la acest număr și sar peste cele deja folosite. Lăsați gol pentru numerotare după ID.",
                             "suffix": "Order Number Suffix",
                             "title": "Order Number Settings"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "După reducere",
                             "apply-tax-on": "Aplică taxa pe",
+                            "discount-reduces-included-tax": "Reducerea scade taxa inclusă",
+                            "discount-reduces-included-tax-info": "La prețurile cu taxe incluse, calculează taxa pe suma plătită după reducerile regulilor de coș.",
                             "apply-tax-on-info": "Alegeți dacă taxa este calculată pe prețul original al produsului (Înainte de reducere) sau pe prețul după aplicarea reducerilor regulilor de coș (După reducere). Această setare se aplică numai prețurilor fără taxe.",
                             "based-on": "Calculation Based On",
                             "before-discount": "Înainte de reducere",

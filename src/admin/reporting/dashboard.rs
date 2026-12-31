@@ -258,7 +258,7 @@ async fn today_order(order: &Order) -> laravel::Result<Value> {
 
     Ok(json!({
         "id": order.id,
-        "increment_id": order.id,
+        "increment_id": order.increment_id,
         "status": order.status,
         "status_label": order.status_label(),
         "payment_method": payment_method,

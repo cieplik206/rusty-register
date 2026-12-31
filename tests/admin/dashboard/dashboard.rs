@@ -154,6 +154,7 @@ async fn should_return_the_today_dashboard_stats(app: Application) -> laravel::R
         )
         .assert_json_count_at("statistics.orders", 1)
         .assert_json_path("statistics.orders.0.id", order.id)
+        .assert_json_path("statistics.orders.0.increment_id", &order.increment_id)
         .assert_json_path("statistics.orders.0.customer_email", &order.customer_email)
         .assert_json_path(
             "statistics.orders.0.formatted_base_grand_total",

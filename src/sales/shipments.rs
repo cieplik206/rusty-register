@@ -51,6 +51,7 @@ async fn create_shipment(data: &NewShipment, order_state: Option<&str>) -> larav
     .await?;
 
     let order = orders::lock(data.order_id).await?;
+    orders::ensure_writable(&order).await?;
     let vendor_id = data.vendor_id.unwrap_or(0);
 
     let shipping_address = OrderAddress::query()

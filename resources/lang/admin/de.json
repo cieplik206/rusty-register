@@ -4511,6 +4511,8 @@
                             "info": "Wie erzeugte Bestellnummern aufgebaut sind.",
                             "length": "Länge der Bestellnummer",
                             "prefix": "Präfix der Bestellnummer",
+                            "start": "Erste Bestellnummer",
+                            "start-info": "Neue Bestellungen beginnen bei dieser Nummer und überspringen vergebene. Leer lassen, um nach der Bestell-ID zu nummerieren.",
                             "suffix": "Suffix der Bestellnummer",
                             "title": "Einstellungen für Bestellnummer"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Nach Rabatt",
                             "apply-tax-on": "Steuer anwenden auf",
+                            "discount-reduces-included-tax": "Rabatt mindert die enthaltene Steuer",
+                            "discount-reduces-included-tax-info": "Bei Preisen inklusive Steuer die Steuer aus dem nach Warenkorbrabatten gezahlten Betrag berechnen.",
                             "apply-tax-on-info": "Legt fest, ob die Steuer auf den ursprünglichen Produktpreis (Vor Rabatt) oder auf den Preis nach Anwendung von Warenkorbregel-Rabatten (Nach Rabatt) berechnet wird. Diese Einstellung gilt nur für Preise ohne Steuer.",
                             "based-on": "Berechnung basierend auf",
                             "before-discount": "Vor Rabatt",

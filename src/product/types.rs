@@ -222,13 +222,12 @@ impl PriceIndexer {
     pub fn indices(&self, data: &ProductData) -> PriceIndices {
         match data.product.r#type.as_str() {
             "configurable" => {
-                let saleable: Vec<&ProductData> =
-                    data.variants().iter().filter(|variant| is_saleable(variant)).collect();
-                let minimal: Vec<f64> = saleable
+                let variants = priced_variants(data);
+                let minimal: Vec<f64> = variants
                     .iter()
                     .map(|variant| self.minimal_price(variant, None))
                     .collect();
-                let regular: Vec<f64> = saleable.iter().map(|variant| variant.price()).collect();
+                let regular: Vec<f64> = variants.iter().map(|variant| variant.price()).collect();
 
                 PriceIndices {
                     min_price: min_or_zero(&minimal),
@@ -279,10 +278,8 @@ impl PriceIndexer {
     pub fn minimal_price(&self, data: &ProductData, qty: Option<i32>) -> f64 {
         match data.product.r#type.as_str() {
             "configurable" => min_or_zero(
-                &data
-                    .variants()
-                    .iter()
-                    .filter(|variant| is_saleable(variant))
+                &priced_variants(data)
+                    .into_iter()
                     .map(|variant| self.minimal_price(variant, None))
                     .collect::<Vec<_>>(),
             ),
@@ -478,6 +475,18 @@ impl PriceIndexer {
         }
 
         total
+    }
+}
+
+/// The variants a configurable product takes its price from: those for sale, or every one when it is
+/// sold out, since a sold out product still has a price and never costs nothing.
+fn priced_variants(data: &ProductData) -> Vec<&ProductData> {
+    let saleable: Vec<_> = data.variants().iter().filter(|variant| is_saleable(variant)).collect();
+
+    if saleable.is_empty() {
+        data.variants().iter().collect()
+    } else {
+        saleable
     }
 }
 

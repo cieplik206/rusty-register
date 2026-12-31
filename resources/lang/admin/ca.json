@@ -4511,6 +4511,8 @@
                             "info": "Com es componen els números de comanda generats.",
                             "length": "Longitud del número de comanda",
                             "prefix": "Prefix del número de comanda",
+                            "start": "Primer número de comanda",
+                            "start-info": "Les comandes noves comencen en aquest número i se salten els ja usats. Deixeu-ho buit per numerar segons l'identificador.",
                             "suffix": "Sufix del número de comanda",
                             "title": "Configuració del número de comanda"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Després del descompte",
                             "apply-tax-on": "Aplicar impost a",
+                            "discount-reduces-included-tax": "El descompte redueix l'impost inclòs",
+                            "discount-reduces-included-tax-info": "Amb preus amb impostos inclosos, calcula l'impost sobre l'import pagat després dels descomptes de les regles del carret.",
                             "apply-tax-on-info": "Tria si l'impost es calcula sobre el preu original del producte (Abans del descompte) o sobre el preu després d'aplicar els descomptes de regles del carretó (Després del descompte). Aquesta configuració només s'aplica als preus sense impostos.",
                             "based-on": "Càlcul Basat en",
                             "before-discount": "Abans del descompte",

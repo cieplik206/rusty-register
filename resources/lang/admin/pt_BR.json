@@ -4511,6 +4511,8 @@
                             "info": "Como os números de pedido gerados são compostos.",
                             "length": "Comprimento do Número de Pedido",
                             "prefix": "Prefixo do Número de Pedido",
+                            "start": "Primeiro Número de Pedido",
+                            "start-info": "Novos pedidos começam neste número e pulam os já usados. Deixe em branco para numerar pelo identificador.",
                             "suffix": "Sufixo do Número de Pedido",
                             "title": "Configurações do Número de Pedido"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Após o desconto",
                             "apply-tax-on": "Aplicar imposto em",
+                            "discount-reduces-included-tax": "O desconto reduz o imposto incluído",
+                            "discount-reduces-included-tax-info": "Com preços com imposto incluído, calcule o imposto sobre o valor pago após os descontos das regras do carrinho.",
                             "apply-tax-on-info": "Escolha se o imposto é calculado sobre o preço original do produto (Antes do desconto) ou sobre o preço após a aplicação dos descontos de regras do carrinho (Após o desconto). Esta configuração se aplica apenas a preços sem impostos.",
                             "based-on": "Cálculo Baseado Em",
                             "before-discount": "Antes do desconto",

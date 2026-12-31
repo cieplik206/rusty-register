@@ -1,8 +1,9 @@
 //! Port of `packages/Webkul/Sales/src/Models/Order.php`.
 
+use laravel::db;
 use laravel::model::{BelongsTo, Faker, FillValue, HasMany, HasOne, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, civil::Date};
 
 use super::{Invoice, OrderAddress, OrderItem, OrderPayment, Refund, Shipment};
 use crate::models::customer::Customer;
@@ -85,6 +86,8 @@ pub struct Order {
     pub channel_type: Option<String>,
     pub cart_id: Option<i32>,
     pub applied_cart_rule_ids: Option<String>,
+    /// The delivery date promised at checkout, when the shop promised one.
+    pub expected_delivery_on: Option<Date>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 
@@ -177,9 +180,23 @@ impl Order {
             .is_some())
     }
 
+    /// Whether the order was imported from another system, which settled it: sales operations here
+    /// would take stock, move money or write to the customer a second time. An import may still
+    /// write inside [`historical`](crate::sales::outbox::historical).
+    pub async fn is_read_only(&self) -> laravel::Result<bool> {
+        let id = self.id;
+        Ok(db::query!(
+            "SELECT coalesce(current_setting('rusty_register.historical',true),'off')<>'on' FROM orders
+             WHERE id={id} AND origin='historical'"
+        )
+        .scalar::<bool>()
+        .await?
+            == Some(true))
+    }
+
     /// `canShip()`.
     pub async fn can_ship(&self) -> laravel::Result<bool> {
-        if self.is_closed_or_fraud() {
+        if self.is_closed_or_fraud() || self.is_read_only().await? {
             return Ok(false);
         }
 
@@ -188,7 +205,7 @@ impl Order {
 
     /// `canInvoice()`.
     pub async fn can_invoice(&self) -> laravel::Result<bool> {
-        if self.is_closed_or_fraud() {
+        if self.is_closed_or_fraud() || self.is_read_only().await? {
             return Ok(false);
         }
 
@@ -202,7 +219,7 @@ impl Order {
 
     /// `canCancel($force)`.
     pub async fn can_cancel_forced(&self, force: bool) -> laravel::Result<bool> {
-        if self.is_closed_or_fraud() {
+        if self.is_closed_or_fraud() || self.is_read_only().await? {
             return Ok(false);
         }
 
@@ -217,6 +234,10 @@ impl Order {
 
     /// `canRefund()`.
     pub async fn can_refund(&self) -> laravel::Result<bool> {
+        if self.is_read_only().await? {
+            return Ok(false);
+        }
+
         if !self.is_closed_or_fraud() && self.items().get().await?.iter().any(|item| item.qty_to_refund() > 0) {
             return Ok(true);
         }

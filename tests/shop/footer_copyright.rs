@@ -46,7 +46,7 @@ async fn without_page_cache() -> laravel::Result<()> {
 
 /// `trans($fallbackKey, ['current_year' => date('Y')])`.
 fn fallback_copyright(fallback_key: &str) -> String {
-    let year = laravel::now().format("%Y").to_string();
+    let year = app::support::php::now().strftime("%Y").to_string();
     trans(fallback_key, &[("current_year", &year)])
 }
 

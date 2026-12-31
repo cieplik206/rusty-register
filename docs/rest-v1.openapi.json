@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Rusty Register • API sprzedaży i stanów",
-    "version": "1.1.0-rc.1",
+    "version": "1.1.0-rc.2",
     "description": "REST API v1 dla jednego kanału w żądaniu. Wymaga RR_API_ENABLED. RR_API_SHOP uruchamia zakupy gości, RR_API_WRITES zezwala na zapisy administracyjne. Operacje administracyjne wymagają klienta przypisanego do kanału. Klucz Idempotency-Key obowiązuje co najmniej 48 godzin. Ponowienie wymaga tych samych parametrów, treści i wersji. Referencje dokumentów i ruchów są trwałe w obrębie klienta i kanału. Kwoty w jednostkach najmniejszych z podaną skalą. Kursor wygasa po 30 dniach. Przy wdrożeniu uruchom migracje. Zarejestruj klienta poleceniem rest:client --name IDENTYFIKATOR --channel KANAŁ --sha256 SKRÓT --scopes orders:read,changes:read --days 30. Przekaż szesnastkowy SHA-256 losowego sekretu wygenerowanego z co najmniej 32 bajtów. Użyj --revoke zamiast --sha256 do cofnięcia dostępu i unieważnienia tokenów. Utrzymuj harmonogram zadań dla rest:prune i rest:deliver. Jeden opcjonalny odbiorca HTTPS na instalację wymaga RR_API_WEBHOOK_URL, RR_API_WEBHOOK_CHANNEL, RR_API_WEBHOOK_SECRET oraz RR_API_WEBHOOK_FROM w formacie RFC 3339. Ponów wyczerpaną dostawę przez rest:deliver --retry NUMER_ZDARZENIA bez prefiksu evt_. Rozszerzenia odpowiedzi wymagają expand=direct. Po utracie odpowiedzi pobierz operations po referencji i odczytaj zasób. 409 i 412 wymagają odświeżenia, 5xx lub brak odpowiedzi oznaczają nieznany wynik. Czasy RFC 3339."
   },
   "servers": [
@@ -3285,6 +3285,9 @@
               }
             }
           },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
           "default": {
             "description": "Odmowa wydania tokenu",
             "content": {
@@ -5115,7 +5118,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność."
+            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. historical_order i unknown_origin oznaczają zamówienie zaimportowane lub bez potwierdzonego pochodzenia, którego integracja nie może realizować. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność."
           },
           "detail": {
             "type": "string",
@@ -8031,7 +8034,8 @@
           "vat",
           "final_net",
           "final_gross"
-        ]
+        ],
+        "description": "final_gross to cena brutto całej linii po rabacie, czyli kwota do zapłaty. final_net = final_gross − vat w najmniejszej jednostce. Rabat jest w cenach, w jakich sklep go naliczył: przy cenach brutto jest kwotą brutto. unit_net i net opisują cenę przed rabatem, do rozliczeń używaj final_net, vat i final_gross."
       },
       "OrderTotals": {
         "type": "object",
@@ -8066,6 +8070,10 @@
           },
           "difference_minor": {
             "type": "integer"
+          },
+          "vat_difference_minor": {
+            "type": "integer",
+            "description": "Różnica zaokrągleń: vat zamówienia − suma vat linii − delivery_vat. Zwykle 0, przy wielu liniach pojedyncze grosze."
           }
         },
         "required": [
@@ -8078,7 +8086,8 @@
           "vat",
           "total",
           "unallocated_discount_minor",
-          "difference_minor"
+          "difference_minor",
+          "vat_difference_minor"
         ],
         "description": "Suma final_gross linii + delivery_final + payment_fee − unallocated_discount_minor + difference_minor = total w najmniejszych jednostkach. VAT już wliczony. Rabat obejmuje kupon i dostawę. Różnicę uzgodnij przed księgowaniem."
       },
@@ -8104,7 +8113,9 @@
           "vat_rate",
           "amounts",
           "base_amounts",
-          "components"
+          "components",
+          "size",
+          "color"
         ],
         "properties": {
           "id": {
@@ -8241,11 +8252,22 @@
                       "type": "null"
                     }
                   ]
+                },
+                "code": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
                 "label",
-                "value"
+                "value",
+                "code"
               ]
             }
           },
@@ -8344,9 +8366,29 @@
                 "ean"
               ]
             }
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "description": "qty jest liczbą sprzedanych jednostek linii. Dla configurable identyfikator wariantu i SKU odnoszą się do sprzedanego dziecka. components i reservation_lines nie są dodatkowymi liniami finansowymi. EAN ze stanu sprzedaży może być pusty."
+        "description": "qty jest liczbą sprzedanych jednostek linii. Dla configurable identyfikator wariantu i SKU odnoszą się do sprzedanego dziecka. components i reservation_lines nie są dodatkowymi liniami finansowymi. EAN ze stanu sprzedaży może być pusty. size i color pochodzą z chwili sprzedaży, null oznacza brak zapisu."
       },
       "DirectOrder": {
         "type": "object",
@@ -8387,7 +8429,11 @@
           "base_totals",
           "status_history",
           "document_ids",
-          "cancellation_ids"
+          "cancellation_ids",
+          "customer",
+          "currency",
+          "base_currency",
+          "delivery"
         ],
         "properties": {
           "id": {
@@ -8889,6 +8935,39 @@
                 "type": "null"
               }
             ]
+          },
+          "customer": {
+            "$ref": "#/components/schemas/OrderCustomer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderDelivery"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -9222,6 +9301,20 @@
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "provider": {
+                  "type": "string",
+                  "description": "Wtyczka płatności, brak przy próbach z REST."
+                },
+                "operator_transaction_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -9229,7 +9322,8 @@
                 "state",
                 "created_at"
               ]
-            }
+            },
+            "description": "Próby zapłaty, także nieudane: z REST (pay_…) i z wtyczek płatności. Nie potwierdzają wpłaty i nie zmieniają rewizji zamówienia. Wpłatę potwierdza wyłącznie confirmed_payment w items."
           },
           "due": {
             "$ref": "#/components/schemas/Money"
@@ -10526,6 +10620,151 @@
             "availability_revision": 13
           }
         ]
+      },
+      "OrderCustomer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "guest",
+              "account",
+              "unknown"
+            ]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cus_[0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Rodzaj kupującego i trwały identyfikator konta. Dane osobowe zwraca wyłącznie odczyt kontaktu z orders:pii. unknown oznacza brak zapisanej informacji."
+      },
+      "PickupPoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "address",
+          "city",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Punkt odbioru zapisany przy zakupie. Pole null oznacza brak danych w chwili zakupu."
+      },
+      "OrderDelivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "method",
+          "carrier",
+          "title",
+          "pickup_point",
+          "expected_on"
+        ],
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pickup_point": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickupPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Dostawa wybrana przy zakupie. carrier jest kodem przewoźnika zarejestrowanego w sklepie, title nazwą usługi pokazaną kupującemu. expected_on jest obiecaną datą dostawy, a null oznacza, że sklep jej nie zapisał."
       }
     },
     "responses": {

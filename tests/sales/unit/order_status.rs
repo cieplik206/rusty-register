@@ -272,3 +272,30 @@ async fn should_number_a_new_order_from_the_configured_prefix_length_and_suffix(
     assert_eq!(generators::order_sequencer().await?, format!("ORD-{next:06}-EU"));
     Ok(())
 }
+
+#[laravel::test]
+async fn should_number_orders_from_the_configured_start_and_skip_taken_numbers(
+    _app: Application,
+) -> laravel::Result<()> {
+    // A sequence keeps its position when a test rolls back, so start past wherever it is now.
+    let start = db::query!("SELECT last_value FROM rr_order_numbers")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or_default()
+        + 100;
+    set_config(&[(
+        "sales.order_settings.order_number.order_number_start",
+        json!(start.to_string()),
+    )])
+    .await?;
+
+    assert_eq!(generators::order_sequencer().await?, start.to_string());
+
+    let taken = (start + 1).to_string();
+    db::query!("INSERT INTO orders(increment_id,origin,status) VALUES({taken},'historical','completed')")
+        .insert()
+        .await?;
+
+    assert_eq!(generators::order_sequencer().await?, (start + 2).to_string());
+    Ok(())
+}

@@ -4511,6 +4511,8 @@
                             "info": "Kitambulisho cha kipekee kinachotolewa kwa oda mahususi ya mteja, husaidia ufuatiliaji, mawasiliano, na marejeleo katika mchakato mzima wa ununuzi.",
                             "length": "Urefu wa Namba ya Oda",
                             "prefix": "Kiambishi Awali cha Namba ya Oda",
+                            "start": "Namba ya Kwanza ya Oda",
+                            "start-info": "Oda mpya huanza kwenye namba hii na kuruka zilizotumika. Acha wazi ili kuhesabu kwa kitambulisho cha oda.",
                             "suffix": "Kiambishi Cha Mwisho cha Namba ya Oda",
                             "title": "Mipangilio ya Namba ya Oda"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Baada ya Punguzo",
                             "apply-tax-on": "Tumia Kodi Kwenye",
+                            "discount-reduces-included-tax": "Punguzo hupunguza kodi iliyojumuishwa",
+                            "discount-reduces-included-tax-info": "Kwa bei zenye kodi, hesabu kodi kwa kiasi kilicholipwa baada ya mapunguzo ya kanuni za kikapu.",
                             "apply-tax-on-info": "Chagua ikiwa kodi inahesabiwa kwenye bei asilia ya bidhaa (Kabla ya Punguzo) au kwenye bei baada ya kupunguzwa kwa sheria za kikapu (Baada ya Punguzo). Mipangilio hii inatumika kwenye bei zisizo na kodi tu.",
                             "based-on": "Mahesabu Yanatokana Na",
                             "before-discount": "Kabla ya Punguzo",

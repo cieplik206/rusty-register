@@ -40,6 +40,14 @@ pub(crate) async fn lock(order_id: u32) -> laravel::Result<Order> {
     Ok(order)
 }
 
+/// Refuses to ship, settle or refund an order another system already did that for.
+pub(crate) async fn ensure_writable(order: &Order) -> laravel::Result<()> {
+    if order.is_read_only().await? {
+        return Err(laravel::abort_with(409, "Imported orders are read-only."));
+    }
+    Ok(())
+}
+
 async fn cancel_remaining(order: &Order, force: bool) -> laravel::Result<bool> {
     if !order.can_cancel_forced(force).await? {
         return Ok(false);

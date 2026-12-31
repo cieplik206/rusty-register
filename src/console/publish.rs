@@ -39,6 +39,9 @@ const PUBLISHED: [&str; 6] = [
     "storage/app/public/data-transfer/samples",
 ];
 
+/// The system configuration's declaration, relative to both directories.
+const CORE_CONFIG: &str = "resources/data/config/core.json";
+
 /// The package-managed builds `--assets` replaces whole, relative to both directories.
 const MANAGED_BUILDS: [&str; 1] = ["public/themes/admin/panel"];
 
@@ -205,6 +208,15 @@ async fn publish(
         ));
     }
 
+    let missing = missing_settings(package, &application);
+    if !missing.is_empty() {
+        console.warn(format!(
+            "{CORE_CONFIG} was published by an earlier version and lacks: {}. The shop runs without these \
+             settings until its copy gains them; delete an uncustomised copy and publish again.",
+            missing.join(", ")
+        ));
+    }
+
     for build in MANAGED_BUILDS {
         let manifest = Path::new(build).join("manifest.json");
         let ours = std::fs::read(package.join(&manifest)).ok();
@@ -221,7 +233,31 @@ async fn publish(
     Ok(())
 }
 
-/// A translation catalogue: `resources/lang/<namespace>/<locale>.json`.
+/// The settings the package declares and the application's kept `config('core')` copy doesn't.
+fn missing_settings(package: &Path, application: &Path) -> Vec<String> {
+    let settings = |root: &Path| -> Vec<String> {
+        let core = std::fs::read_to_string(root.join(CORE_CONFIG)).unwrap_or_default();
+        let sections: Vec<serde_json::Value> = serde_json::from_str(&core).unwrap_or_default();
+        sections
+            .iter()
+            .flat_map(|section| {
+                let key = section["key"].as_str().unwrap_or_default();
+                section["fields"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(move |field| Some(format!("{key}.{}", field["name"].as_str()?)))
+            })
+            .collect()
+    };
+
+    let kept = settings(application);
+    settings(package)
+        .into_iter()
+        .filter(|setting| !kept.contains(setting))
+        .collect()
+}
+
 /// The copies of retired payment files the application keeps, and the payment method sections its
 /// `config('core')` copy still declares (the package's declares none: plugins add theirs at run
 /// time).
@@ -232,7 +268,7 @@ fn retired_payment_files(application: &Path) -> Vec<String> {
         .map(|path| (*path).to_owned())
         .collect();
 
-    let core = std::fs::read_to_string(application.join("resources/data/config/core.json")).unwrap_or_default();
+    let core = std::fs::read_to_string(application.join(CORE_CONFIG)).unwrap_or_default();
     if let Ok(serde_json::Value::Array(sections)) = serde_json::from_str::<serde_json::Value>(&core) {
         found.extend(
             sections
@@ -246,6 +282,7 @@ fn retired_payment_files(application: &Path) -> Vec<String> {
     found
 }
 
+/// A translation catalogue: `resources/lang/<namespace>/<locale>.json`.
 fn is_translation_catalog(relative: &Path) -> bool {
     relative.starts_with("resources/lang") && relative.extension().is_some_and(|extension| extension == "json")
 }

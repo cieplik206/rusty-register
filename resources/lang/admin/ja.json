@@ -4511,6 +4511,8 @@
                             "info": "生成される注文番号の構成。",
                             "length": "注文番号の長さ",
                             "prefix": "注文番号のプレフィックス",
+                            "start": "最初の注文番号",
+                            "start-info": "新しい注文はこの番号から始まり、使用済みの番号は飛ばします。空欄にすると注文IDで採番します。",
                             "suffix": "注文番号のサフィックス",
                             "title": "注文番号の設定"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "割引後",
                             "apply-tax-on": "税の適用",
+                            "discount-reduces-included-tax": "割引で内税を減らす",
+                            "discount-reduces-included-tax-info": "税込価格の場合、カートルールの割引後に支払われる金額に対して税を計算します。",
                             "apply-tax-on-info": "税を元の商品価格（割引前）で計算するか、カートルールの割引適用後の価格（割引後）で計算するかを選択します。この設定は税抜価格にのみ適用されます。",
                             "based-on": "計算基準",
                             "before-discount": "割引前",

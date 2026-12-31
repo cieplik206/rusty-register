@@ -1908,6 +1908,14 @@
                 "channel_based": true
             },
             {
+                "name": "order_number_start",
+                "title": "admin::app.configuration.index.sales.order-settings.order-number.start",
+                "info": "admin::app.configuration.index.sales.order-settings.order-number.start-info",
+                "type": "text",
+                "validation": "integer|min:1",
+                "channel_based": false
+            },
+            {
                 "name": "order_number_generator",
                 "title": "admin::app.configuration.index.sales.order-settings.order-number.generator",
                 "type": "text",
@@ -2259,6 +2267,13 @@
                         "value": "after_discount"
                     }
                 ]
+            },
+            {
+                "name": "discount_reduces_included_tax",
+                "title": "admin::app.configuration.index.sales.taxes.calculation.discount-reduces-included-tax",
+                "info": "admin::app.configuration.index.sales.taxes.calculation.discount-reduces-included-tax-info",
+                "type": "boolean",
+                "default": 0
             }
         ]
     },

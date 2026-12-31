@@ -4564,6 +4564,8 @@
                             "info": "How generated order numbers are built.",
                             "length": "Order Number Length",
                             "prefix": "Order Number Prefix",
+                            "start": "First Order Number",
+                            "start-info": "New orders count up from this number and skip the ones already taken. Leave empty to number orders by their id.",
                             "suffix": "Order Number Suffix",
                             "title": "Order Number Settings"
                         },
@@ -4640,6 +4642,8 @@
                         "calculation": {
                             "after-discount": "After Discount",
                             "apply-tax-on": "Apply Tax On",
+                            "discount-reduces-included-tax": "Discount Reduces Included Tax",
+                            "discount-reduces-included-tax-info": "With tax-inclusive prices, calculate the tax on the amount paid after cart-rule discounts.",
                             "apply-tax-on-info": "Choose whether tax is calculated on the original product price (Before Discount) or on the price after cart-rule discounts are applied (After Discount). This setting applies to tax-exclusive prices only.",
                             "based-on": "Calculation Based On",
                             "before-discount": "Before Discount",

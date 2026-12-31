@@ -1767,3 +1767,20 @@ async fn should_keep_the_tax_inside_an_inclusive_price_whichever_way_the_discoun
     );
     Ok(())
 }
+
+/// A seller who owes tax only on what the buyer pays, as EU VAT works, counts it after the discount.
+#[laravel::test(app = crate::support::payments::app)]
+async fn should_reduce_the_tax_inside_an_inclusive_price_by_the_discount_when_set_to(
+    app: Application,
+) -> laravel::Result<()> {
+    let shopper = Shopper::new(&app);
+    set_config(&[("sales.taxes.calculation.discount_reduces_included_tax", json!("1"))]).await?;
+
+    let response = taxed_cart_with_coupon(&shopper, 1100.0, "including_tax", "after_discount").await?;
+
+    assert_price(110.0, number_at(&response, "data.discount_amount"), None);
+    assert_price(90.0, number_at(&response, "data.tax_total"), None);
+    assert_price(1100.0, number_at(&response, "data.sub_total_incl_tax"), None);
+    assert_price(990.0, number_at(&response, "data.grand_total"), None);
+    Ok(())
+}

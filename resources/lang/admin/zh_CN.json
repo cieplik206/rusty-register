@@ -4511,6 +4511,8 @@
                             "info": "生成的订单编号的构成方式。",
                             "length": "订单编号长度",
                             "prefix": "订单编号前缀",
+                            "start": "首个订单编号",
+                            "start-info": "新订单从此编号开始并跳过已使用的编号。留空则按订单 ID 编号。",
                             "suffix": "订单编号后缀",
                             "title": "订单编号设置"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "折扣后",
                             "apply-tax-on": "应用税于",
+                            "discount-reduces-included-tax": "折扣减少含税价中的税额",
+                            "discount-reduces-included-tax-info": "使用含税价格时，按购物车规则折扣后的实付金额计算税额。",
                             "apply-tax-on-info": "选择税费按原始商品价格（折扣前）计算，还是按应用购物车规则折扣后的价格（折扣后）计算。此设置仅适用于不含税价格。",
                             "based-on": "计算依据",
                             "before-discount": "折扣前",

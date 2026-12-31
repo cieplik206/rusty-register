@@ -54,6 +54,13 @@ pub async fn is_inclusive_tax_shipping_prices() -> laravel::Result<bool> {
         == "including_tax")
 }
 
+/// Whether a discount reduces the tax an including-tax price contains. Bagisto taxes the full price.
+pub async fn is_included_tax_reduced_by_discount() -> laravel::Result<bool> {
+    Ok(core::load()
+        .await?
+        .config_flag("sales.taxes.calculation.discount_reduces_included_tax"))
+}
+
 /// Port of `Webkul\Tax\Tax::getTaxRatesWithAmount`: the tax of a cart, order, invoice or refund
 /// (its `items` and `selected_shipping_rate`) summed per rate, labelled `Name (percent%)`, in the
 /// order the rates first appear.
@@ -85,6 +92,9 @@ pub async fn get_tax_rates_with_amount(that: &Value, as_base: bool) -> laravel::
 pub async fn get_tax_breakdown(that: &Value, as_base: bool) -> laravel::Result<Vec<(String, TaxBreakdown)>> {
     let core = core::load().await?;
     let apply_tax_after_discount = core.config_str("sales.taxes.calculation.apply_tax_on") != "before_discount";
+    let discount_reduces =
+        |inclusive: bool, included: bool| if inclusive { included } else { apply_tax_after_discount };
+    let included_reduced = is_included_tax_reduced_by_discount().await?;
     let is_inclusive_products = is_inclusive_tax_product_prices().await?;
 
     let mut breakdown: Vec<(String, TaxBreakdown)> = Vec::new();
@@ -119,7 +129,7 @@ pub async fn get_tax_breakdown(that: &Value, as_base: bool) -> laravel::Result<V
             number(item, "total")
         };
 
-        if !is_inclusive_products && apply_tax_after_discount {
+        if discount_reduces(is_inclusive_products, included_reduced) {
             base -= if as_base {
                 number(item, "base_discount_amount")
             } else {
@@ -149,7 +159,7 @@ pub async fn get_tax_breakdown(that: &Value, as_base: bool) -> laravel::Result<V
             number(shipping, "price")
         };
 
-        if !is_inclusive_tax_shipping_prices().await? && apply_tax_after_discount {
+        if discount_reduces(is_inclusive_tax_shipping_prices().await?, included_reduced) {
             base -= if as_base {
                 number(shipping, "base_discount_amount")
             } else {

@@ -145,7 +145,7 @@ pub(super) async fn tax_items(
             amounts.tax_percent = float(&rate.tax_rate);
 
             if tax::is_inclusive_tax_product_prices().await? {
-                apply_inclusive_item_tax(&mut amounts, &rate);
+                apply_inclusive_item_tax(&mut amounts, item, &rate).await?;
             } else {
                 apply_exclusive_item_tax(&mut amounts, item, &rate).await?;
             }
@@ -232,8 +232,16 @@ pub(super) async fn tax_rate(
         let rate = float(&rate.tax_rate);
 
         if tax::is_inclusive_tax_shipping_prices().await? {
-            tax_amount = php::round((price_incl_tax * rate) / (100.0 + rate), 4);
-            base_tax_amount = php::round((base_price_incl_tax * rate) / (100.0 + rate), 4);
+            let mut taxable_price = price_incl_tax;
+            let mut base_taxable_price = base_price_incl_tax;
+
+            if tax::is_included_tax_reduced_by_discount().await? {
+                taxable_price -= float(&shipping_rate.discount_amount);
+                base_taxable_price -= float(&shipping_rate.base_discount_amount);
+            }
+
+            tax_amount = php::round((taxable_price * rate) / (100.0 + rate), 4);
+            base_tax_amount = php::round((base_taxable_price * rate) / (100.0 + rate), 4);
 
             price = price_incl_tax - tax_amount;
             base_price = base_price_incl_tax - base_tax_amount;
@@ -291,17 +299,30 @@ async fn item_tax_category_id(item: &CartItem) -> laravel::Result<Option<u32>> {
 }
 
 /// Port of `CartTax::applyInclusiveItemTax`: take the tax out of the item's price.
-fn apply_inclusive_item_tax(amounts: &mut ItemAmounts, rate: &TaxRate) {
+///
+/// The discount is an amount including tax. Where it reduces the tax, the net total is what is left
+/// of the undiscounted price, so that net total, tax and discount still make what the buyer pays.
+async fn apply_inclusive_item_tax(amounts: &mut ItemAmounts, item: &CartItem, rate: &TaxRate) -> laravel::Result<()> {
     let rate = float(&rate.tax_rate);
 
-    amounts.tax_amount = php::round((amounts.total_incl_tax * rate) / (100.0 + rate), 4);
-    amounts.base_tax_amount = php::round((amounts.base_total_incl_tax * rate) / (100.0 + rate), 4);
+    let mut taxable_total = amounts.total_incl_tax;
+    let mut base_taxable_total = amounts.base_total_incl_tax;
+
+    if tax::is_included_tax_reduced_by_discount().await? {
+        taxable_total -= float(&item.discount_amount);
+        base_taxable_total -= float(&item.base_discount_amount);
+    }
+
+    amounts.tax_amount = php::round((taxable_total * rate) / (100.0 + rate), 4);
+    amounts.base_tax_amount = php::round((base_taxable_total * rate) / (100.0 + rate), 4);
 
     amounts.total = amounts.total_incl_tax - amounts.tax_amount;
     amounts.base_total = amounts.base_total_incl_tax - amounts.base_tax_amount;
 
     amounts.price = amounts.total / amounts.quantity;
     amounts.base_price = amounts.base_total / amounts.quantity;
+
+    Ok(())
 }
 
 /// Port of `CartTax::applyExclusiveItemTax`: add the tax on top of the item's price.

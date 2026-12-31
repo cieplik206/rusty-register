@@ -223,6 +223,22 @@ async fn create_address(address: &Value, order: &Order) -> laravel::Result<Order
     .await
 }
 
+/// The size and colour the product had when it was sold: the catalog may rename them later.
+async fn traits(product_id: u32, locale: Option<&str>) -> laravel::Result<Option<Value>> {
+    Ok(db::query!(
+        "SELECT jsonb_object_agg(code,label) FROM (
+            SELECT a.code,string_agg(coalesce(nullif(t.label,''),o.admin_name),', ' ORDER BY o.sort_order,o.id) AS label
+            FROM product_attribute_values v JOIN attributes a ON a.id=v.attribute_id AND a.code IN ('size','color')
+            JOIN attribute_options o ON o.attribute_id=a.id
+                AND o.id::text=ANY(string_to_array(coalesce(v.text_value,v.integer_value::text),','))
+            LEFT JOIN attribute_option_translations t ON t.attribute_option_id=o.id AND t.locale={locale}
+            WHERE v.product_id={product_id} GROUP BY a.code) named WHERE label<>''"
+    )
+    .scalar::<Option<Value>>()
+    .await?
+    .flatten())
+}
+
 /// `$this->orderItemRepository->create(array_merge($item, ['order_id' => .., 'parent_id' => ..]))`.
 async fn create_order_item(item: &Value, order_id: u32, parent_id: Option<u32>) -> laravel::Result<OrderItem> {
     let mut additional = item["additional"].clone();
@@ -238,6 +254,12 @@ async fn create_order_item(item: &Value, order_id: u32, parent_id: Option<u32>) 
                 additional = serde_json::json!({});
             }
             additional["ean"] = Value::String(ean);
+        }
+        if let Some(traits) = traits(pid, additional["locale"].as_str()).await? {
+            if !additional.is_object() {
+                additional = serde_json::json!({});
+            }
+            additional["traits"] = traits;
         }
     }
     create!(OrderItem {

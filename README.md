@@ -120,10 +120,10 @@ Bagisto keeps its product indices up to date in queued jobs: saving a product qu
 ```shell
 laravel serve
 # in a second terminal:
-laravel queue:work
+laravel queue:work --queue=default,media,broadcastable
 ```
 
-`laravel dev` starts the server and a worker together. On a server, run `queue:work` as a service next to the application (see the framework's deployment guide).
+`media` converts product photos and `broadcastable` carries the panel's notifications. A plain `queue:work` takes only `default` and leaves both waiting. `laravel dev` starts the server and a worker together. On a server, run `queue:work` as a service next to the application (see the framework's deployment guide).
 
 For a quick local try without a worker, run queued jobs in the request instead, in `.env`:
 

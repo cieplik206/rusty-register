@@ -4564,6 +4564,8 @@
                             "info": "Jak budowane są generowane numery zamówień.",
                             "length": "Długość numeru zamówienia",
                             "prefix": "Prefiks numeru zamówienia",
+                            "start": "Pierwszy numer zamówienia",
+                            "start-info": "Nowe zamówienia są numerowane od tej liczby z pominięciem numerów już zajętych. Puste pole oznacza numerację według identyfikatora.",
                             "suffix": "Sufiks numeru zamówienia",
                             "title": "Ustawienia numeru zamówienia"
                         },
@@ -4640,6 +4642,8 @@
                         "calculation": {
                             "after-discount": "Po rabacie",
                             "apply-tax-on": "Zastosuj podatek do",
+                            "discount-reduces-included-tax": "Rabat zmniejsza podatek zawarty w cenie",
+                            "discount-reduces-included-tax-info": "Przy cenach z podatkiem licz podatek od kwoty zapłaconej po rabatach reguł koszyka.",
                             "apply-tax-on-info": "Wybierz, czy podatek jest obliczany od pierwotnej ceny produktu (Przed rabatem), czy od ceny po zastosowaniu rabatów reguł koszyka (Po rabacie). To ustawienie dotyczy tylko cen bez podatku.",
                             "based-on": "Obliczenia na podstawie",
                             "before-discount": "Przed rabatem",

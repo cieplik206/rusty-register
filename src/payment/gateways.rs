@@ -29,6 +29,7 @@ use std::pin::Pin;
 use std::sync::{Arc, PoisonError, RwLock};
 
 use laravel::container::Registrar;
+use laravel::time::Timestamp;
 
 use crate::checkout::cart::Cart;
 use crate::models::sales::Order;
@@ -63,10 +64,26 @@ pub struct Listing {
     pub sort: i64,
 }
 
+/// One try at paying an order, as the package that made it recorded it. It is information for an
+/// integration, never a proof of payment: that is a posted transaction.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Attempt {
+    /// Unique among the attempts of the shop, e.g. `paynow_12`.
+    pub id: String,
+    /// The package's own word for where the attempt stands.
+    pub state: String,
+    pub operator_id: Option<String>,
+    pub created_at: Timestamp,
+}
+
+/// Reads the attempts at paying the order of the id, oldest first.
+pub type AttemptReader = fn(u32) -> GatewayFuture<'static, Vec<Attempt>>;
+
 /// The registered methods of one application.
 #[derive(Default)]
 pub struct Gateways {
     methods: RwLock<Vec<Arc<dyn Gateway>>>,
+    attempts: RwLock<Vec<(&'static str, AttemptReader)>>,
 }
 
 impl Gateways {
@@ -88,6 +105,14 @@ impl Gateways {
             .cloned()
     }
 
+    /// Adds the reader of a provider's attempts, replacing its earlier one.
+    pub fn add_attempts(&self, provider: &'static str, reader: AttemptReader) {
+        let mut readers = self.attempts.write().unwrap_or_else(PoisonError::into_inner);
+
+        readers.retain(|(registered, _)| *registered != provider);
+        readers.push((provider, reader));
+    }
+
     /// Every registered method, in the order they were registered.
     pub fn all(&self) -> Vec<Arc<dyn Gateway>> {
         self.methods.read().unwrap_or_else(PoisonError::into_inner).clone()
@@ -104,6 +129,33 @@ pub fn register(app: &Registrar, gateway: Arc<dyn Gateway>) {
         .get::<Gateways>()
         .expect("RustyRegisterServiceProvider sets up the payment gateways")
         .add(gateway);
+}
+
+/// Registers the reader of the attempts a payment package keeps in its own tables, so that the REST
+/// API can tell an integration about them.
+///
+/// # Panics
+///
+/// Panics when the application does not install [`crate::RustyRegisterServiceProvider`].
+pub fn register_attempts(app: &Registrar, provider: &'static str, reader: AttemptReader) {
+    app.config()
+        .get::<Gateways>()
+        .expect("RustyRegisterServiceProvider sets up the payment gateways")
+        .add_attempts(provider, reader);
+}
+
+/// Every attempt at paying the order that packages recorded, with its provider, oldest first.
+pub async fn attempts(order_id: u32) -> laravel::Result<Vec<(&'static str, Attempt)>> {
+    let readers = laravel::config()
+        .get::<Gateways>()
+        .map(|gateways| gateways.attempts.read().unwrap_or_else(PoisonError::into_inner).clone())
+        .unwrap_or_default();
+    let mut found = Vec::new();
+    for (provider, reader) in readers {
+        found.extend(reader(order_id).await?.into_iter().map(|attempt| (provider, attempt)));
+    }
+    found.sort_by_key(|(_, attempt)| attempt.created_at);
+    Ok(found)
 }
 
 /// The method registered under the code in the current application.

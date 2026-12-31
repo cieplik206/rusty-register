@@ -31,22 +31,43 @@ Dla klienta zapisującego nadaj wymagane prawa zapisu oraz odczytu tych samych z
 
 Najpierw zapisz punkt początkowy, następnie pobierz wszystkie strony z tymi samymi filtrami, na końcu czytaj zmiany od zapisanego punktu. Dla list koniec oznacza `next_cursor=null`. W zmianach zapisuj kolejny kursor również przy `has_more=false`. Koduj kursor jako parametr URL. Paginacja ma domyślnie 50 i maksymalnie 100 wpisów. Zapisuj postęp atomowo z przetworzeniem strony. Deduplikuj przez `event_id`, a stan przez kanał, rodzaj, ID i rewizję. Nie zakładaj ciągłości numerów rewizji. Webhook zawiera metadane. Po jego otrzymaniu odczytaj zasób ponownie. Zmiana płatności, pozycji, RMA, faktu z Luvu albo wydania generuje zmianę zamówienia. Status wysyłki maila odpytuj osobno.
 
-Do realizacji kwalifikuj wyłącznie `origin=storefront`. `historical` wynika z trybu importu lub mapowania Luvu, `admin` pochodzi z panelu, `integration` z pozostałych nowych zapisów. Starsze wpisy bez dowodu pochodzenia mają `unknown`. Zamówienia historyczne blokują zapis. Zdarzenie usunięcia może mieć `origin=null`. Jeżeli zasób znika lub zmienia pochodzenie, zatrzymaj automatyczne działania dla tej sprzedaży. Po wygaśnięciu kursora (30 dni, HTTP 410), zmianie klienta albo zakresów zacznij od nowego punktu, pełnych list i porównania także wcześniej otwartych pozycji. Po przerwie z ważnym kursorem kontynuuj od ostatniej zatwierdzonej strony. W PMS pilnuj generacji konfiguracji i blokady równoległych zadań.
+Do realizacji kwalifikuj wyłącznie `origin=storefront`. `historical` wynika z trybu importu lub mapowania Luvu, `admin` pochodzi z panelu, `integration` z pozostałych nowych zapisów. Starsze wpisy bez dowodu pochodzenia mają `unknown`. Zamówienia `historical` i `unknown` są tylko do odczytu: `allowed_actions` jest puste, a próba anulowania, wydania, rozliczenia lub zwrotu kończy się kodem 409. Zdarzenie usunięcia może mieć `origin=null`. Jeżeli zasób znika lub zmienia pochodzenie, zatrzymaj automatyczne działania dla tej sprzedaży. Po wygaśnięciu kursora (30 dni, HTTP 410), zmianie klienta albo zakresów zacznij od nowego punktu, pełnych list i porównania także wcześniej otwartych pozycji. Po przerwie z ważnym kursorem kontynuuj od ostatniej zatwierdzonej strony. W PMS pilnuj generacji konfiguracji i blokady równoległych zadań.
 
 Kontakt, transakcje, przesyłki i zwroty odczytuj z rewizją pobranego zamówienia. Przy 409 pobierz komplet od początku. Brak uprawnień do kontaktu wstrzymuje realizację. Sklepowe `PUT /api/v1/shop/carts/{cart_id}/addresses` przyjmuje `email` kupującego oraz opcjonalne `buyer`, `buyer_note`, `invoice_requested`, osobne adresy i VAT ID w billing. Brak informacji o żądaniu to null. Uwagi realizacyjne z komentarzy są danymi wewnętrznymi. Numerów ulicy i lokalu nie należy odgadywać z nieustrukturyzowanej linii.
 
+### Co niesie zamówienie
+
+|Pole DirectOrder|Znaczenie|
+|---|---|
+|`customer`|`type` równe `guest` lub `account` oraz `id` konta. Dane osobowe są tylko w `/contact`|
+|`currency`, `base_currency`|Waluta zakupu i waluta bazowa sklepu|
+|`delivery.method`, `carrier`, `service`|Metoda dostawy, kod przewoźnika podany przez aplikację i nazwa usługi pokazana klientowi|
+|`delivery.pickup_point`|Kod, nazwa i adres wybranego punktu odbioru, `null` przy dostawie pod adres|
+|`delivery.expected_on`|Data dostawy obiecana przy zakupie, `null`, gdy sklep jej nie podał|
+|`lines[].size`, `color`, `variant_description`|Cechy wariantu zapisane w chwili zakupu. Późniejsza zmiana katalogu ich nie zmienia|
+|`lines[].ean`|EAN z chwili zakupu, `null`, gdy produkt go nie miał|
+|`payment_attempt_ids`|Próby zapłaty z API i z wtyczek płatniczych. Sama próba nie oznacza wpłaty|
+
+Numer handlowy nadaje sklep. Ustawienie `sales.order_settings.order_number.order_number_start` wyznacza pierwszy numer, a numery pochodzą z sekwencji i mogą mieć luki. Numer importowany z innego systemu może się powtórzyć w innym kanale, dlatego kluczem pozostaje kanał i `id`.
+
 ### Rozliczenie
 
-Kwota ma postać `{"amount_minor":1230,"currency":"PLN","scale":2}`. Używaj liczb całkowitych. W linii `amounts` i `base_amounts` rozdzielają ceny jednostkowe od wartości całej linii. `final_net = net − discount`, `final_gross = final_net + vat` przed zaokrągleniem. Nie dodawaj ponownie składników zestawów, VAT, kuponu ani rabatu. Sprawdź w obu walutach
+Kwota ma postać `{"amount_minor":1230,"currency":"PLN","scale":2}`. Używaj liczb całkowitych. W linii `amounts` i `base_amounts` rozdzielają ceny jednostkowe od wartości całej linii. `final_gross = final_net + vat` zachodzi co do grosza. Przy cenach zawierających VAT rabat zmniejsza kwotę brutto, więc `final_gross` to wartość brutto linii po rabacie, a `net` i `discount` opisują linię przed nim. Podstawą dokumentu są pola `final_*`. Nie dodawaj ponownie składników zestawów, VAT, kuponu ani rabatu. Sprawdź w obu walutach
 
 ```text
 suma(final_gross) + delivery_final + payment_fee
     − unallocated_discount_minor + difference_minor = total
 ```
 
-Pola `unallocated_discount_minor` i `difference_minor` mogą mieć znak ujemny. Oba są wyrażone w jednostce najmniejszej. Niezgodność lub niezerową różnicę skieruj do uzgodnienia. Silnik nie nalicza dziś osobnej dopłaty w standardowym koszyku. Zamówienie może zachować rzeczywiste `payment_fee` oraz `base_payment_fee` podane przy tworzeniu. Nie wyliczaj prowizji z różnicy. Historyczne braki EAN, kursu operatora i szczegółowego rozbicia rabatu na każdą regułę nie są uzupełniane z aktualnego katalogu.
+Pola `unallocated_discount_minor` i `difference_minor` mogą mieć znak ujemny. Oba są wyrażone w jednostce najmniejszej. VAT linii i dostawy zaokrąglany jest osobno, dlatego
 
-Księguj tylko `items[].confirmed_payment` i `confirmed_refund`. Próba, wewnętrzne rozliczenie pozycji i zakup za pobraniem same nie potwierdzają wpłaty. Transakcje bramek są bazowe, przeliczenie wykorzystuje stosunek utrwalonych sum zamówienia. Wpłaty z tym samym operatorem/metodą i ID są deduplikowane w zamówieniu. `paid` jest kwotą wpłat przed zwrotami. `outstanding` i `overpaid` porównują ją z `due`, a `refunded` odczytuje się oddzielnie. Identyfikator pierwotnej transakcji może być pusty, jeśli źródło go nie podało. Dostępne są zapisane transakcje operatorów i próby REST. Szczegóły prób zatrzymanych wyłącznie we wtyczce wymagają jej własnej obsługi.
+```text
+suma(amounts.vat) + delivery_vat + vat_difference_minor = vat
+```
+
+Różnica do pół grosza na składnik jest zwykłym zaokrągleniem, większa wymaga uzgodnienia. Niezgodność lub niezerową różnicę skieruj do uzgodnienia. Silnik nie nalicza dziś osobnej dopłaty w standardowym koszyku. Zamówienie może zachować rzeczywiste `payment_fee` oraz `base_payment_fee` podane przy tworzeniu. Nie wyliczaj prowizji z różnicy. Historyczne braki EAN, kursu operatora i szczegółowego rozbicia rabatu na każdą regułę nie są uzupełniane z aktualnego katalogu.
+
+Księguj tylko `items[].confirmed_payment` i `confirmed_refund`. Próba, wewnętrzne rozliczenie pozycji i zakup za pobraniem same nie potwierdzają wpłaty. Transakcje bramek są bazowe, przeliczenie wykorzystuje stosunek utrwalonych sum zamówienia. Wpłaty z tym samym operatorem/metodą i ID są deduplikowane w zamówieniu. `paid` jest kwotą wpłat przed zwrotami. `outstanding` i `overpaid` porównują ją z `due`, a `refunded` odczytuje się oddzielnie. Identyfikator pierwotnej transakcji może być pusty, jeśli źródło go nie podało. `attempts` zawiera próby REST oraz próby wtyczek, które zarejestrowały odczyt przez `payment::gateways::register_attempts`. Mają one `provider`, własny stan operatora w `state` i jego numer w `operator_transaction_id`. Do księgowania służą tylko `items`.
 
 ### Bezpieczny zapis i utracona odpowiedź
 

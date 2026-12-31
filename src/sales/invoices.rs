@@ -61,6 +61,7 @@ async fn create_invoice(
     .await?;
 
     let order = orders::lock(data.order_id).await?;
+    orders::ensure_writable(&order).await?;
 
     let total_qty: i32 = data.invoice.items.iter().map(|(_, qty)| qty).sum();
 

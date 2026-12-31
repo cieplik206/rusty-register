@@ -14,7 +14,10 @@ use serde_json::json;
 
 use super::super::{associated_product_ids, first_bundle_option_product_ids, variants_of};
 use crate::support::assert_price;
-use crate::support::product::{create_product_of_type, create_simple_product, decimal, default_channel};
+use crate::support::product::{
+    create_configurable_product, create_product_of_type, create_simple_product, decimal, default_channel,
+    set_product_stock,
+};
 
 /// The ids the last `catalog.product.price.reindex.after` announced, the `$announced` of the PHP
 /// test, as a service its listener injects.
@@ -171,4 +174,22 @@ async fn should_reindex_the_composite_parent_of_a_product_whose_special_price_st
     app: Application,
 ) -> laravel::Result<()> {
     assert_composite_parent_reindexed(&app, "bundle").await
+}
+
+/// A sold out product keeps its variants' price: a price of nothing would read as a free product.
+#[laravel::test]
+async fn should_keep_the_price_of_a_configurable_product_with_every_variant_sold_out(
+    _app: Application,
+) -> laravel::Result<()> {
+    let product = create_configurable_product(&[120.0, 90.0]).await?;
+    let variants = variants_of(&product).await?;
+    set_product_stock(&variants[1], 0).await?;
+    PriceIndexer.reindex_rows(std::slice::from_ref(&product)).await?;
+    let left = indexed_min_price_of(&variants[0]).await?;
+    assert_price(left, indexed_min_price_of(&product).await?, None);
+
+    set_product_stock(&variants[0], 0).await?;
+    PriceIndexer.reindex_rows(std::slice::from_ref(&product)).await?;
+    assert_price(90.0, indexed_min_price_of(&product).await?, None);
+    Ok(())
 }

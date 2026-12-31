@@ -4511,6 +4511,8 @@
                             "info": "Comment les numéros de commande générés sont composés.",
                             "length": "Longueur du numéro de commande",
                             "prefix": "Préfixe du numéro de commande",
+                            "start": "Premier numéro de commande",
+                            "start-info": "Les nouvelles commandes partent de ce numéro et sautent ceux déjà pris. Laissez vide pour numéroter selon l'identifiant.",
                             "suffix": "Suffixe du numéro de commande",
                             "title": "Paramètres du numéro de commande"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Après remise",
                             "apply-tax-on": "Appliquer la taxe sur",
+                            "discount-reduces-included-tax": "La remise réduit la taxe incluse",
+                            "discount-reduces-included-tax-info": "Avec des prix taxes comprises, calculer la taxe sur le montant payé après les remises des règles de panier.",
                             "apply-tax-on-info": "Choisissez si la taxe est calculée sur le prix d'origine du produit (Avant remise) ou sur le prix après application des remises de règles du panier (Après remise). Ce paramètre s'applique uniquement aux prix hors taxe.",
                             "based-on": "Calcul basé sur",
                             "before-discount": "Avant remise",

@@ -4511,6 +4511,8 @@
                             "info": "Oluşturulan sipariş numaralarının nasıl kurulduğu.",
                             "length": "Sipariş Numarası Uzunluğu",
                             "prefix": "Sipariş Numarası Öneki",
+                            "start": "İlk Sipariş Numarası",
+                            "start-info": "Yeni siparişler bu numaradan başlar ve kullanılmış numaraları atlar. Sipariş kimliğine göre numaralamak için boş bırakın.",
                             "suffix": "Sipariş Numarası Soneki",
                             "title": "Sipariş Numarası Ayarları"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "İndirimden Sonra",
                             "apply-tax-on": "Vergiyi Uygula",
+                            "discount-reduces-included-tax": "İndirim dahil vergiyi azaltır",
+                            "discount-reduces-included-tax-info": "Vergi dahil fiyatlarda vergiyi sepet kuralı indirimlerinden sonra ödenen tutar üzerinden hesapla.",
                             "apply-tax-on-info": "Verginin orijinal ürün fiyatı üzerinden mi (İndirimden Önce) yoksa sepet kuralı indirimleri uygulandıktan sonraki fiyat üzerinden mi (İndirimden Sonra) hesaplanacağını seçin. Bu ayar yalnızca vergi hariç fiyatlar için geçerlidir.",
                             "based-on": "Hesaplama Temeli",
                             "before-discount": "İndirimden Önce",

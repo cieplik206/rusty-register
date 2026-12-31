@@ -4511,6 +4511,8 @@
                             "info": "Bagaimana nomor pesanan yang dihasilkan disusun.",
                             "length": "Panjang Nomor Pesanan",
                             "prefix": "Awalan Nomor Pesanan",
+                            "start": "Nomor Pesanan Pertama",
+                            "start-info": "Pesanan baru dimulai dari nomor ini dan melewati nomor yang sudah dipakai. Kosongkan untuk menomori menurut ID pesanan.",
                             "suffix": "Akhiran Nomor Pesanan",
                             "title": "Pengaturan Nomor Pesanan"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Setelah Diskon",
                             "apply-tax-on": "Terapkan Pajak Pada",
+                            "discount-reduces-included-tax": "Diskon Mengurangi Pajak yang Termasuk",
+                            "discount-reduces-included-tax-info": "Untuk harga termasuk pajak, hitung pajak dari jumlah yang dibayar setelah diskon aturan keranjang.",
                             "apply-tax-on-info": "Pilih apakah pajak dihitung berdasarkan harga produk asli (Sebelum Diskon) atau harga setelah diskon aturan keranjang diterapkan (Setelah Diskon). Pengaturan ini hanya berlaku untuk harga tanpa pajak.",
                             "based-on": "Perhitungan Berdasarkan",
                             "before-discount": "Sebelum Diskon",

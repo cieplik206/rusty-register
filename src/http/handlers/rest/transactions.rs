@@ -1,5 +1,5 @@
 use super::*;
-use crate::models::sales::Order;
+use crate::{models::sales::Order, payment::gateways};
 use laravel::{numeric::Decimal, time::Timestamp};
 use orders::money;
 
@@ -42,7 +42,14 @@ pub(super) async fn read(order: &Order, revision: i64, code: &str) -> Result<Val
             "created_at":date("created_at")?,"confirmed_at":date("confirmed_at")?,
             "original_transaction_id":text("original_id")?,"confirmed_payment":counted&&!refund,"confirmed_refund":counted&&refund}));
     }
-    let attempts=db::query!("SELECT coalesce(jsonb_agg(jsonb_build_object('id','pay_'||id,'state',state,'created_at',created_at)),jsonb_build_array()) FROM rr_api_attempts WHERE order_id={id}").scalar::<Value>().await?;
+    let mut attempts=db::query!("SELECT coalesce(jsonb_agg(jsonb_build_object('id','pay_'||id,'state',state,'created_at',created_at) ORDER BY id),jsonb_build_array()) FROM rr_api_attempts WHERE order_id={id}")
+        .scalar::<Value>().await?.and_then(|v| v.as_array().cloned()).unwrap_or_default();
+    for (provider, attempt) in gateways::attempts(id).await? {
+        attempts.push(
+            json!({"id":attempt.id,"state":attempt.state,"created_at":attempt.created_at.to_string(),
+            "provider":provider,"operator_transaction_id":attempt.operator_id}),
+        );
+    }
     Ok(
         json!({"order_id":format!("ord_{id}"),"order_revision":revision,"items":items,"attempts":attempts,
         "due":money(Some(&due),code)?,"paid":money(Some(&paid),code)?,"refunded":money(Some(&returned),code)?,

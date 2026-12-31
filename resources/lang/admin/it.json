@@ -4511,6 +4511,8 @@
                             "info": "Come vengono composti i numeri d'ordine generati.",
                             "length": "Lunghezza Numero di Ordine",
                             "prefix": "Prefisso Numero di Ordine",
+                            "start": "Primo Numero di Ordine",
+                            "start-info": "I nuovi ordini partono da questo numero e saltano quelli già usati. Lasciare vuoto per numerare in base all'ID.",
                             "suffix": "Suffisso Numero di Ordine",
                             "title": "Impostazioni Numero di Ordine"
                         },
@@ -4587,6 +4589,8 @@
                         "calculation": {
                             "after-discount": "Dopo lo sconto",
                             "apply-tax-on": "Applica imposta su",
+                            "discount-reduces-included-tax": "Lo sconto riduce l'imposta inclusa",
+                            "discount-reduces-included-tax-info": "Con prezzi comprensivi di imposta, calcola l'imposta sull'importo pagato dopo gli sconti delle regole del carrello.",
                             "apply-tax-on-info": "Scegli se l'imposta viene calcolata sul prezzo originale del prodotto (Prima dello sconto) o sul prezzo dopo l'applicazione degli sconti delle regole del carrello (Dopo lo sconto). Questa impostazione si applica solo ai prezzi al netto delle imposte.",
                             "based-on": "Calcolo Basato Su",
                             "before-discount": "Prima dello sconto",

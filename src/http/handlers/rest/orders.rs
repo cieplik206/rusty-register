@@ -1,8 +1,9 @@
 use super::*;
 use crate::{
-    models::sales::{Order, OrderAddress},
+    models::sales::{Order, OrderAddress, OrderItem},
     payment,
     sales::{invoices, order_items, orders, shipments},
+    shipping::registry,
 };
 use laravel::{numeric::Decimal, time::Timestamp};
 
@@ -210,6 +211,39 @@ pub(super) async fn read(ctx: &Context) -> Result<Reply> {
     Ok(ok(value))
 }
 
+/// The options chosen for a line. A configurable product keys them by attribute code, other types list them.
+fn choices(item: &OrderItem) -> Vec<(Option<&str>, &Value)> {
+    match item.additional.as_ref().and_then(|a| a.get("attributes")) {
+        Some(Value::Object(chosen)) => chosen.iter().map(|(code, a)| (Some(code.as_str()), a)).collect(),
+        Some(Value::Array(chosen)) => chosen.iter().map(|a| (None, a)).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// A size or colour recorded with the sale, never one read from today's catalog.
+fn trait_of<'a>(line: &'a OrderItem, sold: &'a OrderItem, code: &str) -> Option<&'a str> {
+    choices(line)
+        .into_iter()
+        .find(|(chosen, _)| *chosen == Some(code))
+        .and_then(|(_, a)| a["option_label"].as_str())
+        .or_else(|| {
+            [sold, line]
+                .into_iter()
+                .find_map(|i| i.additional.as_ref()?["traits"][code].as_str())
+        })
+}
+
+fn delivery(order: &Order, additional: &Value) -> Value {
+    let Some(method) = order.shipping_method.as_deref() else {
+        return Value::Null;
+    };
+    let point = registry::selection(Some(method), additional)
+        .and_then(|(carrier, _)| carrier.pickup_point(additional))
+        .map(|p| json!({"id":p.id,"name":p.name,"address":p.address,"city":p.city,"description":p.description}));
+    json!({"method":method,"carrier":registry::carrier_code(method),"title":order.shipping_title,"pickup_point":point,
+        "expected_on":order.expected_delivery_on.map(|day| day.to_string())})
+}
+
 async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
     let id = order.id;
     let method = order
@@ -222,11 +256,7 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
     let base = order.base_currency_code.as_deref().unwrap_or(&currency);
     let mut lines = Vec::new();
     let mut reserved = Vec::new();
-    let all = order
-        .all_items()
-        .order_by(crate::models::sales::OrderItem::id)
-        .get()
-        .await?;
+    let all = order.all_items().order_by(OrderItem::id).get().await?;
     for i in &all {
         let line_id = i.parent_id.unwrap_or(i.id);
         if let Some(product) = i.product_id
@@ -265,14 +295,13 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
             );
             line["variant_name"] = json!(sold.name);
             line["variant_description"] = json!(
-                i.additional
-                    .as_ref()
-                    .and_then(|a| a["attributes"].as_array())
+                choices(i)
                     .into_iter()
-                    .flatten()
-                    .map(|a| json!({"label":a["attribute_name"],"value":a["option_label"]}))
+                    .map(|(code, a)| json!({"code":code,"label":a["attribute_name"],"value":a["option_label"]}))
                     .collect::<Vec<_>>()
             );
+            line["size"] = json!(trait_of(i, sold, "size"));
+            line["color"] = json!(trait_of(i, sold, "color"));
             line["qty_reserved"] = json!(sold.qty_reserved);
             line["vat_rate"] = json!(i.tax_percent.as_ref().map(ToString::to_string));
             line["amounts"] = amounts::line(i, &currency, false)?;
@@ -291,9 +320,8 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         .await?
         .and_then(|a| a.additional)
         .unwrap_or(Value::Null);
-    v["pickup_point_id"] = json!(
-        crate::shipping::registry::selection(order.shipping_method.as_deref(), &additional).and_then(|(_, s)| s.id)
-    );
+    v["pickup_point_id"] =
+        json!(registry::selection(order.shipping_method.as_deref(), &additional).and_then(|(_, s)| s.id));
     v["payment_method"] = json!(method);
     v["items_gross"] = money(Some(&order.sub_total_incl_tax), &currency)?;
     v["delivery_gross"] = money(Some(&order.shipping_amount_incl_tax), &currency)?;
@@ -322,6 +350,14 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
     v["payment_fee"] = money(Some(&fee), &currency)?;
     if ctx.direct() {
         fulfillment::details(id, v).await?;
+        v["customer"] = json!({"type":match order.is_guest {
+            Some(true) => "guest",
+            Some(false) if order.customer_id.is_some() => "account",
+            _ => "unknown",
+        },"id":order.customer_id.map(|c| format!("cus_{c}"))});
+        v["currency"] = json!(order.order_currency_code);
+        v["base_currency"] = json!(order.base_currency_code);
+        v["delivery"] = delivery(order, &additional);
         v["invoice_requested"] = order
             .billing_address()
             .first()
@@ -353,6 +389,16 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         }
         v[key] = refs.try_get::<Option<Value>>(col)?.unwrap_or_else(|| json!([]));
     }
+    if ctx.direct()
+        && let Some(ids) = v["payment_attempt_ids"].as_array_mut()
+    {
+        ids.extend(
+            payment::gateways::attempts(id)
+                .await?
+                .into_iter()
+                .map(|(_, a)| json!(a.id)),
+        );
+    }
     if ctx.op.admin() {
         let mut allowed = Vec::new();
         if ctx.can("orders:cancel")
@@ -375,7 +421,7 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         if ctx.can("invoices:write") && order.can_invoice().await? {
             allowed.push("invoice")
         }
-        if v["origin"] == "historical" {
+        if matches!(v["origin"].as_str(), Some("historical" | "unknown")) {
             allowed.clear();
         }
         v["allowed_actions"] = json!(allowed);
@@ -408,6 +454,10 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
     if matches!(ctx.op, Op::ReturnDecision | Op::Restock) {
         return returns::write(ctx, id).await;
     }
+    // Nothing proves that this sale still waits for this shop, so an integration may not act on it.
+    if snapshot["origin"] == "unknown" {
+        return Err(problem(409, "unknown_origin"));
+    }
     if ctx.op == Op::Advance && !matches!(order.status.as_deref(), Some("canceled" | "closed" | "fraud")) {
         return fulfillment::advance(ctx, &order, &snapshot).await;
     }
@@ -437,7 +487,7 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
         sum = sum.checked_add(qty).ok_or_else(invalid)?;
         let model = order
             .items()
-            .filter(crate::models::sales::OrderItem::id.eq(item))
+            .filter(OrderItem::id.eq(item))
             .first()
             .await?
             .ok_or_else(missing)?;
@@ -471,11 +521,7 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
                 .dispatch()
                 .await?;
             for (line, qty) in items {
-                let item = order
-                    .items()
-                    .filter(crate::models::sales::OrderItem::id.eq(line))
-                    .first_or_fail()
-                    .await?;
+                let item = order.items().filter(OrderItem::id.eq(line)).first_or_fail().await?;
                 if !item.can_cancel(false).await? {
                     return Err(problem(409, "cancellation_unavailable"));
                 }

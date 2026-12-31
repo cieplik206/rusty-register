@@ -21,6 +21,32 @@ pub struct DeliverySelection {
     pub message: String,
 }
 
+/// The place a parcel waits in for its buyer, as recorded with the address.
+pub struct PickupPoint {
+    pub id: String,
+    pub name: Option<String>,
+    pub address: Option<String>,
+    pub city: Option<String>,
+    pub description: Option<String>,
+}
+
+/// The registered carrier of a shipping method, or the one its `{code}_{code}` name spells.
+pub(crate) fn carrier_code(method: &str) -> Option<String> {
+    all()
+        .iter()
+        .map(|carrier| carrier.code().to_owned())
+        .filter(|code| {
+            method
+                .strip_prefix(code.as_str())
+                .is_some_and(|rest| rest.starts_with('_'))
+        })
+        .max_by_key(String::len)
+        .or_else(|| {
+            let (code, rest) = method.split_at_checked(method.len() / 2)?;
+            (rest.strip_prefix('_') == Some(code)).then(|| code.to_owned())
+        })
+}
+
 pub(crate) fn selection(
     method: Option<&str>,
     additional: &Value,
@@ -39,6 +65,10 @@ pub trait ShippingCarrier: Send + Sync + 'static {
     fn code(&self) -> &str;
     /// Return None for ordinary delivery. This hook must be local and read-only.
     fn selection(&self, _method: &str, _additional: &Value) -> Option<DeliverySelection> {
+        None
+    }
+    /// Describe the recorded pickup point. This hook must be local and read-only too.
+    fn pickup_point(&self, _additional: &Value) -> Option<PickupPoint> {
         None
     }
     /// Resolve a selection before acquiring the cart lock. None means unavailable.

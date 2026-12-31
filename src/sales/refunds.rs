@@ -53,6 +53,7 @@ async fn create_refund(data: &NewRefund) -> laravel::Result<Refund> {
     .await?;
 
     let order = orders::lock(data.order_id).await?;
+    orders::ensure_writable(&order).await?;
     let core = core::load().await?;
     let currency = order.order_currency_code.as_deref();
 

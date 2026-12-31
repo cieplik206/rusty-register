@@ -121,11 +121,14 @@ pub async fn order_resource_with_payment_data(cart: &Cart, order_data: Value) ->
         data.insert("shipping_method".into(), json!(rate.map(|rate| &rate.method)));
         data.insert(
             "shipping_title".into(),
-            json!(format!(
-                "{} - {}",
-                rate.map_or("", |rate| rate.carrier_title.as_str()),
-                rate.map_or("", |rate| rate.method_title.as_str())
-            )),
+            json!(match rate {
+                Some(rate) if rate.carrier_title == rate.method_title => rate.method_title.clone(),
+                _ => format!(
+                    "{} - {}",
+                    rate.map_or("", |rate| rate.carrier_title.as_str()),
+                    rate.map_or("", |rate| rate.method_title.as_str())
+                ),
+            }),
         );
         data.insert(
             "shipping_description".into(),

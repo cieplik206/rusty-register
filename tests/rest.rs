@@ -974,3 +974,278 @@ async fn settlement_without_vat_preserves_two_same_sku_lines(app: Application) -
     assert_eq!(closed["lines"][1]["qty_invoiced"], 1);
     Ok(())
 }
+
+#[laravel::test(app=enabled)]
+async fn direct_order_describes_its_buyer_delivery_and_the_variant_sold(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "orders:read").await?;
+    let product = set_product_stock(&create_simple_product(json!({})).await?, 5).await?;
+    let customer = db::query!(
+        "INSERT INTO customers(first_name,last_name,email) VALUES('Ada','Test','ada@example.test') RETURNING id"
+    )
+    .scalar::<u32>()
+    .await?
+    .unwrap();
+    let size = db::query!("SELECT id FROM attributes WHERE code='size'")
+        .scalar::<u32>()
+        .await?
+        .unwrap();
+    let option =
+        db::query!("INSERT INTO attribute_options(attribute_id,admin_name) VALUES({size},'38 PL') RETURNING id")
+            .scalar::<i32>()
+            .await?
+            .unwrap();
+    let pid = product.id;
+    db::query!("DELETE FROM product_attribute_values WHERE product_id={pid} AND attribute_id={size}")
+        .delete()
+        .await?;
+    let key = format!("{pid}|{size}");
+    db::query!("INSERT INTO product_attribute_values(product_id,attribute_id,integer_value,unique_id) VALUES({pid},{size},{option},{key})")
+        .insert()
+        .await?;
+
+    let item =
+        json!({"product_id":pid,"type":"simple","qty_ordered":1,"price":10,"total":10,"sku":"A-38","name":"Product"});
+    let account = order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,
+        "payment":{"method":"cashondelivery"},"order_currency_code":"USD","base_currency_code":"USD","grand_total":"10","base_grand_total":"10",
+        "is_guest":false,"customer_id":customer,"shipping_method":"flatrate_flatrate","shipping_title":"Flat Rate",
+        "billing_address":{},"shipping_address":{"address_type":"cart_shipping"},"items":[item]}))
+    .await?;
+    let id = account.id;
+    db::query!("UPDATE orders SET expected_delivery_on='2027-01-04' WHERE id={id}")
+        .update()
+        .await?;
+    // The sale keeps its size when the catalog renames it.
+    db::query!("UPDATE attribute_options SET admin_name='40 PL' WHERE id={option}")
+        .update()
+        .await?;
+
+    let path = format!("/api/v1/admin/orders/ord_{id}?expand=direct");
+    let view = request(app.get(&path), &token).await.assert_ok().json();
+    assert_eq!(
+        view["customer"],
+        json!({"type":"account","id":format!("cus_{customer}")})
+    );
+    assert_eq!(view["currency"], "USD");
+    assert_eq!(view["base_currency"], "USD");
+    assert_eq!(
+        view["delivery"],
+        json!({"method":"flatrate_flatrate","carrier":"flatrate","title":"Flat Rate","pickup_point":null,"expected_on":"2027-01-04"})
+    );
+    assert_eq!(view["lines"][0]["size"], "38 PL");
+    assert_eq!(view["lines"][0]["color"], json!(null));
+    let plain = request(app.get(format!("/api/v1/admin/orders/ord_{id}")), &token)
+        .await
+        .assert_ok()
+        .json();
+    assert!(plain.get("customer").is_none() && plain.get("delivery").is_none());
+
+    let guest = order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,"is_guest":true,
+        "payment":{"method":"cashondelivery"},"order_currency_code":"USD","billing_address":{},"grand_total":"0","items":[]}))
+    .await?;
+    let view = request(
+        app.get(format!("/api/v1/admin/orders/ord_{}?expand=direct", guest.id)),
+        &token,
+    )
+    .await
+    .assert_ok()
+    .json();
+    assert_eq!(view["customer"], json!({"type":"guest","id":null}));
+    assert_eq!(
+        view["base_currency"],
+        json!(null),
+        "an unrecorded currency stays unknown"
+    );
+    assert_eq!(view["delivery"], json!(null));
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
+async fn only_sales_of_known_origin_offer_and_accept_operations(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "orders:read orders:cancel shipments:write invoices:write").await?;
+    let product = set_product_stock(&create_simple_product(json!({})).await?, 5).await?;
+    let item = json!({"product_id":product.id,"type":"simple","qty_ordered":1,"price":10,"total":10,"sku":"A","name":"Product"});
+    let order = order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,
+        "payment":{"method":"cashondelivery"},"order_currency_code":"USD","base_currency_code":"USD","grand_total":"10","base_grand_total":"10",
+        "billing_address":{},"shipping_address":{"address_type":"cart_shipping"},"items":[item]}))
+    .await?;
+    let id = order.id;
+    let url = format!("/api/v1/admin/orders/ord_{id}");
+    let read = format!("{url}?expand=direct");
+    let view = request(app.get(&read), &token).await.assert_ok().json();
+    assert_eq!(view["allowed_actions"], json!(["cancel", "ship", "invoice"]));
+
+    for (origin, code) in [("unknown", "unknown_origin"), ("historical", "historical_order")] {
+        db::query!("UPDATE orders SET origin={origin} WHERE id={id}")
+            .update()
+            .await?;
+        let view = request(app.get(&read), &token).await.assert_ok().json();
+        assert_eq!(view["origin"], origin);
+        assert_eq!(view["allowed_actions"], json!([]));
+        command(app.post(format!("{url}/cancellations")), &token, origin)
+            .json(
+                json!({"expected_revision":view["revision"],"reference":origin,"reason":"test",
+                "lines":[{"order_line_id":view["lines"][0]["id"],"qty":1}]}),
+            )
+            .await
+            .assert_status(409)
+            .assert_json_path("code", code);
+        request(app.get(format!("/api/v1/admin/orders?origin={origin}")), &token)
+            .await
+            .assert_ok()
+            .assert_json_path("items.0.id", format!("ord_{id}"));
+    }
+    request(app.get("/api/v1/admin/orders?origin=storefront"), &token)
+        .await
+        .assert_ok()
+        .assert_json_path("items", json!([]));
+    Ok(())
+}
+
+#[laravel::test]
+async fn imported_orders_stay_read_only_and_silent_after_the_import(_app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let product = set_product_stock(&create_simple_product(json!({})).await?, 5).await?;
+    let item = json!({"product_id":product.id,"type":"simple","qty_ordered":1,"price":10,"total":10,"sku":"A","name":"Product"});
+    let order = app::sales::outbox::historical(async || {
+        order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,"payment":{"method":"cashondelivery"},
+            "order_currency_code":"USD","base_currency_code":"USD","grand_total":"10","base_grand_total":"10",
+            "billing_address":{},"shipping_address":{"address_type":"cart_shipping"},"items":[item]}))
+        .await
+    })
+    .await?;
+    let id = order.id;
+    assert!(!order.can_ship().await? && !order.can_invoice().await? && !order.can_refund().await?);
+    assert!(!app::sales::orders::cancel(&order).await?);
+    let invoice = app::sales::invoices::create(
+        app::sales::invoices::NewInvoice {
+            order_id: id,
+            invoice: app::sales::invoices::NewInvoiceItems {
+                items: vec![(order.items().first_or_fail().await?.id, 1)],
+            },
+        },
+        None,
+        None,
+    )
+    .await;
+    assert!(
+        invoice.is_err(),
+        "settling an imported order would take its money twice"
+    );
+
+    db::query!("UPDATE orders SET status='processing' WHERE id={id}")
+        .update()
+        .await?;
+    let invoice =
+        db::query!("INSERT INTO invoices(order_id,increment_id,state) VALUES({id},'old-1','paid') RETURNING id")
+            .scalar::<u32>()
+            .await?;
+    db::query!("INSERT INTO order_transactions(transaction_id,status,type,payment_method,amount,invoice_id,order_id,created_at,updated_at) VALUES('old','paid','online','online',10,{invoice},{id},now(),now())")
+        .insert()
+        .await?;
+    let events = db::query!("SELECT count(*) FROM order_events WHERE order_id={id}")
+        .scalar::<i64>()
+        .await?;
+    assert_eq!(events, Some(0));
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
+async fn direct_amounts_reconcile_when_a_discount_is_taken_off_a_gross_price(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "orders:read").await?;
+    let product = set_product_stock(&create_simple_product(json!({})).await?, 20).await?;
+    // Three pieces of 99.99 gross less 40.00 gross, once taxed after the discount and once, as an
+    // import may record it, with the net of the undiscounted price. The delivery contains tax too.
+    for (net, tax) in [("251.3698", "48.6002"), ("243.8780", "48.6002")] {
+        let item = json!({"product_id":product.id,"type":"simple","qty_ordered":3,"price":"81.2927","base_price":"81.2927",
+            "price_incl_tax":"99.99","base_price_incl_tax":"99.99","total":net,"base_total":net,"total_incl_tax":"299.97",
+            "base_total_incl_tax":"299.97","discount_amount":"40","base_discount_amount":"40","tax_percent":"23",
+            "tax_amount":tax,"base_tax_amount":tax,"sku":"A","name":"Product"});
+        let order = order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,
+            "payment":{"method":"cashondelivery"},"order_currency_code":"PLN","base_currency_code":"PLN",
+            "grand_total":"274.97","base_grand_total":"274.97","discount_amount":"40","base_discount_amount":"40",
+            "tax_amount":"51.4051","base_tax_amount":"51.4051","shipping_method":"flatrate_flatrate","shipping_amount":"12.1951",
+            "base_shipping_amount":"12.1951","shipping_amount_incl_tax":"15","base_shipping_amount_incl_tax":"15",
+            "shipping_tax_amount":"2.8049","base_shipping_tax_amount":"2.8049",
+            "billing_address":{},"shipping_address":{"address_type":"cart_shipping"},"items":[item]}))
+        .await?;
+        let path = format!("/api/v1/admin/orders/ord_{}?expand=direct", order.id);
+        let view = request(app.get(&path), &token).await.assert_ok().json();
+        for (line, totals) in [("amounts", "totals"), ("base_amounts", "base_totals")] {
+            let minor = |amount: &str| view["lines"][0][line][amount]["amount_minor"].clone();
+            assert_eq!(minor("final_gross"), 25_997);
+            assert_eq!(minor("vat"), 4_860);
+            assert_eq!(minor("final_net"), 21_137);
+            let totals = &view[totals];
+            assert_eq!(totals["delivery_vat"]["amount_minor"], 280);
+            for zero in ["difference_minor", "unallocated_discount_minor"] {
+                assert_eq!(totals[zero], 0, "{zero}");
+            }
+            // 48.60 and 2.80 rounded apart are a grosz short of 51.4051 rounded once.
+            assert_eq!(totals["vat_difference_minor"], 1);
+        }
+    }
+    Ok(())
+}
+
+fn app_with_attempts() -> Application {
+    app::testing::configure()
+        .with_envs([("RR_API_ENABLED", "true")])
+        .with_providers(|providers| {
+            providers.add(TestPaymentsServiceProvider);
+            providers.add(PaymentsWithAttempts);
+        })
+        .create()
+}
+
+struct PaymentsWithAttempts;
+impl laravel::foundation::ServiceProvider for PaymentsWithAttempts {
+    fn register(&self, app: &mut laravel::container::Registrar) {
+        use app::payment::gateways::{Attempt, register_attempts};
+        register_attempts(app, "testpay", |order| {
+            Box::pin(async move {
+                Ok(vec![Attempt {
+                    id: format!("testpay_{order}"),
+                    state: "rejected".into(),
+                    operator_id: Some("OP-1".into()),
+                    created_at: "2026-12-31T10:00:00Z".parse()?,
+                }])
+            })
+        });
+    }
+}
+
+#[laravel::test(app=app_with_attempts)]
+async fn attempts_a_payment_package_kept_are_reported_without_counting_as_paid(
+    app: Application,
+) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "orders:read").await?;
+    let order = order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,
+        "payment":{"method":"cashondelivery"},"order_currency_code":"PLN","base_currency_code":"PLN","grand_total":"10",
+        "base_grand_total":"10","billing_address":{},"items":[]}))
+    .await?;
+    let id = order.id;
+    let path = format!("/api/v1/admin/orders/ord_{id}");
+    request(app.get(format!("{path}?expand=direct")), &token)
+        .await
+        .assert_ok()
+        .assert_json_path("payment_attempt_ids", json!([format!("testpay_{id}")]));
+    request(app.get(&path), &token)
+        .await
+        .assert_ok()
+        .assert_json_path("payment_attempt_ids", json!([]));
+    request(app.get(format!("{path}/transactions")), &token)
+        .await
+        .assert_ok()
+        .assert_json_path("items", json!([]))
+        .assert_json_path("paid.amount_minor", 0)
+        .assert_json_path(
+            "attempts",
+            json!([{"id":format!("testpay_{id}"),"state":"rejected","created_at":"2026-12-31T10:00:00Z",
+                "provider":"testpay","operator_transaction_id":"OP-1"}]),
+        );
+    Ok(())
+}
