@@ -3,7 +3,7 @@
 Rusty Register is an independent Rust port of [Bagisto](https://bagisto.com) 2.5.1, packaged for [Laravel for Rust](https://laravel.com/rust/docs) applications. Installing it gives an application Bagisto's storefront, its admin panel, the installer, the database schema and the seeders, the storefront's JSON endpoints, the payment method registry, the data transfer importers and the scheduled jobs. Payment methods are separate plugins: see [docs/payment-plugins.md](docs/payment-plugins.md).
 
 - **Database:** PostgreSQL only. The test suites are verified on PostgreSQL 19 with ICU `pl-PL` as the cluster's default collation.
-- **Framework:** `laravel-rust` 0.5, Rust 1.99 or later.
+- **Framework:** `laravel-rust` 0.7, Rust 1.99 or later.
 - **Admin panel:** the MiniJinja views converted from Bagisto's Blade templates.
 
 ## Installation

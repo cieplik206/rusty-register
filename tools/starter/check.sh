@@ -22,7 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "${1:-$ROOT/storage/starter/shop}")"
-STARTER_REF="${STARTER_REF:-fbfe5334914f8dcb3808d6ca4233a80dc5bbc2a2}"
+STARTER_REF="${STARTER_REF:-6f13e0f7ab4a0382e915c1e3bc6dbfe2dda8f546}"
 POSTGRES_URL="${POSTGRES_URL:-postgres://postgres@127.0.0.1:5432}"
 DATABASE="${STARTER_DATABASE:-rusty_register_starter}"
 PORT="${STARTER_PORT:-8700}"

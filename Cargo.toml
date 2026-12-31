@@ -48,7 +48,7 @@ exclude = ["storage/starter"]
 rusty-register-rma = { path = "crates/rusty-register-rma", version = "0.1.0" }
 futures-util = "0.3"
 infer = "0.19"
-laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "s3", "ses"] }
+laravel-rust = { version = "0.7", features = ["database-postgres", "redis", "s3", "ses"] }
 spatie-laravel-medialibrary = "=0.1.8"
 minijinja = "2.24"
 regex = "1"
@@ -82,7 +82,7 @@ rust_xlsxwriter = "0.105"
 # `ZipArchive`, which unpacks an import's images archive.
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # barryvdh/laravel-dompdf's API, rendered in Rust; `dejavu` bundles the DejaVu Sans dompdf ships.
-laravel-pdf = { version = "0.6", features = ["dejavu"] }
+laravel-pdf = { version = "0.7", features = ["dejavu"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

@@ -586,7 +586,7 @@ impl ValidationRule for ProductVideo {
         let Some(file) = field.value.and_then(InputValue::as_file) else {
             return match field.value.map(Submitted::of) {
                 None | Some(Submitted::Null) => Ok(()),
-                Some(Submitted::String(text)) if text.is_empty() => Ok(()),
+                Some(Submitted::String("")) => Ok(()),
                 _ => Err(not_a_video(field)),
             };
         };
