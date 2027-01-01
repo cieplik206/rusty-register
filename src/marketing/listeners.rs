@@ -184,26 +184,32 @@ pub async fn before_product_update(event: Event<ProductUpdating>) -> laravel::Re
 
     let url_key = product.attribute_value("url_key").await?;
 
-    if url_key.as_str() == Some(current_url_key.as_str()) {
-        return Ok(());
-    }
-
-    if !is_truthy(&url_key) {
-        return delete_each(catalog_rewrites(false, &current_url_key).await?).await;
-    }
-
-    let url_key = display(&url_key);
-
-    delete_each(catalog_rewrites(true, &url_key).await?).await?;
-
     let locale = core::try_current()
         .map(|core| core.requested_locale_code())
         .unwrap_or_else(translator::locale);
 
+    redirect_product_url(&url_key, &current_url_key, &locale).await
+}
+
+/// The permanent redirect from a product's previous URL key to its new one. A product that had none
+/// frees the new key of the rewrites that took it.
+pub(crate) async fn redirect_product_url(previous: &Value, current: &str, locale: &str) -> laravel::Result<()> {
+    if previous.as_str() == Some(current) {
+        return Ok(());
+    }
+
+    if !is_truthy(previous) {
+        return delete_each(catalog_rewrites(false, current).await?).await;
+    }
+
+    let previous = display(previous);
+
+    delete_each(catalog_rewrites(true, &previous).await?).await?;
+
     create_url_rewrite(&json!({
         "entity_type": "product",
-        "request_path": url_key,
-        "target_path": current_url_key,
+        "request_path": previous,
+        "target_path": current,
         "locale": locale,
         "redirect_type": PERMANENT_REDIRECT_CODE,
     }))

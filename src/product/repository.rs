@@ -33,6 +33,18 @@ pub async fn create(data: &Value) -> laravel::Result<Product> {
 
 /// Port of `AbstractType::create`: the product over `Product::$fillable`, in the default channel.
 pub(super) async fn create_model(data: &Value) -> laravel::Result<Product> {
+    let channels: Vec<u32> = core::load()
+        .await?
+        .default_channel()
+        .map(|channel| channel.id)
+        .into_iter()
+        .collect();
+
+    create_in_channels(data, &channels).await
+}
+
+/// The product over `Product::$fillable`, in the channels.
+pub(crate) async fn create_in_channels(data: &Value, channels: &[u32]) -> laravel::Result<Product> {
     let mut values = Values::new()
         .set("created_at", laravel::now().timestamp())
         .set("updated_at", laravel::now().timestamp());
@@ -46,16 +58,7 @@ pub(super) async fn create_model(data: &Value) -> laravel::Result<Product> {
     let id = db::table("products").insert_get_id(values, "id").await?;
     let product = Product::find_or_fail(u32::try_from(id).unwrap_or_default()).await?;
 
-    if let Some(channel) = core::load().await?.default_channel() {
-        sync(
-            "product_channels",
-            "product_id",
-            "channel_id",
-            product.id,
-            &[channel.id],
-        )
-        .await?;
-    }
+    sync("product_channels", "product_id", "channel_id", product.id, channels).await?;
 
     Ok(product)
 }
@@ -231,7 +234,7 @@ pub(super) async fn update_columns(product: &Product, data: &Value) -> laravel::
 }
 
 /// `$relation->sync($ids)`: detaches the rows the ids leave out and attaches the missing ones.
-pub(super) async fn sync(
+pub(crate) async fn sync(
     table: &str,
     parent_key: &str,
     related_key: &str,
@@ -320,7 +323,7 @@ pub async fn save_inventories(data: &Value, product: &Product) -> laravel::Resul
 
 /// Port of `ProductCustomerGroupPriceRepository::saveCustomerGroupPrices`: updates the prices
 /// sent by id, creates the `price_*` ones, and deletes the rest.
-async fn save_customer_group_prices(data: &Value, product: &Product) -> laravel::Result<()> {
+pub(crate) async fn save_customer_group_prices(data: &Value, product: &Product) -> laravel::Result<()> {
     let mut previous_ids: Vec<u64> = db::table("product_customer_group_prices")
         .filter(col("product_id").eq(product.id))
         .order_by("id")

@@ -23,11 +23,17 @@ impl ValidationRule for Code {
 /// `Webkul\Core\Rules\Decimal`: an unsigned decimal with up to four decimal places.
 pub struct Decimal;
 
+static DECIMAL: LazyLock<regex::Regex> = LazyLock::new(|| pattern(r"^\d*(\.\d{1,4})?$"));
+
+impl Decimal {
+    pub fn matches(value: &str) -> bool {
+        DECIMAL.is_match(value)
+    }
+}
+
 impl ValidationRule for Decimal {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        static PATTERN: LazyLock<regex::Regex> = LazyLock::new(|| pattern(r"^\d*(\.\d{1,4})?$"));
-
-        check(field, &PATTERN, "core::validation.decimal")
+        check(field, &DECIMAL, "core::validation.decimal")
     }
 }
 
@@ -57,12 +63,17 @@ impl ValidationRule for PostCode {
 /// `Webkul\Core\Rules\Slug`: unicode letters and digits joined by single hyphens.
 pub struct Slug;
 
+static SLUG: LazyLock<regex::Regex> = LazyLock::new(|| pattern(r"^[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$"));
+
+impl Slug {
+    pub fn matches(value: &str) -> bool {
+        SLUG.is_match(value)
+    }
+}
+
 impl ValidationRule for Slug {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        static PATTERN: LazyLock<regex::Regex> =
-            LazyLock::new(|| pattern(r"^[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$"));
-
-        check(field, &PATTERN, "core::validation.slug")
+        check(field, &SLUG, "core::validation.slug")
     }
 }
 

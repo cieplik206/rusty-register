@@ -1,5 +1,5 @@
 use crate::http::handlers::rest::{Op, handle};
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{LimitBody, Throttle};
 use laravel::prelude::*;
 
 pub fn routes(route: &mut Router) {
@@ -89,6 +89,48 @@ pub fn routes(route: &mut Router) {
             });
             route.patch("/admin/products/{product_id}/prices", async |request: Request| {
                 handle(request, Op::Price).await
+            });
+            route.post("/admin/products", async |request: Request| {
+                handle(request, Op::CreateProduct).await
+            });
+            route.patch("/admin/products/{product_id}", async |request: Request| {
+                handle(request, Op::UpdateProduct).await
+            });
+            route.post("/admin/products/{product_id}/variants", async |request: Request| {
+                handle(request, Op::CreateVariants).await
+            });
+            route.put("/admin/products/{product_id}/categories", async |request: Request| {
+                handle(request, Op::SetCategories).await
+            });
+            route.put("/admin/products/{product_id}/visibility", async |request: Request| {
+                handle(request, Op::SetVisibility).await
+            });
+            route
+                .post("/admin/products/{product_id}/images", async |request: Request| {
+                    handle(request, Op::AddImage).await
+                })
+                .middleware(LimitBody::megabytes(12));
+            route.put("/admin/products/{product_id}/images", async |request: Request| {
+                handle(request, Op::ArrangeImages).await
+            });
+            route.get("/admin/categories", async |request: Request| {
+                handle(request, Op::ListCategories).await
+            });
+            route.get("/admin/attribute-families", async |request: Request| {
+                handle(request, Op::ListFamilies).await
+            });
+            route.get(
+                "/admin/attribute-families/{family_id}/attributes",
+                async |request: Request| handle(request, Op::ListFamilyAttributes).await,
+            );
+            route.post("/admin/attributes/{attribute_id}/options", async |request: Request| {
+                handle(request, Op::CreateOption).await
+            });
+            route.get("/admin/tax-categories", async |request: Request| {
+                handle(request, Op::ListTaxCategories).await
+            });
+            route.get("/admin/customer-groups", async |request: Request| {
+                handle(request, Op::ListCustomerGroups).await
             });
             route.get("/admin/orders/{order_id}/returns", async |request: Request| {
                 handle(request, Op::ListReturns).await
