@@ -10,33 +10,22 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use laravel::axum::http::Method;
-use laravel::http::client;
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
-use laravel::time::ToSpan;
 use md5::{Digest, Md5};
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
 use super::{
-    BoxFuture, DefaultDisk, FilesystemOperationFailed, Image, ImageDisk, RemoteImages, UnprocessableImage,
-    UnreadableImage, registry, report_throttled,
+    DefaultDisk, FilesystemOperationFailed, Image, ImageDisk, UnprocessableImage, UnreadableImage, registry,
+    report_throttled,
 };
 use crate::models::product::ProductImage;
-use crate::models::user::Admin;
 use crate::support::core::{self, RequestInfo, config, sanitizer};
 use crate::support::php;
 
-/// `ImageCacheController::BAGISTO_LOGO`.
-const BAGISTO_LOGO: &str = "https://updates.bagisto.com/bagisto.png";
-
-/// `LOGO_UNREACHABLE_KEY`: the cache key remembering that the Bagisto logo could not be fetched.
-const LOGO_UNREACHABLE_KEY: &str = "imagecache.logo-unreachable";
-
-/// `LOGO_RETRY_MINUTES`.
-const LOGO_RETRY_MINUTES: i64 = 10;
-
-/// `FETCH_TIMEOUT`: seconds a remote fetch may wait.
-const FETCH_TIMEOUT: i64 = 3;
+/// The logo the package ships. Bagisto fetches its own from `updates.bagisto.com`, along with the
+/// installer admin's name and email, so a panel there depends on that host.
+const DEFAULT_LOGO: &[u8] = include_bytes!("default-logo.png");
 
 /// `SERVABLE_MIME_TYPES`: the image types the cache serves.
 const SERVABLE_MIME_TYPES: [&str; 9] = [
@@ -60,9 +49,6 @@ const PROCESSABLE_MIME_TYPES: [&str; 6] = [
     "image/png",
     "image/webp",
 ];
-
-/// `InstalledPackages::PACKAGES_PATH`.
-const PACKAGES_PATH: &str = "packages/Webkul";
 
 /// The `imagecache` route: answers `GET {route}/{template}/{filename}` under every path the image
 /// cache booted with, the filename matching `[ \w\.\/\-\@\(\)\=]+`.
@@ -104,7 +90,7 @@ pub async fn get_response(request: &Request, template: &str, filename: &str) -> 
     let response = match template.to_lowercase().as_str() {
         "original" => controller.get_original(request, filename).await,
         "download" => controller.get_download(request, filename).await,
-        "logo" => controller.get_logo(request).await,
+        "logo" => controller.build_response(request, DEFAULT_LOGO.to_vec()),
         _ => controller.get_image(request, template, filename).await,
     };
 
@@ -186,28 +172,6 @@ impl Controller<'_> {
             return Err(laravel::abort_with(404, "Image variant is not prepared."));
         }
         self.build_response(request, disk.get(&path).await?.to_vec())
-    }
-
-    /// `getLogo()`: the Bagisto logo from the update server, remembering a failed fetch for a while.
-    async fn get_logo(&self, request: &Request) -> laravel::Result<Response> {
-        if laravel::cache::has(LOGO_UNREACHABLE_KEY).await? {
-            return Err(laravel::abort_with(404, "Unable to fetch logo."));
-        }
-
-        let fetched = async {
-            let content = remote_images().await.fetch_from_url(&logo_url().await?).await?;
-
-            self.build_response(request, content)
-        };
-
-        match fetched.await {
-            Ok(response) => Ok(response),
-            Err(_) => {
-                laravel::cache::put(LOGO_UNREACHABLE_KEY, true, LOGO_RETRY_MINUTES.minutes()).await?;
-
-                Err(laravel::abort_with(404, "Unable to fetch logo."))
-            }
-        }
     }
 
     /// `getOriginal($filename)`: the image without any transformations.
@@ -584,100 +548,4 @@ async fn image_disk() -> Arc<dyn ImageDisk> {
         Ok(disk) => Arc::from(disk),
         Err(_) => Arc::new(DefaultDisk),
     }
-}
-
-/// Where the logo is fetched from, as the application binds it.
-async fn remote_images() -> Arc<dyn RemoteImages> {
-    match laravel::resolve::<dyn RemoteImages>().await {
-        Ok(remote) => Arc::from(remote),
-        Err(_) => Arc::new(HttpRemoteImages),
-    }
-}
-
-/// `getLogoUrl()`: the logo url, naming the packages this installation runs.
-async fn logo_url() -> laravel::Result<String> {
-    let packages = installed_packages().await;
-
-    if packages.is_empty() {
-        return Ok(BAGISTO_LOGO.to_owned());
-    }
-
-    let separator = if BAGISTO_LOGO.contains('?') { '&' } else { '?' };
-    let query = php::http_build_query(&Map::from_iter([("modules".to_owned(), json!(packages))]));
-
-    Ok(format!("{BAGISTO_LOGO}{separator}{query}"))
-}
-
-/// `InstalledPackages::all()`: the identifier of every package under `packages/Webkul`, its
-/// composer name or else its directory name, sorted.
-async fn installed_packages() -> Vec<String> {
-    let path = laravel::config().app.base_path.join(PACKAGES_PATH);
-
-    let Ok(mut entries) = tokio::fs::read_dir(&path).await else {
-        return Vec::new();
-    };
-
-    let mut packages = Vec::new();
-
-    while let Ok(Some(entry)) = entries.next_entry().await {
-        let directory = entry.file_name().to_string_lossy().into_owned();
-
-        if directory.starts_with('.') || !entry.path().is_dir() {
-            continue;
-        }
-
-        let name = tokio::fs::read_to_string(entry.path().join("composer.json"))
-            .await
-            .ok()
-            .and_then(|manifest| serde_json::from_str::<Value>(&manifest).ok())
-            .and_then(|manifest| manifest["name"].as_str().map(|name| name.trim().to_owned()))
-            .filter(|name| !name.is_empty());
-
-        packages.push(name.unwrap_or(directory));
-    }
-
-    packages.sort();
-
-    packages
-}
-
-/// The logo fetched over HTTP, as `fetchFromUrl` does with `file_get_contents`.
-pub struct HttpRemoteImages;
-
-impl RemoteImages for HttpRemoteImages {
-    fn fetch_from_url<'a>(&'a self, url: &'a str) -> BoxFuture<'a, laravel::Result<Vec<u8>>> {
-        Box::pin(async move {
-            let mut headers = vec![
-                ("Accept-language".to_owned(), "en".to_owned()),
-                ("Domain".to_owned(), laravel::config().app.url.clone()),
-            ];
-            headers.extend(admin_headers().await?);
-            headers.push((
-                "User-Agent".to_owned(),
-                "Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/97.0.4692.71 Safari/537.36"
-                    .to_owned(),
-            ));
-
-            let response = client::get(url)
-                .headers(headers)
-                .timeout(FETCH_TIMEOUT.seconds())
-                .await
-                .and_then(client::Response::ensure_successful)
-                .map_err(|_| laravel::Error::msg(format!("Unable to fetch from URL: {url}")))?;
-
-            Ok(response.bytes().to_vec())
-        })
-    }
-}
-
-/// `getAdminHeaders()`: the installer's admin, the lowest id, url encoded.
-async fn admin_headers() -> laravel::Result<Vec<(String, String)>> {
-    let Some(admin) = Admin::query().order_by(Admin::id).first().await? else {
-        return Ok(Vec::new());
-    };
-
-    Ok(vec![
-        ("Admin-Name".to_owned(), php::rawurlencode(&admin.name)),
-        ("Admin-Email".to_owned(), php::rawurlencode(&admin.email)),
-    ])
 }

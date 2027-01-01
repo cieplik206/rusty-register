@@ -426,7 +426,7 @@ import IncludeSalesAddress from '../../../../admin/screens/sales/address/Partial
                                 </p>
 
                                 <p class="text-gray-600 dark:text-gray-300">
-                                    {{ $core.formatBasePrice(($page.props.refund?.order)?.base_shipping_amount) }}
+                                    {{ $core.formatBasePrice(['including_tax', 'both'].includes($core.getConfigData('sales.taxes.sales.display_shipping_amount') as string) ? ($page.props.refund?.order)?.base_shipping_amount_incl_tax : ($page.props.refund?.order)?.base_shipping_amount) }}
                                 </p>
                             </div>
                         </div>

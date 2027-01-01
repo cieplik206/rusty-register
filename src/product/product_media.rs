@@ -7,6 +7,7 @@ use laravel::db::{self, Values, col};
 use laravel::http::client::Attachment;
 use laravel::storage;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 use super::media_variants;
 use crate::models::product::Product;
@@ -53,7 +54,12 @@ pub async fn upload(table: &str, data: &MediaData, product: &Product, upload_fil
 
         let id = match file {
             MediaFile::Upload(file) => {
+                let checksum = hex::encode(Sha256::digest(file.read(&laravel::config().app.base_path).await?));
                 let path = store_uploaded_file(file, product, meta, table == "product_images").await?;
+                let columns = |values: Values| match table {
+                    "product_images" => values.set("sha256", checksum),
+                    _ => values,
+                };
 
                 let existing = match key.parse::<u32>() {
                     Ok(id) if previous_ids.contains(&id) => db::table(table)
@@ -74,7 +80,7 @@ pub async fn upload(table: &str, data: &MediaData, product: &Product, upload_fil
 
                         db::table(table)
                             .filter(col("id").eq(id))
-                            .update(Values::new().set("path", path).set("position", position))
+                            .update(columns(Values::new().set("path", path).set("position", position)))
                             .await?;
 
                         id
@@ -82,11 +88,13 @@ pub async fn upload(table: &str, data: &MediaData, product: &Product, upload_fil
                     None => {
                         let id = db::table(table)
                             .insert_get_id(
-                                Values::new()
-                                    .set("type", upload_file_type)
-                                    .set("path", path)
-                                    .set("product_id", product.id)
-                                    .set("position", position),
+                                columns(
+                                    Values::new()
+                                        .set("type", upload_file_type)
+                                        .set("path", path)
+                                        .set("product_id", product.id)
+                                        .set("position", position),
+                                ),
                                 "id",
                             )
                             .await?;

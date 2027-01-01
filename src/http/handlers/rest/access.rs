@@ -4,6 +4,8 @@ use subtle::ConstantTimeEq;
 
 pub(super) const SCOPES: &[&str] = &[
     "products:read",
+    "products:write",
+    "media:write",
     "prices:write",
     "returns:write",
     "orders:read",

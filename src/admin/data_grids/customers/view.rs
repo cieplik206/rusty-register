@@ -252,7 +252,7 @@ impl Grid for InvoiceDataGrid {
             )]);
 
         grid.add_filter("increment_id", "invoices.increment_id");
-        grid.add_filter("created_at", "orders.created_at");
+        grid.add_filter("created_at", "invoices.created_at");
         grid.add_filter("base_grand_total", "invoices.base_grand_total");
 
         query

@@ -442,6 +442,7 @@
                     "notify-customer": "Уведомить клиента",
                     "order-date": "Дата заказа",
                     "order-information": "Информация о заказе",
+                    "order-items": "Товары заказа",
                     "order-status": "Статус заказа",
                     "payment-and-shipping": "Оплата и доставка",
                     "payment-method": "Способ оплаты",

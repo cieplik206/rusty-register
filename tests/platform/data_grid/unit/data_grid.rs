@@ -683,9 +683,10 @@ async fn should_filter_a_datetime_column_by_a_range_that_carries_times(_app: App
     })
     .await?;
 
+    // The range is on the clock of the application, five and a half hours ahead of UTC.
     let payload = run_fixture_grid(
         &batch,
-        json!({ "filters": { "created_at": [["2024-05-01 07:00:00", "2024-05-01 12:00:00"]] } }),
+        json!({ "filters": { "created_at": [["2024-05-01 13:00:00", "2024-05-01 14:00:00"]] } }),
     )
     .await?;
 

@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "Rusty Register • API sprzedaży i stanów",
-    "version": "1.1.0-rc.2",
+    "title": "Rusty Register • API sprzedaży, stanów i katalogu",
+    "version": "1.2.0-rc.1",
     "description": "REST API v1 dla jednego kanału w żądaniu. Wymaga RR_API_ENABLED. RR_API_SHOP uruchamia zakupy gości, RR_API_WRITES zezwala na zapisy administracyjne. Operacje administracyjne wymagają klienta przypisanego do kanału. Klucz Idempotency-Key obowiązuje co najmniej 48 godzin. Ponowienie wymaga tych samych parametrów, treści i wersji. Referencje dokumentów i ruchów są trwałe w obrębie klienta i kanału. Kwoty w jednostkach najmniejszych z podaną skalą. Kursor wygasa po 30 dniach. Przy wdrożeniu uruchom migracje. Zarejestruj klienta poleceniem rest:client --name IDENTYFIKATOR --channel KANAŁ --sha256 SKRÓT --scopes orders:read,changes:read --days 30. Przekaż szesnastkowy SHA-256 losowego sekretu wygenerowanego z co najmniej 32 bajtów. Użyj --revoke zamiast --sha256 do cofnięcia dostępu i unieważnienia tokenów. Utrzymuj harmonogram zadań dla rest:prune i rest:deliver. Jeden opcjonalny odbiorca HTTPS na instalację wymaga RR_API_WEBHOOK_URL, RR_API_WEBHOOK_CHANNEL, RR_API_WEBHOOK_SECRET oraz RR_API_WEBHOOK_FROM w formacie RFC 3339. Ponów wyczerpaną dostawę przez rest:deliver --retry NUMER_ZDARZENIA bez prefiksu evt_. Rozszerzenia odpowiedzi wymagają expand=direct. Po utracie odpowiedzi pobierz operations po referencji i odczytaj zasób. 409 i 412 wymagają odświeżenia, 5xx lub brak odpowiedzi oznaczają nieznany wynik. Czasy RFC 3339."
   },
   "servers": [
@@ -4071,7 +4071,7 @@
             }
           }
         },
-        "description": "Tylko klient i kanał polecenia. Wymaga inventory:read dla stanu, products:read dla cen lub orders:read dla sprzedaży. 404 nie wyklucza trwającego zapisu."
+        "description": "Tylko klient i kanał polecenia. Wymaga inventory:read dla stanu, products:read dla cen i katalogu lub orders:read dla sprzedaży. 404 nie wyklucza trwającego zapisu."
       }
     },
     "/admin/orders/{order_id}/preparations": {
@@ -4450,12 +4450,129 @@
           "products:read"
         ],
         "description": "Filtry dokładne jako ciągi znaków. Zachowaj zera początkowe. Kontynuuj do next_cursor=null."
+      },
+      "post": {
+        "operationId": "createProduct",
+        "summary": "Nowa karta produktu",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "products:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "201": {
+            "description": "Karta utworzona",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "Location": {
+                "description": "Ścieżka odczytu karty",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReceipt"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "products:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          }
+        },
+        "description": "Tworzy kartę w kanale żądania, domyślnie wycofaną ze sprzedaży, razem z podanymi wariantami. Każdy produkt ze stanem dostaje pustą pozycję magazynową w aktywnych źródłach kanału. Cena wymaga także prices:write. SKU, które istnieje, zwraca 409 sku_exists z ID i rewizją produktu. active=true bez danych obowiązkowych zwraca 409 product_incomplete. Wymaga Idempotency-Key i reference. Powtórzone polecenie zwraca pierwszą odpowiedź."
       }
     },
     "/admin/products/{product_id}": {
       "get": {
         "operationId": "showAdminProduct",
-        "summary": "Weryfikacja produktu i cen w indeksie",
+        "summary": "Produkt, cena w indeksie i pełna karta",
         "tags": [
           "Admin"
         ],
@@ -4486,6 +4603,17 @@
               "type": "string"
             },
             "in": "path"
+          },
+          {
+            "name": "expand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct"
+              ]
+            }
           }
         ],
         "responses": {
@@ -4532,7 +4660,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductSnapshot"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProductSnapshot"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProductDetail"
+                    }
+                  ]
                 }
               }
             }
@@ -4541,13 +4676,133 @@
         "x-required-scopes": [
           "products:read"
         ],
-        "description": "Odczyt w kanale, również dla nieaktywnych produktów."
+        "description": "Odczyt w kanale, również dla nieaktywnych produktów. expand=direct dodaje treści w językach, atrybuty, kategorie, zdjęcia, ceny grup i warianty."
+      },
+      "patch": {
+        "operationId": "updateProductContent",
+        "summary": "Treści i atrybuty",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "products:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^prod_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Produkt po zapisie",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReceipt"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "products:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentUpdate"
+              }
+            }
+          }
+        },
+        "description": "Zmienia tylko podane pola karty lub wariantu. HTML przechodzi przez filtr. Zmiana url_key zakłada przekierowanie 301. Stawka VAT karty configurable obejmuje jej warianty. SKU, ceny i widoczność mają osobne zasady. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Produkt kilku kanałów zwraca 409 shared_product."
       }
     },
     "/admin/products/{product_id}/prices": {
       "patch": {
         "operationId": "updatePrices",
-        "summary": "Cena i okres promocji",
+        "summary": "Cena, okres promocji, ceny grup i ilości",
         "tags": [
           "Admin"
         ],
@@ -4662,7 +4917,7 @@
             }
           }
         },
-        "description": "Tylko simple, virtual lub downloadable przypisane do jednego kanału. price_minor w walucie bazowej. Brak special_minor zachowuje promocję, null usuwa, liczba zastępuje ją wraz z okresem. Aktualizacja indeksów i zlecenie indeksacji wyszukiwania. Bez zmiany zamówień, płatności i stanów. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
+        "description": "Tylko simple, virtual lub downloadable przypisane do jednego kanału, także wariant. price_minor w walucie bazowej. Brak special_minor zachowuje promocję, null usuwa, liczba zastępuje ją wraz z okresem. tier_prices zastępuje cały zestaw cen grup i ilości. Aktualizacja indeksów i historii najniższej ceny oraz zlecenie indeksacji wyszukiwania. Bez zmiany zamówień, płatności i stanów. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
       }
     },
     "/admin/orders/{order_id}/returns": {
@@ -5025,6 +5280,1312 @@
         },
         "description": "Zwiększa stan w źródle wydania. Wymaga aktualnej wersji pozycji i puli, wydanej pozycji prostej oraz ilości pozostałej na zgłoszeniu. Bez wypłaty i rezerwacji. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Potwierdzenie przez GET operations?reference= oraz GET zasobu."
       }
+    },
+    "/admin/products/{product_id}/variants": {
+      "post": {
+        "operationId": "createVariants",
+        "summary": "Nowe warianty karty",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "products:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^prod_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "201": {
+            "description": "Karta z nowymi wariantami",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "Location": {
+                "description": "Ścieżka odczytu karty",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReceipt"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "products:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariantsInput"
+              }
+            }
+          }
+        },
+        "description": "Dodaje warianty karty configurable. Cena wymaga także prices:write. Zajęte SKU zwraca 409 sku_exists, zajęty zestaw opcji 409 variant_exists, oba z ID i rewizją. Wariant wycofany nadal zajmuje swój zestaw opcji, przywróć go przez visibility. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Produkt kilku kanałów zwraca 409 shared_product."
+      }
+    },
+    "/admin/products/{product_id}/categories": {
+      "put": {
+        "operationId": "setProductCategories",
+        "summary": "Kategorie karty",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "products:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^prod_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Produkt po zapisie",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReceipt"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "products:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryAssignment"
+              }
+            }
+          }
+        },
+        "description": "Pełny zestaw kategorii z drzewa kanału. Pusta lista usuwa przypisania. Wariant zwraca 409 card_required. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Produkt kilku kanałów zwraca 409 shared_product."
+      }
+    },
+    "/admin/products/{product_id}/visibility": {
+      "put": {
+        "operationId": "setProductVisibility",
+        "summary": "Wycofanie i przywrócenie",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "products:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^prod_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Produkt po zapisie",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReceipt"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "products:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisibilityUpdate"
+              }
+            }
+          }
+        },
+        "description": "active=false wycofuje kartę lub wariant ze sprzedaży. Zamówienia, ID, zdjęcia i stany zostają. active=true wymaga kompletu danych obowiązkowych, inaczej 409 product_incomplete. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Produkt kilku kanałów zwraca 409 shared_product."
+      }
+    },
+    "/admin/products/{product_id}/images": {
+      "post": {
+        "operationId": "addProductImage",
+        "summary": "Dodanie zdjęcia",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "media:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^prod_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Karta ma już ten plik",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Zdjęcie dodane",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageReceipt"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "media:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageInput"
+              }
+            }
+          }
+        },
+        "description": "Żądanie do 12 MiB. Ten sam plik na tej samej karcie nie tworzy drugiego zdjęcia, odpowiedź 200 wskazuje istniejące. Pomniejszone wersje powstają w tle. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Produkt kilku kanałów zwraca 409 shared_product."
+      },
+      "put": {
+        "operationId": "arrangeProductImages",
+        "summary": "Kolejność i usuwanie zdjęć",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "media:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^prod_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Zdjęcia po zapisie",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageList"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "media:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageOrder"
+              }
+            }
+          }
+        },
+        "description": "Pełna lista zdjęć w docelowej kolejności. Zdjęcie pominięte zostaje usunięte. Wymaga Idempotency-Key, reference i expected_revision. Ponawiaj z identycznym żądaniem. Produkt kilku kanałów zwraca 409 shared_product."
+      }
+    },
+    "/admin/categories": {
+      "get": {
+        "operationId": "listCategories",
+        "summary": "Kategorie kanału",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "200": {
+            "description": "Strona kategorii",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryPage"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read"
+        ],
+        "description": "Drzewo kategorii kanału jako lista według ID. Kontynuuj do next_cursor=null."
+      }
+    },
+    "/admin/attribute-families": {
+      "get": {
+        "operationId": "listAttributeFamilies",
+        "summary": "Rodziny atrybutów",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "200": {
+            "description": "Strona rodzin",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyPage"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read"
+        ],
+        "description": "Rodzina wyznacza atrybuty karty. Kontynuuj do next_cursor=null."
+      }
+    },
+    "/admin/attribute-families/{family_id}/attributes": {
+      "get": {
+        "operationId": "listFamilyAttributes",
+        "summary": "Atrybuty rodziny z opcjami",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "family_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^fam_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "200": {
+            "description": "Strona atrybutów",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributePage"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read"
+        ],
+        "description": "Typ, wymagalność i opcje każdego atrybutu rodziny. Kontynuuj do next_cursor=null."
+      }
+    },
+    "/admin/attributes/{attribute_id}/options": {
+      "post": {
+        "operationId": "createAttributeOption",
+        "summary": "Nowa opcja atrybutu",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read",
+              "products:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "description": "Stały klucz jednego zamiaru do ponowień przez 48 godzin."
+          },
+          {
+            "name": "attribute_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^attr_[1-9][0-9]*$"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "201": {
+            "description": "Opcja dodana",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptionReceipt"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read",
+          "products:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionInput"
+              }
+            }
+          }
+        },
+        "description": "Opcje są wspólne dla wszystkich kanałów, operacja tylko je dodaje. Istniejąca nazwa, bez względu na wielkość liter, zwraca 409 option_exists z ID. Atrybut bez opcji zwraca 409 attribute_without_options. Wymaga Idempotency-Key i reference."
+      }
+    },
+    "/admin/tax-categories": {
+      "get": {
+        "operationId": "listTaxCategories",
+        "summary": "Stawki VAT",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "200": {
+            "description": "Strona stawek",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryPage"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read"
+        ],
+        "description": "Wartości dla tax_category_id. Kontynuuj do next_cursor=null."
+      }
+    },
+    "/admin/customer-groups": {
+      "get": {
+        "operationId": "listCustomerGroups",
+        "summary": "Grupy klientów",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminBearer": [
+              "products:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Channel",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "description": "Kod kanału zweryfikowany z uprawnieniami klienta."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "200": {
+            "description": "Strona grup",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identyfikator bieżącego żądania",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryPage"
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "products:read"
+        ],
+        "description": "Wartości dla group_id w cenach. Kontynuuj do next_cursor=null."
+      }
     }
   },
   "components": {
@@ -5052,7 +6613,9 @@
               "changes:read": "Strumień zmian",
               "products:read": "Odczyt katalogu kanału, cen i indeksów grup",
               "prices:write": "Zmiana ceny bazowej i promocji",
-              "returns:write": "Zapis decyzji i przyjęć zwrotu"
+              "returns:write": "Zapis decyzji i przyjęć zwrotu",
+              "products:write": "Karty, warianty, treści, kategorie, opcje i widoczność",
+              "media:write": "Zdjęcia kart"
             }
           }
         }
@@ -5118,7 +6681,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. historical_order i unknown_origin oznaczają zamówienie zaimportowane lub bez potwierdzonego pochodzenia, którego integracja nie może realizować. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność."
+            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. historical_order i unknown_origin oznaczają zamówienie zaimportowane lub bez potwierdzonego pochodzenia, którego integracja nie może realizować. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność. sku_exists, variant_exists i option_exists podają istniejący zasób w existing. sku_unavailable oznacza SKU zajęte w innym kanale. product_incomplete wymienia w errors brakujące dane. shared_product oznacza produkt kilku kanałów."
           },
           "detail": {
             "type": "string",
@@ -5164,6 +6727,45 @@
           },
           "quote": {
             "$ref": "#/components/schemas/Quote"
+          },
+          "existing": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "variant_id": {
+                "type": "string",
+                "pattern": "^var_[1-9][0-9]*$"
+              },
+              "parent_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^prod_[1-9][0-9]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sku": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "description": "Zasób, który już istnieje. Przy sku_exists i variant_exists produkt z rewizją do dalszej aktualizacji, przy option_exists opcja."
           }
         },
         "examples": [
@@ -9531,7 +11133,8 @@
         "additionalProperties": false,
         "properties": {
           "kind": {
-            "type": "string"
+            "type": "string",
+            "description": "Katalog: products, variants, contents, categories, visibility, images, options, prices. Magazyn: counts, movements. Sprzedaż: return_decisions, restocks, invoices, preparations, fulfillment, shipments, cancellations."
           },
           "reference": {
             "type": "string"
@@ -9556,6 +11159,18 @@
               },
               {
                 "$ref": "#/components/schemas/ProductSnapshot"
+              },
+              {
+                "$ref": "#/components/schemas/ProductReceipt"
+              },
+              {
+                "$ref": "#/components/schemas/ImageReceipt"
+              },
+              {
+                "$ref": "#/components/schemas/ImageList"
+              },
+              {
+                "$ref": "#/components/schemas/OptionReceipt"
               }
             ]
           },
@@ -10257,6 +11872,14 @@
           "special_to": {
             "type": "string",
             "format": "date"
+          },
+          "tier_prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierPrice"
+            },
+            "maxItems": 100,
+            "description": "Pełny zestaw cen grup i ilości. Brak pola zostawia go bez zmian, pusta lista usuwa."
           }
         },
         "required": [
@@ -10274,6 +11897,24 @@
             "special_minor": 7500,
             "special_from": "2026-12-01",
             "special_to": "2026-12-31"
+          },
+          {
+            "expected_revision": 5,
+            "reference": "price-2",
+            "currency": "PLN",
+            "price_minor": 12500,
+            "tier_prices": [
+              {
+                "group_id": null,
+                "qty": 3,
+                "discount_percent": 5
+              },
+              {
+                "group_id": 3,
+                "qty": 1,
+                "price_minor": 9900
+              }
+            ]
           }
         ],
         "dependentRequired": {
@@ -10765,6 +12406,1612 @@
           }
         },
         "description": "Dostawa wybrana przy zakupie. carrier jest kodem przewoźnika zarejestrowanego w sklepie, title nazwą usługi pokazaną kupującemu. expected_on jest obiecaną datą dostawy, a null oznacza, że sklep jej nie zapisał."
+      },
+      "AttributeValue": {
+        "description": "Postać zależy od typu atrybutu: tekst, true lub false, opt_… dla select, lista opt_… dla multiselect i checkbox, liczba całkowita w jednostkach najmniejszych dla price, RRRR-MM-DD dla date, RFC 3339 dla datetime. null usuwa wartość nieobowiązkową.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^opt_[1-9][0-9]*$"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "ProductReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^prod_[1-9][0-9]*$"
+          },
+          "variant_id": {
+            "type": "string",
+            "pattern": "^var_[1-9][0-9]*$"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^prod_[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sku": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "visible_individually": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductReceipt"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "variant_id",
+          "parent_id",
+          "sku",
+          "type",
+          "active",
+          "visible_individually",
+          "revision"
+        ],
+        "description": "Stan produktu po zapisie. variants występuje po utworzeniu karty lub wariantów i zawiera tylko nowo utworzone."
+      },
+      "VariantInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 127,
+            "pattern": "^[\\p{L}\\p{M}\\p{N}]+(-[\\p{L}\\p{M}\\p{N}]+)*$",
+            "description": "Litery i cyfry rozdzielone pojedynczym myślnikiem. Zera początkowe zostają."
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^opt_[1-9][0-9]*$"
+            },
+            "description": "Kod super atrybutu i wybrana opcja."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttributeValue"
+            },
+            "description": "Kod atrybutu i jego wartość. Tylko atrybuty z writable=true i localized=false."
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/components/schemas/AttributeValue"
+              }
+            },
+            "description": "Kod języka kanału, w nim kod atrybutu z localized=true i wartość."
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "sku",
+          "options"
+        ],
+        "description": "options podaje opcję każdego super atrybutu karty. Brakujące teksty i pozostałe pola obowiązkowe są kopiowane z karty, url_key przyjmuje wartość SKU, waga 0."
+      },
+      "ProductInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 127,
+            "pattern": "^[\\p{L}\\p{M}\\p{N}]+(-[\\p{L}\\p{M}\\p{N}]+)*$",
+            "description": "Litery i cyfry rozdzielone pojedynczym myślnikiem. Zera początkowe zostają."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "virtual",
+              "configurable"
+            ]
+          },
+          "family_id": {
+            "type": "string",
+            "pattern": "^fam_[1-9][0-9]*$"
+          },
+          "super_attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Kody atrybutów z configurable=true. Wymagane dla configurable, niedozwolone dla pozostałych."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttributeValue"
+            },
+            "description": "Kod atrybutu i jego wartość. Tylko atrybuty z writable=true i localized=false."
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/components/schemas/AttributeValue"
+              }
+            },
+            "description": "Kod języka kanału, w nim kod atrybutu z localized=true i wartość."
+          },
+          "tax_category_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^cat_[1-9][0-9]*$"
+            },
+            "maxItems": 200
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "Waluta bazowa kanału. Wymagana, gdy polecenie podaje cenę."
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999,
+            "description": "Niedozwolone dla configurable, cenę mają jego warianty. Wymaga prices:write."
+          },
+          "active": {
+            "type": "boolean",
+            "default": false
+          },
+          "visible_individually": {
+            "type": "boolean",
+            "default": true
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariantInput"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "reference",
+          "sku",
+          "type",
+          "family_id"
+        ],
+        "examples": [
+          {
+            "reference": "card-0007",
+            "sku": "0007-A",
+            "type": "simple",
+            "family_id": "fam_1",
+            "translations": {
+              "pl": {
+                "name": "Lampa biurkowa",
+                "url_key": "lampa-biurkowa",
+                "short_description": "<p>Lampa na biurko.</p>",
+                "description": "<p>Lampa z regulacją.</p>"
+              }
+            },
+            "attributes": {
+              "weight": "1.2",
+              "color": "opt_3"
+            },
+            "category_ids": [
+              "cat_4"
+            ],
+            "tax_category_id": 1,
+            "currency": "PLN",
+            "price_minor": 12500,
+            "active": false
+          },
+          {
+            "reference": "card-shirt",
+            "sku": "SHIRT",
+            "type": "configurable",
+            "family_id": "fam_1",
+            "super_attributes": [
+              "size"
+            ],
+            "translations": {
+              "pl": {
+                "name": "Koszulka",
+                "url_key": "koszulka",
+                "short_description": "<p>Koszulka.</p>",
+                "description": "<p>Koszulka z bawełny.</p>"
+              }
+            },
+            "currency": "PLN",
+            "variants": [
+              {
+                "sku": "SHIRT-S",
+                "options": {
+                  "size": "opt_6"
+                },
+                "price_minor": 4900
+              }
+            ]
+          }
+        ]
+      },
+      "VariantsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariantInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "variants"
+        ],
+        "examples": [
+          {
+            "expected_revision": 9,
+            "reference": "shirt-m",
+            "currency": "PLN",
+            "variants": [
+              {
+                "sku": "SHIRT-M",
+                "options": {
+                  "size": "opt_7"
+                },
+                "price_minor": 4900
+              }
+            ]
+          }
+        ]
+      },
+      "ContentUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttributeValue"
+            },
+            "description": "Kod atrybutu i jego wartość. Tylko atrybuty z writable=true i localized=false."
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/components/schemas/AttributeValue"
+              }
+            },
+            "description": "Kod języka kanału, w nim kod atrybutu z localized=true i wartość."
+          },
+          "tax_category_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference"
+        ],
+        "description": "Co najmniej jedna zmiana. Pola pominięte zostają bez zmian.",
+        "examples": [
+          {
+            "expected_revision": 9,
+            "reference": "text-0007-2",
+            "translations": {
+              "pl": {
+                "name": "Lampa biurkowa LED",
+                "meta_title": "Lampa LED"
+              }
+            },
+            "attributes": {
+              "featured": true,
+              "product_number": null
+            }
+          }
+        ]
+      },
+      "CategoryAssignment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^cat_[1-9][0-9]*$"
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "category_ids"
+        ],
+        "examples": [
+          {
+            "expected_revision": 9,
+            "reference": "cat-0007-2",
+            "category_ids": [
+              "cat_4",
+              "cat_9"
+            ]
+          }
+        ]
+      },
+      "VisibilityUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "visible_individually": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "active"
+        ],
+        "examples": [
+          {
+            "expected_revision": 9,
+            "reference": "withdraw-0007",
+            "active": false
+          }
+        ]
+      },
+      "ImageInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "content_base64": {
+            "type": "string",
+            "minLength": 1,
+            "contentEncoding": "base64",
+            "description": "Plik JPEG, PNG, WebP lub BMP do 8 MiB, bok do 8192 px, łącznie do 40 mln pikseli."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Skrót zdekodowanego pliku."
+          },
+          "file_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Nazwa bez rozszerzenia, na jej podstawie powstaje adres pliku."
+          },
+          "alt": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Tekst alternatywny dla języka kanału. Języki pominięte zostają bez zmian."
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Miejsce na liście. Brak dodaje na końcu."
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "content_base64",
+          "sha256"
+        ],
+        "examples": [
+          {
+            "expected_revision": 9,
+            "reference": "image-0007-1",
+            "content_base64": "iVBORw0KGgo=",
+            "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+            "file_name": "lampa-biurkowa",
+            "alt": {
+              "pl": "Lampa na biurku"
+            }
+          }
+        ]
+      },
+      "ProductImage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^img_[1-9][0-9]*$"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "sha256",
+          "url",
+          "alt"
+        ],
+        "description": "sha256 jest null dla obrazu zapisanego przed tą wersją, dopóki następne przesłanie nie porówna plików."
+      },
+      "ImageReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductReceipt"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ProductImage"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "false, gdy karta miała już ten plik."
+          }
+        },
+        "required": [
+          "product",
+          "image",
+          "created"
+        ]
+      },
+      "ImageOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^img_[1-9][0-9]*$"
+                },
+                "alt": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 255
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": "Tekst alternatywny dla języka kanału. Języki pominięte zostają bez zmian."
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "expected_revision",
+          "reference",
+          "images"
+        ],
+        "description": "Pełna lista obrazów w docelowej kolejności. Obraz pominięty zostaje usunięty wraz z plikami.",
+        "examples": [
+          {
+            "expected_revision": 11,
+            "reference": "order-0007",
+            "images": [
+              {
+                "id": "img_12"
+              },
+              {
+                "id": "img_10",
+                "alt": {
+                  "pl": "Widok z boku"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "ImageList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductReceipt"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImage"
+            }
+          }
+        },
+        "required": [
+          "product",
+          "images"
+        ]
+      },
+      "TierPrice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null oznacza wszystkie grupy."
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "discount_percent": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          }
+        },
+        "required": [
+          "group_id",
+          "qty"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "price_minor"
+            ]
+          },
+          {
+            "required": [
+              "discount_percent"
+            ]
+          }
+        ],
+        "description": "Cena jednej sztuki albo rabat procentowy od podanej ilości."
+      },
+      "ProductVariant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_id": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "tax_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group_prices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "group_id": {
+                  "type": "integer"
+                },
+                "regular": {
+                  "$ref": "#/components/schemas/Money"
+                },
+                "effective": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              },
+              "required": [
+                "group_id",
+                "regular",
+                "effective"
+              ]
+            }
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^opt_[1-9][0-9]*$"
+            },
+            "description": "Kod super atrybutu i wybrana opcja."
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "variant_id",
+          "sku",
+          "ean",
+          "type",
+          "active",
+          "channel",
+          "revision",
+          "tax_category_id",
+          "price",
+          "special_price",
+          "special_from",
+          "special_to",
+          "group_prices",
+          "options"
+        ]
+      },
+      "ProductDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_id": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "tax_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group_prices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "group_id": {
+                  "type": "integer"
+                },
+                "regular": {
+                  "$ref": "#/components/schemas/Money"
+                },
+                "effective": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              },
+              "required": [
+                "group_id",
+                "regular",
+                "effective"
+              ]
+            }
+          },
+          "family_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^fam_[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visible_individually": {
+            "type": "boolean"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttributeValue"
+            },
+            "description": "Kod atrybutu i jego wartość. Tylko atrybuty z writable=true i localized=false."
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/components/schemas/AttributeValue"
+              }
+            },
+            "description": "Kod języka kanału, w nim kod atrybutu z localized=true i wartość."
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^cat_[1-9][0-9]*$"
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImage"
+            }
+          },
+          "tier_prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierPrice"
+            }
+          },
+          "super_attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^opt_[1-9][0-9]*$"
+            },
+            "description": "Kod super atrybutu i wybrana opcja."
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVariant"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "variant_id",
+          "sku",
+          "ean",
+          "type",
+          "active",
+          "channel",
+          "revision",
+          "tax_category_id",
+          "price",
+          "special_price",
+          "special_from",
+          "special_to",
+          "group_prices",
+          "family_id",
+          "visible_individually",
+          "attributes",
+          "translations",
+          "category_ids",
+          "images",
+          "tier_prices",
+          "super_attributes",
+          "options",
+          "variants"
+        ],
+        "description": "Produkt z expand=direct. attributes i translations zawierają każdy atrybut, który można zapisać, z null przy braku wartości. options ma wartość dla wariantu, super_attributes i variants dla karty."
+      },
+      "Category": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^cat_[1-9][0-9]*$"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cat_[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "slug"
+              ]
+            },
+            "description": "Klucz to kod języka kanału."
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "position",
+          "active",
+          "translations"
+        ],
+        "description": "parent_id null oznacza korzeń drzewa kanału."
+      },
+      "AttributeFamily": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^fam_[1-9][0-9]*$"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "AttributeOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^opt_[1-9][0-9]*$"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "swatch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position",
+          "swatch",
+          "labels"
+        ]
+      },
+      "AttributeDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^attr_[1-9][0-9]*$"
+          },
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "names": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "writable": {
+            "type": "boolean",
+            "description": "false oznacza pole z osobną operacją lub zapisywane tylko w panelu."
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "unique": {
+            "type": "boolean"
+          },
+          "localized": {
+            "type": "boolean",
+            "description": "true oznacza zapis w translations, false w attributes."
+          },
+          "per_channel": {
+            "type": "boolean"
+          },
+          "configurable": {
+            "type": "boolean",
+            "description": "Może być super atrybutem."
+          },
+          "html": {
+            "type": "boolean",
+            "description": "Treść przechodzi przez filtr HTML."
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "swatch_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AttributeOption"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "name",
+          "names",
+          "writable",
+          "required",
+          "unique",
+          "localized",
+          "per_channel",
+          "configurable",
+          "html",
+          "validation",
+          "regex",
+          "swatch_type",
+          "options"
+        ]
+      },
+      "DictionaryEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "OptionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "swatch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Kolor w postaci #rrggbb lub tekst, zależnie od swatch_type."
+          }
+        },
+        "required": [
+          "reference",
+          "name"
+        ],
+        "examples": [
+          {
+            "reference": "option-size-xl",
+            "name": "XL",
+            "labels": {
+              "pl": "XL"
+            }
+          }
+        ]
+      },
+      "OptionReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^opt_[1-9][0-9]*$"
+          },
+          "attribute_id": {
+            "type": "string",
+            "pattern": "^attr_[1-9][0-9]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "swatch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "attribute_id",
+          "name",
+          "position",
+          "swatch",
+          "labels"
+        ]
+      },
+      "CategoryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "FamilyPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributeFamily"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AttributePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributeDefinition"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "DictionaryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryEntry"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
       }
     },
     "responses": {

@@ -15,6 +15,7 @@ use crate::models::sales::{
 use crate::rma::helper as rma;
 use crate::support::core;
 use crate::support::storage;
+use crate::support::translator::trans;
 use crate::support::views::countries::share_countries;
 
 const CONFIGURABLE: &str = "configurable";
@@ -325,16 +326,18 @@ pub async fn order_data(order: &Order) -> laravel::Result<Value> {
     Ok(Value::Object(data))
 }
 
-/// `$invoice->status_label` and `$invoice->status_label_class`.
+/// `$invoice->status_label`, in the panel's language, and `$invoice->status_label_class`.
 fn invoice_status(state: &str) -> (String, &'static str) {
-    match state {
-        Invoice::STATUS_PENDING => ("Pending".to_owned(), "label-pending"),
-        Invoice::STATUS_PENDING_PAYMENT => ("Pending Payment".to_owned(), "label-pending"),
-        Invoice::STATUS_PAID => ("Paid".to_owned(), "label-active"),
-        Invoice::STATUS_OVERDUE => ("Overdue".to_owned(), "label-canceled"),
-        Invoice::STATUS_REFUNDED => ("Refunded".to_owned(), "label-canceled"),
-        other => (other.to_owned(), ""),
-    }
+    let (key, class) = match state {
+        Invoice::STATUS_PENDING => ("invoices.index.datagrid.pending", "label-pending"),
+        Invoice::STATUS_PENDING_PAYMENT => ("orders.view.pending-payment", "label-pending"),
+        Invoice::STATUS_PAID => ("invoices.index.datagrid.paid", "label-active"),
+        Invoice::STATUS_OVERDUE => ("invoices.index.datagrid.overdue", "label-canceled"),
+        Invoice::STATUS_REFUNDED => ("orders.view.refunded", "label-canceled"),
+        other => return (other.to_owned(), ""),
+    };
+
+    (trans(&format!("admin::app.sales.{key}"), &[]), class)
 }
 
 /// The invoice with its `order`, its top-level `items` and its status label.

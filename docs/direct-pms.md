@@ -183,8 +183,10 @@ Po 204 wykonaj np. `GET /api/pms/v1/orders/100042/mail-events/document.available
 |POST `O/return-decisions`|orders:read i returns:write|Decyzja jako osobny wpis w historii. Bez narzucenia przejścia RMA, wypłaty i przyjęcia|
 |POST `O/restocks`|orders:read, returns:write, inventory:adjust|Oddzielne przyjęcie do źródła wydania, proste pozycje vendor_0, kontrola limitów sprawy i wydania|
 |GET `/products?sku=0001-A` lub `/products?ean=…`|products:read|Lista kanału z paginacją, relacją parent_id, variant_id, grupami, VAT i okresem promocji|
-|GET `/products/{product_id}`|products:read|Odczyt bieżącej ceny i indeksów|
-|PATCH `/products/{product_id}/prices`|products:read i prices:write|Ogólny cennik produktu lub wariantu simple, virtual albo downloadable z jednym kanałem|
+|GET `/products/{product_id}`|products:read|Odczyt bieżącej ceny i indeksów, z `expand=direct` cała karta|
+|PATCH `/products/{product_id}/prices`|products:read i prices:write|Cena, promocja oraz ceny grup i ilości produktu lub wariantu simple, virtual albo downloadable z jednym kanałem|
+
+Operacje na kartach opisuje rozdział „P3. Publikowanie katalogu”.
 
 ```json
 {"reference":"restock-42","expected_revision":31,"return_id":"rma_12","return_line_id":"returnline_3","item_id":"itm_3","qty":1,"item_revision":12,"availability_revision":25}
@@ -196,7 +198,85 @@ Po przyjęciu sprawdź historię RMA oraz stan. Nie wysyłaj dodatkowego ruchu m
 {"reference":"price-42","expected_revision":5,"currency":"PLN","price_minor":12500,"special_minor":7500,"special_from":"2026-12-01","special_to":"2026-12-31"}
 ```
 
-Cena musi być dodatnia i w walucie bazowej kanału. Promocja bez `special_minor` pozostaje bez zmian, jawne null usuwa ją, liczba zastępuje ją wraz z okresem. Okresy stosują reguły sklepu. Współdzielone ceny, rodzice złożeni oraz edycja reguł grupowych są poza tym zakresem. Porównaj zapis, `group_prices` właściwej grupy, a po przeliczeniu koszyka kwotę z podatkiem i regułami koszyka. Zapis odświeża indeksy cenowe, płaski indeks produktu, zleca indeksowanie wyszukiwania core i czyści cache stron. Luvu ma osobny indeks Typesense PL/PLN. Weryfikuje zwrócone karty z bieżącą bazą, lecz aktualizacja zakresów i kolejności w Typesense wymaga osobnego `luvu:search:reindex`. Zarządzanie zdjęciami, opisami i kategoriami pozostaje kolejnym etapem.
+Cena musi być dodatnia i w walucie bazowej kanału. Promocja bez `special_minor` pozostaje bez zmian, jawne null usuwa ją, liczba zastępuje ją wraz z okresem. Okresy stosują reguły sklepu. Pole `tier_prices` zastępuje cały zestaw cen grup i ilości, brak pola zostawia go bez zmian. Produkty kilku kanałów i ceny rodziców złożonych są poza tym zakresem. Porównaj zapis, `group_prices` właściwej grupy, a po przeliczeniu koszyka kwotę z podatkiem i regułami koszyka. Zapis odświeża indeksy cenowe, płaski indeks produktu i historię najniższej ceny, zleca indeksowanie wyszukiwania core i czyści cache stron. Luvu ma osobny indeks Typesense PL/PLN. Weryfikuje zwrócone karty z bieżącą bazą, lecz aktualizacja zakresów i kolejności w Typesense wymaga osobnego `luvu:search:reindex`.
+
+## P3. Publikowanie katalogu
+
+System magazynowy zakłada kartę w sklepie, uzupełnia ją i włącza do sprzedaży. Sklep nadaje ID. SKU łączy oba systemy. Zapisuj ID karty i wariantu zwrócone przez sklep razem z ostatnią rewizją.
+
+|Operacja|Zakres|Znaczenie|
+|---|---|---|
+|GET `/categories`|products:read|Drzewo kategorii kanału jako lista z `parent_id`|
+|GET `/attribute-families`, `/attribute-families/{family_id}/attributes`|products:read|Atrybuty karty, ich typy, wymagalność i opcje|
+|GET `/tax-categories`, `/customer-groups`|products:read|Wartości `tax_category_id` oraz `group_id`|
+|POST `/attributes/{attribute_id}/options`|products:read i products:write|Nowa opcja atrybutu|
+|POST `/products`|products:read i products:write, przy cenie także prices:write|Nowa karta, opcjonalnie z wariantami|
+|POST `/products/{product_id}/variants`|jak wyżej|Kolejne warianty karty `configurable`|
+|PATCH `/products/{product_id}`|products:read i products:write|Teksty, atrybuty i stawka VAT karty lub wariantu|
+|PUT `/products/{product_id}/categories`|products:read i products:write|Pełny zestaw kategorii|
+|POST `/products/{product_id}/images`|products:read i media:write|Jedno zdjęcie w treści żądania|
+|PUT `/products/{product_id}/images`|products:read i media:write|Kolejność, teksty alternatywne i usuwanie zdjęć|
+|PUT `/products/{product_id}/visibility`|products:read i products:write|Wycofanie ze sprzedaży i przywrócenie|
+
+### Publikacja karty krok po kroku
+
+1. Pobierz słowniki. Każda lista ma strony, czytaj do `next_cursor=null`. Atrybut z `localized=true` zapisuj w `translations` pod kodem języka, pozostałe w `attributes`. Atrybut z `writable=false` ma osobną operację albo jest zapisywany w panelu.
+2. Dodaj brakujące opcje, na przykład nowy rozmiar.
+3. Utwórz kartę z `active=false`. Karta `configurable` wymaga `super_attributes`. Jej warianty możesz przesłać od razu, do 100 w żądaniu, a resztę dodać następnym poleceniem.
+4. Prześlij zdjęcia, po jednym w żądaniu. Podaj plik w base64 i jego SHA-256. Zdjęcia wariantu wysyłaj na ID wariantu.
+5. Ustaw stan. Nowy wariant ma już pozycję magazynową z ilością 0. Znajdź ją przez `/inventory/items?variant_id=…` i zapisz ilość tak jak w rozdziale Magazyn.
+6. Odczytaj kartę z `expand=direct` i porównaj ją z danymi źródłowymi.
+7. Włącz sprzedaż przez `visibility` z `active=true`.
+
+```json
+{"reference":"card-0007","sku":"0007-A","type":"simple","family_id":"fam_1","translations":{"pl":{"name":"Lampa biurkowa","url_key":"lampa-biurkowa","short_description":"<p>Lampa na biurko.</p>","description":"<p>Lampa z regulacją.</p>"}},"attributes":{"weight":"1.2","color":"opt_3"},"category_ids":["cat_4"],"tax_category_id":1,"currency":"PLN","price_minor":12500}
+```
+
+```json
+{"reference":"shirt-m","expected_revision":9,"currency":"PLN","variants":[{"sku":"SHIRT-M","options":{"size":"opt_7"},"price_minor":4900}]}
+```
+
+Odpowiedź zapisu zawiera `revision`. Użyj jej w następnym poleceniu dla tego samego produktu. Każdy wariant ma własną rewizję. Zmiana wariantu może podnieść także rewizję karty.
+
+### Zasady danych
+
+- SKU składa się z liter i cyfr rozdzielonych pojedynczym myślnikiem, do 127 znaków. SKU i EAN są tekstem, zera początkowe zostają. SKU nie można zmienić.
+- Wariant bez własnych tekstów dostaje nazwę i opisy karty z chwili utworzenia. Jego `url_key` przyjmuje wartość SKU, a waga 0. Późniejsza zmiana tekstów karty nie zmienia wariantów. Stawka VAT karty obejmuje jej warianty.
+- `null` usuwa wartość nieobowiązkową. Pole pominięte zostaje bez zmian.
+- HTML w opisach przechodzi przez filtr. Porównuj treść odczytaną po zapisie, nie wysłaną.
+- Zmiana `url_key` zakłada przekierowanie 301 ze starego adresu.
+- Zdjęcie to JPEG, PNG, WebP lub BMP do 8 MiB, z bokiem do 8192 px i do 40 mln pikseli. Mniejsze wersje powstają w kolejce `media`.
+- Wycofanie nie usuwa produktu. Zostają ID, zamówienia, zdjęcia i stany. Wariantu nie można usunąć przez API. Wycofany wariant nadal zajmuje swoje SKU i zestaw opcji.
+- Produkt przypisany do kilku kanałów zmienia się tylko w panelu. API zwraca `shared_product`, a przy cenie `shared_or_composite_price`.
+
+### Powtórzenie polecenia
+
+|Sytuacja|Wynik|
+|---|---|
+|To samo polecenie z tą samą `reference`|Pierwsza odpowiedź. Nic nie zmienia się drugi raz|
+|Brak odpowiedzi|`GET /operations?reference=…` tym samym klientem. 404 oznacza, że zapisu jeszcze nie ma, ponów identyczne żądanie|
+|Nowe polecenie z istniejącym SKU|409 `sku_exists`. W `existing` jest ID i rewizja, przejdź do aktualizacji|
+|Nowy wariant z zajętym zestawem opcji|409 `variant_exists` z ID i rewizją wariantu|
+|Istniejąca nazwa opcji|409 `option_exists` z ID opcji|
+|Ten sam plik na tej samej karcie|200 i `created=false` z ID istniejącego zdjęcia|
+|Dwa systemy tworzą to samo SKU jednocześnie|Jeden dostaje 201, drugi 409 `sku_exists`|
+
+### Błędy publikacji
+
+|Kod|Reakcja|
+|---|---|
+|`product_revision_changed`|Produkt zmienił się po odczycie. Pobierz go, porównaj i ponów z nową referencją. Aktualna rewizja jest w `current_revision`|
+|`product_incomplete`|Uzupełnij pola wymienione w `errors`. Pola tekstowe są wymagane w domyślnym języku kanału|
+|`url_key_exists`, `attribute_not_unique`|Wartość ma inny produkt lub kategoria. Wybierz inną|
+|`sku_unavailable`|SKU zajmuje produkt innego kanału. Wymaga decyzji w panelu|
+|`invalid_attribute`, `invalid_option`, `invalid_category`, `invalid_family`, `invalid_super_attribute`, `invalid_locale`, `invalid_tax_category`, `invalid_customer_group`|Słownik jest nieaktualny albo wartość ma zły typ. `errors[].pointer` wskazuje pole|
+|`invalid_sku`, `invalid_image`, `unknown_image`|Popraw SKU, plik lub listę zdjęć|
+|`base_currency_required`|Podaj cenę w walucie bazowej kanału|
+|`no_inventory_source`|Kanał nie ma aktywnego magazynu. Ustaw go w panelu|
+|`card_required`|Operacja dotyczy karty, a podano wariant lub kartę innego typu|
+|413|Żądanie jest za duże. Limit to 12 MiB dla zdjęcia i 1 MiB dla pozostałych operacji|
+
+Jedno polecenie zostawia jedną zmianę każdego produktu w `/changes`. Zmiana kategorii, zdjęcia i listy wariantów jest zmianą karty. Zmiany w panelu trafiają do tego samego strumienia.
 
 ## Dowody i granice odbioru
 
@@ -243,6 +323,6 @@ W tej kopii pierwsze lokalne rozwiązanie zależności Cargo zmienia tylko dwa w
 |bagistorust|`cargo test --locked --test customer_links --test staging_password --test storefront_locker` z lokalnym core|15/15|
 |bagistorust|`node --test tests/checkout*.test.mjs`|20/20 wraz z podtestami|
 
-W obu repozytoriach przeszły `cargo fmt --all --check` oraz `git diff --check`. Zweryfikowano lokalne odwołania, unikalność operationId, zadeklarowane zakresy i przykłady schematów w trzech plikach OpenAPI. Porównanie metod i tras REST v1 z routerem wykazało zgodność 45 operacji.
+W obu repozytoriach przeszły `cargo fmt --all --check` oraz `git diff --check`. Zweryfikowano lokalne odwołania, unikalność operationId, zadeklarowane zakresy i przykłady schematów w trzech plikach OpenAPI. Zgodność metod, tras i zakresów REST v1 z kontraktem sprawdza test `rest`, obecnie dla 57 operacji.
 
 **Staging i produkcja.** Nie wykonano wdrożenia, testów na zdalnym stagingu, wywołań produkcyjnych, zakupu etykiet, publikacji w Fakturowni ani operacji finansowych. Testy `staging_password` dotyczą lokalnej konfiguracji middleware. Poczta korzystała z transportu testowego. Nadal potrzebne są testy z adapterem PMS oraz zatwierdzenie zasad anulowań i wypłat.

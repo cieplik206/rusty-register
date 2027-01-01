@@ -1,5 +1,9 @@
 #![recursion_limit = "256"]
 extern crate rusty_register as app;
+#[path = "rest/catalog.rs"]
+mod catalog;
+#[path = "rest/contract.rs"]
+mod contract;
 mod support;
 use app::{
     models::{

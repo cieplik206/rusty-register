@@ -7,13 +7,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::image_cache::{
-    self, BoxFuture, FilesystemOperationFailed, ImageDisk, ImageException, RemoteImages, UnprocessableImage,
-    UnprocessableImageContext, UnreadableImage, UnreadableImageContext,
+    self, FilesystemOperationFailed, ImageDisk, ImageException, UnprocessableImage, UnprocessableImageContext,
+    UnreadableImage, UnreadableImageContext,
 };
 use app::models::core::Channel;
 use app::support::core::config::admin_url;
 use app::support::exceptions::{self, ExceptionsFake};
 use app::support::{php, theme, translator};
+use laravel::http::client;
 use laravel::model::create;
 use laravel::storage;
 use laravel::testing::TestResponse;
@@ -755,46 +756,21 @@ async fn should_answer_an_image_missing_from_a_disk_that_throws_its_failures_as_
 // Bagisto Logo
 // ============================================================================
 
-/// The controller's `fetchFromUrl`, partially mocked: counts each fetch and fails it.
-#[derive(Default)]
-struct FailingLogoFetches {
-    fetches: AtomicUsize,
-}
-
-impl RemoteImages for FailingLogoFetches {
-    fn fetch_from_url<'a>(&'a self, _url: &'a str) -> BoxFuture<'a, laravel::Result<Vec<u8>>> {
-        Box::pin(async move {
-            self.fetches.fetch_add(1, Ordering::SeqCst);
-
-            Err(laravel::Error::msg("The update server could not be reached."))
-        })
-    }
-}
-
 #[laravel::test]
-async fn should_not_fetch_the_bagisto_logo_again_until_ten_minutes_after_a_fetch_fails(
-    app: Application,
-) -> laravel::Result<()> {
+async fn should_serve_the_logo_the_package_ships_without_asking_another_host(app: Application) -> laravel::Result<()> {
     let _files = before_each(&app).await?;
+    let requests = client::fake();
 
-    let remote = Arc::new(FailingLogoFetches::default());
+    let logo = app.get("/cache/logo/bagisto.png").await;
+    logo.assert_ok().assert_header("content-type", "image/png");
+    assert!(logo.bytes().starts_with(b"\x89PNG"));
+    requests.assert_nothing_sent();
 
-    app.swap_as(Arc::clone(&remote) as Arc<dyn RemoteImages>);
-
-    app.get("/cache/logo/bagisto.png").await.assert_not_found();
-
-    app.travel(9.minutes());
-
-    app.get("/cache/logo/bagisto.png").await.assert_not_found();
-
-    assert_eq!(remote.fetches.load(Ordering::SeqCst), 1);
-
-    app.travel(1.minutes());
-
-    app.get("/cache/logo/bagisto.png").await.assert_not_found();
-
-    assert_eq!(remote.fetches.load(Ordering::SeqCst), 2);
-
+    let tag = logo.header("etag").expect("the logo has a tag").to_owned();
+    app.get("/cache/logo/bagisto.png")
+        .header("if-none-match", &tag)
+        .await
+        .assert_status(304);
     Ok(())
 }
 

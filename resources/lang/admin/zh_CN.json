@@ -442,6 +442,7 @@
                     "notify-customer": "通知客户",
                     "order-date": "订单日期",
                     "order-information": "订单信息",
+                    "order-items": "订单商品",
                     "order-status": "订单状态",
                     "payment-and-shipping": "付款和配送",
                     "payment-method": "付款方式",

@@ -1,7 +1,10 @@
 //! Not a port: the order page with the shipment and refund forms it renders for an invoiced
 //! order, whose sources' stock and shipping amounts come from the order's data.
 
+use app::http::handlers::admin::sales::view_data::{invoice_data, order_data};
 use app::models::product::ProductInventory;
+use app::models::sales::Order;
+use app::support::translator::{self, trans};
 use laravel::model::update;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -65,4 +68,39 @@ async fn should_render_the_shipment_and_refund_forms_of_an_invoiced_order(app: A
         "'required|min_value:0|max_value:', $str(($number($page.props.order?.base_shipping_invoiced) - $number($page.props.order?.base_shipping_refunded)))",
     );
     Ok(())
+}
+
+#[laravel::test]
+async fn should_label_orders_and_invoices_in_the_language_of_the_panel(_app: Application) -> laravel::Result<()> {
+    let order = create_order(json!({}), vec![OrderItemEntry::default()], None).await?;
+    let invoice = invoice_order(&order, Vec::new(), None, None).await?;
+    let order = Order::find_or_fail(order.id).await?;
+    assert_eq!(order_data(&order).await?["status_label"], "Processing");
+
+    translator::set_locale("pl");
+    assert_eq!(order_data(&order).await?["status_label"], "Przetwarzanie");
+    assert_eq!(invoice_data(&invoice).await?["status_label"], "Opłacone");
+    assert_eq!(
+        trans("admin::app.sales.orders.view.order-items", &[]),
+        "Pozycje zamówienia"
+    );
+    Ok(())
+}
+
+/// The delivery price beside the order follows the setting its summary follows.
+#[test]
+fn should_show_the_delivery_price_with_tax_where_the_store_shows_it_so() {
+    for (page, order) in [
+        ("Admin/Sales/Orders/View", "$page.props.order?"),
+        ("Admin/Sales/Shipments/View", "($page.props.shipment?.order)?"),
+        ("Admin/Sales/Refunds/View", "($page.props.refund?.order)?"),
+    ] {
+        assert_screen_source_contains(
+            page,
+            &format!(
+                "['including_tax', 'both'].includes($core.getConfigData('sales.taxes.sales.display_shipping_amount') as string) \
+                 ? {order}.base_shipping_amount_incl_tax : {order}.base_shipping_amount"
+            ),
+        );
+    }
 }

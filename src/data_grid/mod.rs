@@ -390,11 +390,7 @@ impl DataGrid {
 
                     let conditions: Vec<Condition> = values
                         .iter()
-                        .flat_map(|value| {
-                            searchable
-                                .iter()
-                                .map(move |column| column.expression().like(format!("%{value}%")))
-                        })
+                        .flat_map(|value| searchable.iter().map(move |column| column.search_condition(value)))
                         .collect();
 
                     if !conditions.is_empty() {
@@ -554,8 +550,8 @@ impl DataGrid {
         }))
     }
 
-    /// `formatRecords()`: each row sanitized, its column closures applied, and the actions it
-    /// passes attached.
+    /// `formatRecords()`: each row sanitized, its dates on the shop's clock, its column closures
+    /// applied, and the actions it passes attached.
     fn format_records(&self, records: &[Row]) -> Vec<Value> {
         records
             .iter()
@@ -563,6 +559,9 @@ impl DataGrid {
                 let mut record = sanitize_row(record.clone());
 
                 for column in &self.state.columns {
+                    if let Some(value) = record.get_mut(column.index()) {
+                        *value = column.shown(value.take());
+                    }
                     if let Some(closure) = column.closure() {
                         let value = closure(&record);
                         record.insert(column.index().to_owned(), value);

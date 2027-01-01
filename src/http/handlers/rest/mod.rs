@@ -9,13 +9,17 @@ mod amounts;
 mod catalog;
 mod changes;
 mod commands;
+mod dictionaries;
 mod fulfillment;
+mod images;
 mod inventory;
 mod orders;
+mod products;
 mod returns;
 mod shop;
 mod transactions;
 mod validation;
+mod values;
 mod webhooks;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +29,19 @@ pub(crate) enum Op {
     ListProducts,
     AdminProduct,
     Price,
+    CreateProduct,
+    CreateVariants,
+    UpdateProduct,
+    SetCategories,
+    SetVisibility,
+    AddImage,
+    ArrangeImages,
+    CreateOption,
+    ListCategories,
+    ListFamilies,
+    ListFamilyAttributes,
+    ListTaxCategories,
+    ListCustomerGroups,
     IssueGuestSession,
     CreateCart,
     ShowCart,
@@ -69,7 +86,20 @@ impl Op {
     fn scopes(self) -> &'static [&'static str] {
         match self {
             Self::Reservations => &["inventory:read", "orders:read"],
-            Self::ListProducts | Self::AdminProduct => &["products:read"],
+            Self::ListProducts
+            | Self::AdminProduct
+            | Self::ListCategories
+            | Self::ListFamilies
+            | Self::ListFamilyAttributes
+            | Self::ListTaxCategories
+            | Self::ListCustomerGroups => &["products:read"],
+            Self::CreateProduct
+            | Self::CreateVariants
+            | Self::UpdateProduct
+            | Self::SetCategories
+            | Self::SetVisibility
+            | Self::CreateOption => &["products:read", "products:write"],
+            Self::AddImage | Self::ArrangeImages => &["products:read", "media:write"],
             Self::Price => &["products:read", "prices:write"],
             Self::ListReturns => &["orders:read"],
             Self::ReturnDecision => &["orders:read", "returns:write"],
@@ -94,29 +124,44 @@ impl Op {
     fn admin(self) -> bool {
         self == Self::Operation || !self.scopes().is_empty()
     }
-    fn write(self) -> bool {
+    /// Writes what buyers see on the cached pages.
+    fn publishes(self) -> bool {
         matches!(
             self,
-            Self::CreateCart
-                | Self::AddCartItem
-                | Self::EditCartItem
-                | Self::SetCoupon
-                | Self::SetAddresses
-                | Self::SelectDelivery
-                | Self::SelectPayment
-                | Self::PlaceOrder
-                | Self::ReturnDecision
-                | Self::Restock
-                | Self::Price
-                | Self::CancelLines
-                | Self::Advance
-                | Self::PrepareShipment
-                | Self::ShipLines
-                | Self::InvoiceLines
-                | Self::CountSourceItem
-                | Self::AdjustSourceItem
-                | Self::StartFeed
+            Self::Price
+                | Self::CreateProduct
+                | Self::CreateVariants
+                | Self::UpdateProduct
+                | Self::SetCategories
+                | Self::SetVisibility
+                | Self::AddImage
+                | Self::ArrangeImages
+                | Self::CreateOption
         )
+    }
+    fn write(self) -> bool {
+        self.publishes()
+            || matches!(
+                self,
+                Self::CreateCart
+                    | Self::AddCartItem
+                    | Self::EditCartItem
+                    | Self::SetCoupon
+                    | Self::SetAddresses
+                    | Self::SelectDelivery
+                    | Self::SelectPayment
+                    | Self::PlaceOrder
+                    | Self::ReturnDecision
+                    | Self::Restock
+                    | Self::CancelLines
+                    | Self::Advance
+                    | Self::PrepareShipment
+                    | Self::ShipLines
+                    | Self::InvoiceLines
+                    | Self::CountSourceItem
+                    | Self::AdjustSourceItem
+                    | Self::StartFeed
+            )
     }
 }
 
@@ -380,7 +425,12 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
         Op::ListReturns | Op::Transactions | Op::ShowContact => &["order_revision"],
         Op::Operation => &["reference"],
         Op::ListInventory => &["cursor", "limit", "variant_id", "source_id", "vendor_id", "sku"],
-        Op::ListChanges => &["cursor", "limit"],
+        Op::ListChanges
+        | Op::ListCategories
+        | Op::ListFamilies
+        | Op::ListFamilyAttributes
+        | Op::ListTaxCategories
+        | Op::ListCustomerGroups => &["cursor", "limit"],
         Op::ShowProduct => &["currency", "locale"],
         _ => &[],
     };
@@ -393,6 +443,7 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
             | Op::ShowSourceItem
             | Op::ShowDocument
             | Op::ListChanges
+            | Op::AdminProduct
     ) && query.get("expand").is_some_and(|s| s == "direct");
     if query
         .keys()
@@ -406,6 +457,8 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
         "item_id",
         "variant_id",
         "product_id",
+        "attribute_id",
+        "family_id",
         "attempt_id",
         "movement_id",
         "kind",
@@ -430,7 +483,8 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
     };
     if op.write() || op == Op::Token {
         req.load_input().await.map_err(|_| problem(400, "invalid_body"))?;
-        if req.content().is_some_and(|body| body.len() > 1048576) {
+        let limit = if op == Op::AddImage { 12 } else { 1 };
+        if req.content().is_some_and(|body| body.len() > limit * 1048576) {
             return Err(problem(413, "payload_too_large"));
         }
     }
@@ -472,7 +526,7 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
         }
     })
     .await?;
-    if matches!(op, Op::Restock | Op::Price | Op::CountSourceItem | Op::AdjustSourceItem) {
+    if op.publishes() || matches!(op, Op::Restock | Op::CountSourceItem | Op::AdjustSourceItem) {
         crate::fpc::clear().await?;
     }
     if op == Op::PlaceOrder {
@@ -484,10 +538,19 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
 async fn dispatch(ctx: &Context) -> Result<Reply> {
     match ctx.op {
         Op::ListProducts | Op::AdminProduct => catalog::read(ctx).await,
-        Op::Price => {
+        Op::ListCategories
+        | Op::ListFamilies
+        | Op::ListFamilyAttributes
+        | Op::ListTaxCategories
+        | Op::ListCustomerGroups => dictionaries::read(ctx).await,
+        op if op.publishes() => {
             // Keep the repository and storage futures out of the shared router's Send bound.
-            let update: std::pin::Pin<Box<dyn Future<Output = Result<Reply>> + Send + '_>> =
-                Box::pin(catalog::write(ctx));
+            let update: std::pin::Pin<Box<dyn Future<Output = Result<Reply>> + Send + '_>> = match op {
+                Op::Price => Box::pin(catalog::write(ctx)),
+                Op::AddImage | Op::ArrangeImages => Box::pin(images::write(ctx)),
+                Op::CreateOption => Box::pin(dictionaries::create_option(ctx)),
+                _ => Box::pin(products::write(ctx)),
+            };
             update.await
         }
         Op::Operation => commands::lookup(ctx).await,

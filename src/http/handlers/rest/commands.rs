@@ -52,6 +52,16 @@ pub(super) async fn perform(ctx: &Context) -> Result<Reply> {
                 Op::ReturnDecision => ("return_decisions", ctx.id("order_id", "ord_")?),
                 Op::Restock => ("restocks", ctx.id("order_id", "ord_")?),
                 Op::Price => ("prices", ctx.id("product_id", "prod_")?),
+                Op::CreateProduct => (
+                    "products",
+                    parse_id(reply.data["id"].as_str().unwrap_or_default(), "prod_")?,
+                ),
+                Op::CreateVariants => ("variants", ctx.id("product_id", "prod_")?),
+                Op::UpdateProduct => ("contents", ctx.id("product_id", "prod_")?),
+                Op::SetCategories => ("categories", ctx.id("product_id", "prod_")?),
+                Op::AddImage | Op::ArrangeImages => ("images", ctx.id("product_id", "prod_")?),
+                Op::SetVisibility => ("visibility", ctx.id("product_id", "prod_")?),
+                Op::CreateOption => ("options", ctx.id("attribute_id", "attr_")?),
                 Op::InvoiceLines => ("invoices", ctx.id("order_id", "ord_")?),
                 Op::PrepareShipment => ("preparations", ctx.id("order_id", "ord_")?),
                 Op::Advance => ("fulfillment", ctx.id("order_id", "ord_")?),
@@ -99,7 +109,9 @@ pub(super) async fn lookup(ctx: &Context) -> Result<Reply> {
     let kind = row.try_get::<String>("kind")?;
     let scope = match kind.as_str() {
         "counts" | "movements" => "inventory:read",
-        "prices" => "products:read",
+        "prices" | "products" | "variants" | "contents" | "categories" | "images" | "visibility" | "options" => {
+            "products:read"
+        }
         _ => "orders:read",
     };
     if !ctx.can(scope) {
