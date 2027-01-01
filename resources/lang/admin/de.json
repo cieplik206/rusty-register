@@ -442,6 +442,7 @@
                     "notify-customer": "Kunden benachrichtigen",
                     "order-date": "Bestelldatum",
                     "order-information": "Bestellinformationen",
+                    "order-items": "Bestellpositionen",
                     "order-status": "Bestellstatus",
                     "payment-and-shipping": "Zahlung und Versand",
                     "payment-method": "Zahlungsmethode",

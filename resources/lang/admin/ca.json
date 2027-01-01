@@ -442,6 +442,7 @@
                     "notify-customer": "Notificar al Client",
                     "order-date": "Data de la Comanda",
                     "order-information": "Informació de la Comanda",
+                    "order-items": "Articles de la comanda",
                     "order-status": "Estat de la Comanda",
                     "payment-and-shipping": "Pagament i Enviament",
                     "payment-method": "Mètode de Pagament",
