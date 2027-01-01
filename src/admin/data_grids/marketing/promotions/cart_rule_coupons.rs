@@ -70,6 +70,7 @@ impl Grid for CartRuleCouponDataGrid {
                 "type": "datetime",
                 "filterable": true,
                 "filterable_type": "datetime_range",
+                "local_time": index == "expired_at",
                 "sortable": true,
             })))?;
         }

@@ -88,7 +88,6 @@ export interface PanelProps {
         theme: string | null
         bootstrap_url: string
         /** Bagisto's logo through the image cache, beside the version in the account menu. */
-        bagisto_logo_url?: string | null
         /** The shop theme's images the screens show, by path (`bagisto_asset($path, 'shop')`). */
         shop_assets?: Record<string, string>
     }

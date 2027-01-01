@@ -85,7 +85,7 @@ import IncludeSalesShipmentsCreate from '../../../../admin/screens/sales/shipmen
                     <div class="box-shadow rounded-sm bg-white dark:bg-gray-900">
                         <div class="flex justify-between p-4">
                             <p class="mb-4 text-base font-semibold text-gray-800 dark:text-white">
-                                {{ $t('Order Items') }} ({{ $len($page.props.order?.items) }})
+                                {{ $t('admin::app.sales.orders.view.order-items') }} ({{ $len($page.props.order?.items) }})
                             </p>
 
                             <p class="text-base font-semibold text-gray-800 dark:text-white">
@@ -273,7 +273,7 @@ import IncludeSalesShipmentsCreate from '../../../../admin/screens/sales/shipmen
 
                                 <!-- Shipping And Handling -->
                                 <template v-if="$truthy(($page.props.order?.have_stockable_items))">
-    <template v-if="$core.getConfigData('sales.taxes.sales.display_subtotal') == 'including_tax'">
+    <template v-if="$core.getConfigData('sales.taxes.sales.display_shipping_amount') == 'including_tax'">
     <div class="flex w-full justify-between gap-x-5">
                                             <p class="leading-5! text-gray-600 dark:text-gray-300">
                                                 {{ $t('admin::app.sales.orders.view.shipping-and-handling-incl-tax') }}
@@ -645,7 +645,7 @@ import IncludeSalesShipmentsCreate from '../../../../admin/screens/sales/shipmen
     </p>
 
                                     <p class="pt-4 font-semibold text-gray-800 dark:text-white">
-                                        {{ $core.formatBasePrice($page.props.order?.base_shipping_amount) }}
+                                        {{ $core.formatBasePrice(['including_tax', 'both'].includes($core.getConfigData('sales.taxes.sales.display_shipping_amount') as string) ? $page.props.order?.base_shipping_amount_incl_tax : $page.props.order?.base_shipping_amount) }}
                                     </p>
 
                                     <p class="text-gray-600 dark:text-gray-300">

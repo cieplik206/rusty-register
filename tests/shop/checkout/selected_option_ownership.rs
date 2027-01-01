@@ -154,6 +154,7 @@ async fn only_the_selected_child_reprices_the_parent(_app: Application) -> larav
         )
         .await?;
     let original = cart_items(&cart).await?.remove(0);
+    assert_eq!(dec(&original.base_total), 50.0);
     for (id, price, total) in [(other, 10, 50.0), (chosen, 27, 54.0)] {
         repository::update_with(json!({"price":price}), id, &["price"], &[]).await?;
         PriceIndexer.reindex_products(&[id]).await?;

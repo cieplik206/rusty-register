@@ -442,6 +442,7 @@
                     "notify-customer": "ग्राहक को सूचित करें",
                     "order-date": "आदेश की तारीख",
                     "order-information": "आदेश जानकारी",
+                    "order-items": "ऑर्डर आइटम",
                     "order-status": "आदेश स्थिति",
                     "payment-and-shipping": "भुगतान और शिपिंग",
                     "payment-method": "भुगतान विधि",

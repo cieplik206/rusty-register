@@ -443,6 +443,7 @@
                     "notify-customer": "Notify Customer",
                     "order-date": "Order Date",
                     "order-information": "Order Information",
+                    "order-items": "Order Items",
                     "order-status": "Order Status",
                     "payment-and-shipping": "Payment and Shipping",
                     "payment-method": "Payment method",

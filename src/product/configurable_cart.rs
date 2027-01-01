@@ -90,6 +90,15 @@ pub async fn prepare_configurable(
     let child = Product::find_or_fail(child_id).await?;
     let child_instance = type_instance(&child);
     let child_data = child_instance.data().await?;
+
+    // Bagisto prices a withdrawn variant here and only drops its line when the cart is read again.
+    if is_empty(&child_data.value("status")) {
+        return Err(CartRequestRefused {
+            message: trans("shop::app.checkout.cart.inactive-add", &[]),
+        }
+        .into());
+    }
+
     let quantity = data["quantity"].as_i64().unwrap_or(1);
 
     if !types::have_sufficient_quantity(&child_data, i32::try_from(quantity).unwrap_or(i32::MAX)) {

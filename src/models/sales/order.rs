@@ -9,6 +9,7 @@ use super::{Invoice, OrderAddress, OrderItem, OrderPayment, Refund, Shipment};
 use crate::models::customer::Customer;
 use crate::models::product::Product;
 use crate::product::type_instance::type_instance;
+use crate::support::translator::trans;
 
 #[model]
 pub struct Order {
@@ -131,19 +132,21 @@ impl Order {
         )
     }
 
-    /// `$order->status_label`: the label of the order's status.
+    /// `$order->status_label`: the label of the order's status, in the panel's language. Bagisto
+    /// keeps these labels in English.
     pub fn status_label(&self) -> String {
-        match self.status.as_deref().unwrap_or_default() {
-            Self::STATUS_PENDING => "Pending",
-            Self::STATUS_PENDING_PAYMENT => "Pending Payment",
-            Self::STATUS_PROCESSING => "Processing",
-            Self::STATUS_COMPLETED => "Completed",
-            Self::STATUS_CANCELED => "Canceled",
-            Self::STATUS_CLOSED => "Closed",
-            Self::STATUS_FRAUD => "Fraud",
-            _ => "",
-        }
-        .to_owned()
+        let status = match self.status.as_deref().unwrap_or_default() {
+            Self::STATUS_PENDING_PAYMENT => "pending-payment",
+            status @ (Self::STATUS_PENDING
+            | Self::STATUS_PROCESSING
+            | Self::STATUS_COMPLETED
+            | Self::STATUS_CANCELED
+            | Self::STATUS_CLOSED
+            | Self::STATUS_FRAUD) => status,
+            _ => return String::new(),
+        };
+
+        trans(&format!("admin::app.sales.orders.view.{status}"), &[])
     }
 
     /// `$order->total_due`: what is still to be invoiced in the order's currency, less what its

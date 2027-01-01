@@ -5,6 +5,9 @@ use serde_json::Value;
 use crate::models::inventory::InventorySource;
 use crate::support::core::repositories::{create_row, delete_row, update_row};
 
+pub mod holds;
+pub mod levels;
+
 /// The PHP class the repository's events and cache are named by.
 pub const INVENTORY_SOURCE_REPOSITORY: &str = "Webkul\\Inventory\\Repositories\\InventorySourceRepository";
 

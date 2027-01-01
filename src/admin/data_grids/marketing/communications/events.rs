@@ -58,6 +58,7 @@ impl Grid for EventDataGrid {
             "searchable": true,
             "filterable": true,
             "filterable_type": "date_range",
+            "local_time": true,
             "sortable": true,
         })))?;
 

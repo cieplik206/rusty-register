@@ -141,7 +141,10 @@ pub async fn create_configurable_product(variant_prices: &[f64]) -> laravel::Res
     .await?;
 
     let mut parent = fresh(&parent).await?;
-    parent.load(Product::variants).await?;
+    // Keep the fixture in variant_prices order even when PostgreSQL changes its scan plan.
+    parent
+        .load(Product::variants.query(|variants| variants.order_by(Product::id)))
+        .await?;
 
     Ok(parent)
 }

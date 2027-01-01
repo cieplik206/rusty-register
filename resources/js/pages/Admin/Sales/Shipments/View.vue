@@ -255,7 +255,7 @@ import IncludeSalesAddress from '../../../../admin/screens/sales/address/Partial
 
                             <!-- Inventory Source -->
                             <p class="pt-4 font-semibold text-gray-800 dark:text-white">
-                                {{ $core.formatBasePrice(($page.props.shipment?.order)?.base_shipping_amount) }}
+                                {{ $core.formatBasePrice(['including_tax', 'both'].includes($core.getConfigData('sales.taxes.sales.display_shipping_amount') as string) ? ($page.props.shipment?.order)?.base_shipping_amount_incl_tax : ($page.props.shipment?.order)?.base_shipping_amount) }}
                             </p>
 
                             <p class="text-gray-600 dark:text-gray-300">

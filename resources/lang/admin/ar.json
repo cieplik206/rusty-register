@@ -442,6 +442,7 @@
                     "notify-customer": "إعلام العميل",
                     "order-date": "تاريخ الطلب",
                     "order-information": "معلومات الطلب",
+                    "order-items": "عناصر الطلب",
                     "order-status": "حالة الطلب",
                     "payment-and-shipping": "الدفع والشحن",
                     "payment-method": "طريقة الدفع",

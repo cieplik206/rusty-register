@@ -92,15 +92,22 @@ pub(super) async fn availability(ctx: &Context, pid: u32) -> Result<Value> {
     let row=db::query!("SELECT
  (SELECT coalesce(sum(i.qty),0)::bigint FROM product_inventories i JOIN channel_inventory_sources c USING(inventory_source_id)
  JOIN inventory_sources s ON s.id=c.inventory_source_id WHERE s.status AND c.channel_id={ch} AND i.product_id={pid}) AS physical,
+ EXISTS (SELECT 1 FROM product_sale_holds WHERE product_id={pid}) AS held,
  coalesce((SELECT qty FROM product_ordered_inventories WHERE product_id={pid} AND channel_id={ch}),0)::bigint AS reserved,
  coalesce((SELECT revision FROM rr_api_versions WHERE kind='availability' AND channel_id={ch} AND resource_id={pid}),1)::bigint AS revision").select_one().await?.ok_or_else(missing)?;
     let physical: i64 = row.try_get("physical")?;
     let reserved: i64 = row.try_get("reserved")?;
-    let backorders = core::current().config_flag("catalog.inventory.stock_options.back_orders");
+    let held: bool = row.try_get("held")?;
+    let salable = if held {
+        Some(0)
+    } else {
+        managed.then_some((physical - reserved).max(0))
+    };
+    let backorders = !held && core::current().config_flag("catalog.inventory.stock_options.back_orders");
     Ok(
         json!({"variant_id":format!("var_{pid}"),"channel":ctx.code,"pool_id":format!("pool_{ch}"),"revision":row.try_get::<i64>("revision")?,
  "managed":managed,"backorders":backorders,"on_hand":managed.then_some(physical),"reserved":reserved,"safety_stock":0,
- "salable":managed.then_some((physical-reserved).max(0)),"shortage":if managed{(reserved-physical).max(0)}else{0},"as_of":timestamp(now())?}),
+ "salable":salable,"shortage":if managed{(reserved-physical).max(0)}else{0},"as_of":timestamp(now())?}),
     )
 }
 

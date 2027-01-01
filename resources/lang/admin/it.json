@@ -442,6 +442,7 @@
                     "notify-customer": "Notifica Cliente",
                     "order-date": "Data Ordine",
                     "order-information": "Informazioni Ordine",
+                    "order-items": "Articoli dell'ordine",
                     "order-status": "Stato Ordine",
                     "payment-and-shipping": "Pagamento e Spedizione",
                     "payment-method": "Metodo di Pagamento",

@@ -94,6 +94,9 @@ pub fn total_quantity(data: &ProductData) -> i32 {
 
 /// `$typeInstance->haveSufficientQuantity($qty)`.
 pub fn have_sufficient_quantity(data: &ProductData, qty: i32) -> bool {
+    if data.sale_held {
+        return false;
+    }
     match data.product.r#type.as_str() {
         "simple" => {
             if !data.flag("manage_stock") {
@@ -109,12 +112,10 @@ pub fn have_sufficient_quantity(data: &ProductData, qty: i32) -> bool {
 
             qty <= total_quantity(data)
         }
-        "configurable" => {
-            data.variants()
-                .iter()
-                .any(|variant| have_sufficient_quantity(variant, qty))
-                || back_orders_allowed()
-        }
+        "configurable" => data
+            .variants()
+            .iter()
+            .any(|variant| have_sufficient_quantity(variant, qty)),
         "grouped" => data
             .grouped_products()
             .iter()
@@ -132,6 +133,9 @@ pub fn have_sufficient_quantity(data: &ProductData, qty: i32) -> bool {
 
 /// `$typeInstance->isSaleable()`.
 pub fn is_saleable(data: &ProductData) -> bool {
+    if data.sale_held {
+        return false;
+    }
     match data.product.r#type.as_str() {
         "configurable" => data.variants().iter().any(is_saleable),
         "grouped" => {

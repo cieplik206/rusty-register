@@ -7,10 +7,14 @@ use std::sync::Arc;
 use laravel::db::AssertSqlSafe;
 use laravel::db::{self, Builder, Condition, Expr, col};
 use laravel::time::civil::DateTime;
+use laravel::time::tz::TimeZone;
 use laravel::time::{ToSpan, Unit, ZonedDateTime};
 use serde_json::{Map, Value, json};
 
+use crate::support::php;
 use crate::support::translator::trans;
+
+const DATE_TIME: &str = "%Y-%m-%d %H:%M:%S";
 
 /// A grid row, as the query returns it (`stdClass`).
 pub type Row = Map<String, Value>;
@@ -23,7 +27,8 @@ pub type OptionsClosure = Arc<dyn Fn() -> Vec<Value> + Send + Sync>;
 
 /// What `addColumn` and `Column::resolveType` take: the PHP column array's plain keys
 /// (`index`, `label`, `type`, `searchable`, `filterable`, `filterable_type`, `filterable_options`,
-/// `allow_multiple_values`, `sortable`, `exportable`, `visibility`), and its closures.
+/// `allow_multiple_values`, `sortable`, `exportable`, `visibility`), and its closures. A date
+/// column holds moments in UTC unless `local_time` says its values are the shop's own clock.
 #[derive(Clone, Default)]
 pub struct ColumnDefinition {
     pub attributes: Map<String, Value>,
@@ -144,9 +149,9 @@ impl DateRangeOption {
     ];
 
     /// `DateRangeOptionEnum::options()`: each named range with its label and its bounds, as
-    /// `Y-m-d H:i:s` in the timezone the database stores dates in.
+    /// `Y-m-d H:i:s` in the application timezone.
     pub fn options() -> Vec<Value> {
-        let now = laravel::now();
+        let now = php::now();
 
         Self::ALL
             .iter()
@@ -242,6 +247,7 @@ pub struct Column {
     sortable: bool,
     exportable: bool,
     visibility: bool,
+    local_time: bool,
     closure: Option<RowClosure>,
     column_name: String,
 }
@@ -287,6 +293,7 @@ impl Column {
             sortable: flag(attributes, "sortable", false),
             exportable: flag(attributes, "exportable", true),
             visibility: flag(attributes, "visibility", true),
+            local_time: flag(attributes, "local_time", false),
             closure: definition.closure.clone(),
             column_name: index.clone(),
             index,
@@ -456,6 +463,37 @@ impl Column {
         column_expression(&self.column_name)
     }
 
+    /// Whether the column holds moments stored in UTC, which the grid shows on the shop's clock.
+    fn is_moment(&self) -> bool {
+        matches!(self.column_type, ColumnType::Date | ColumnType::Datetime) && !self.local_time
+    }
+
+    /// A stored value as the grid shows and exports it. A bare date names no moment and stays.
+    pub(super) fn shown(&self, value: Value) -> Value {
+        let moment = value
+            .as_str()
+            .filter(|_| self.is_moment())
+            .and_then(|text| DateTime::strptime(DATE_TIME, text).ok())
+            .and_then(|stored| stored.in_tz("UTC").ok()?.in_tz(&php::timezone()).ok());
+
+        moment.map_or(value, |moment| json!(format_date_time(&moment)))
+    }
+
+    /// The condition searching the column for a text as the grid shows it.
+    pub(super) fn search_condition(&self, value: &str) -> Condition {
+        let expression = if self.is_moment() {
+            column_expression(&format!(
+                "to_char(({}) AT TIME ZONE 'UTC' AT TIME ZONE '{}', 'YYYY-MM-DD HH24:MI:SS')",
+                self.column_name,
+                php::timezone()
+            ))
+        } else {
+            self.expression()
+        };
+
+        expression.like(format!("%{value}%"))
+    }
+
     /// `processFilter($queryBuilder, $requestedValues)`: add the column's filter to the query, as
     /// a nested group of `or` clauses (a `having` group for an aggregate column). Fails with
     /// [`InvalidColumnExpression`] for a value that is neither a string nor an array.
@@ -552,7 +590,9 @@ impl Column {
                 None => (requested.clone(), requested.clone()),
             };
 
-            return db::all([self.expression().between(from, to)]);
+            return db::all([self
+                .expression()
+                .between(self.bound(&from, false), self.bound(&to, true))]);
         }
 
         let ranges: Vec<&Value> = match requested_dates {
@@ -564,18 +604,12 @@ impl Column {
         let conditions: Vec<Condition> = ranges
             .into_iter()
             .filter_map(|range| {
-                let bound = |index: usize, time: &str| {
+                let bound = |index: usize, end: bool| {
                     let value = text(range.get(index).unwrap_or(&Value::Null));
-                    (!value.is_empty() && value != "0").then(|| {
-                        if value.contains(' ') {
-                            value
-                        } else {
-                            format!("{value} {time}")
-                        }
-                    })
+                    (!value.is_empty() && value != "0").then(|| self.bound(&value, end))
                 };
 
-                match (bound(0, "00:00:00"), bound(1, "23:59:59")) {
+                match (bound(0, false), bound(1, true)) {
                     (Some(from), Some(to)) => Some(self.expression().between(from, to)),
                     (Some(from), None) => Some(self.expression().ge(from)),
                     (None, Some(to)) => Some(self.expression().le(to)),
@@ -585,6 +619,32 @@ impl Column {
             .collect();
 
         db::all(conditions)
+    }
+
+    /// An end of a requested range as the database stores it. A bare day stands for the whole
+    /// day, and an hour the clock repeats in autumn is inside the range from its first pass to
+    /// its last.
+    fn bound(&self, value: &str, end: bool) -> String {
+        let value = if value.contains([' ', 'T']) {
+            value.to_owned()
+        } else {
+            format!("{value} {}", if end { "23:59:59" } else { "00:00:00" })
+        };
+        if !self.is_moment() {
+            return value;
+        }
+
+        let moment = value
+            .parse::<DateTime>()
+            .ok()
+            .zip(TimeZone::get(&php::timezone()).ok())
+            .and_then(|(shown, timezone)| {
+                let moment = timezone.to_ambiguous_zoned_datetime(shown);
+                if end { moment.later() } else { moment.compatible() }.ok()
+            })
+            .and_then(|moment| moment.in_tz("UTC").ok());
+
+        moment.map_or(value, |moment| format_date_time(&moment))
     }
 }
 
@@ -732,5 +792,5 @@ fn today_with(
 
 fn format_date_time(time: &ZonedDateTime) -> String {
     let civil: DateTime = time.datetime().round(Unit::Second).unwrap_or_else(|_| time.datetime());
-    civil.strftime("%Y-%m-%d %H:%M:%S").to_string()
+    civil.strftime(DATE_TIME).to_string()
 }

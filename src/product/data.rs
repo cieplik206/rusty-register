@@ -49,6 +49,7 @@ pub struct ProductData {
     pub attribute_values: Vec<ProductAttributeValue>,
     pub price_indices: Vec<ProductPriceIndex>,
     pub inventory_indices: Vec<ProductInventoryIndex>,
+    pub sale_held: bool,
     pub customer_group_prices: Vec<ProductCustomerGroupPrice>,
     pub catalog_rule_prices: Vec<CatalogRuleProductPrice>,
     /// `$product->channels->pluck('id')`.
@@ -182,6 +183,7 @@ impl Loader {
             return Ok(Vec::new());
         }
         let ids: Vec<_> = products.iter().map(|p| p.id).collect();
+        let held = crate::inventory::holds::held(&ids).await?;
         let attribute_values = by_product(
             ProductAttributeValue::query()
                 .filter(ProductAttributeValue::product_id.is_in(&ids))
@@ -238,6 +240,7 @@ impl Loader {
         for product in products {
             result.push(ProductData {
                 product: product.clone(),
+                sale_held: held.contains(&product.id),
                 attributes: self.family_attributes(product.attribute_family_id).await?,
                 attribute_values: attribute_values.get(&product.id).cloned().unwrap_or_default(),
                 price_indices: price_indices.get(&product.id).cloned().unwrap_or_default(),

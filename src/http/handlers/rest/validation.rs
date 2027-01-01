@@ -1,5 +1,24 @@
 use super::*;
 
+type List = (&'static str, usize, &'static [&'static str], &'static [&'static str]);
+
+/// The lists of a catalog command with the fields of their entries.
+const LISTS: [List; 3] = [
+    (
+        "variants",
+        100,
+        &["sku", "options"],
+        &["attributes", "translations", "price_minor", "active"],
+    ),
+    ("images", 200, &["id"], &["alt"]),
+    (
+        "tier_prices",
+        100,
+        &["group_id", "qty"],
+        &["price_minor", "discount_percent"],
+    ),
+];
+
 pub(super) fn validate(ctx: &Context) -> Result<()> {
     let (required, optional): (&[&str], &[&str]) = match ctx.op {
         Op::CreateCart => (&["currency", "locale"], &[]),
@@ -30,8 +49,36 @@ pub(super) fn validate(ctx: &Context) -> Result<()> {
         ),
         Op::Price => (
             &["expected_revision", "reference", "currency", "price_minor"],
-            &["special_minor", "special_from", "special_to"],
+            &["special_minor", "special_from", "special_to", "tier_prices"],
         ),
+        Op::CreateProduct => (
+            &["reference", "sku", "type", "family_id"],
+            &[
+                "super_attributes",
+                "attributes",
+                "translations",
+                "tax_category_id",
+                "category_ids",
+                "currency",
+                "price_minor",
+                "active",
+                "visible_individually",
+                "variants",
+            ],
+        ),
+        Op::CreateVariants => (&["expected_revision", "reference", "variants"], &["currency"]),
+        Op::UpdateProduct => (
+            &["expected_revision", "reference"],
+            &["attributes", "translations", "tax_category_id"],
+        ),
+        Op::SetCategories => (&["expected_revision", "reference", "category_ids"], &[]),
+        Op::SetVisibility => (&["expected_revision", "reference", "active"], &["visible_individually"]),
+        Op::AddImage => (
+            &["expected_revision", "reference", "content_base64", "sha256"],
+            &["file_name", "alt", "position"],
+        ),
+        Op::ArrangeImages => (&["expected_revision", "reference", "images"], &[]),
+        Op::CreateOption => (&["reference", "name"], &["labels", "position", "swatch"]),
         Op::Advance => (
             &["expected_revision", "reference", "stage"],
             &["shipment_id", "occurred_at"],
@@ -71,6 +118,16 @@ pub(super) fn validate(ctx: &Context) -> Result<()> {
             if !unique.insert(line["order_line_id"].as_str().ok_or_else(invalid)?) {
                 return Err(invalid());
             }
+        }
+    }
+    for (list, limit, required, optional) in LISTS {
+        let Some(entries) = ctx.body.get(list) else { continue };
+        let entries = entries.as_array().filter(|v| v.len() <= limit).ok_or_else(invalid)?;
+        if ctx.op == Op::CreateVariants && entries.is_empty() {
+            return Err(invalid());
+        }
+        for (n, entry) in entries.iter().enumerate() {
+            fields_at(entry, &format!("/{list}/{n}"), required, optional)?;
         }
     }
     if let Some(buyer) = ctx.body.get("buyer") {
@@ -114,6 +171,10 @@ pub(super) fn validate(ctx: &Context) -> Result<()> {
 }
 
 fn fields(value: &Value, required: &[&str], optional: &[&str]) -> Result<()> {
+    fields_at(value, "", required, optional)
+}
+
+fn fields_at(value: &Value, at: &str, required: &[&str], optional: &[&str]) -> Result<()> {
     let fields = value.as_object().ok_or_else(invalid)?;
     if required.iter().any(|k| !fields.contains_key(*k)) {
         return Err(invalid());
@@ -155,7 +216,21 @@ fn fields(value: &Value, required: &[&str], optional: &[&str]) -> Result<()> {
             "occurred_at" | "counted_at" => s.parse::<laravel::time::Timestamp>().is_ok(),
             "buyer_note" => s.chars().count() <= 1000 && v.is_string() && !s.contains('\0'),
             "invoice_requested" | "acknowledge_shortage" => v.is_boolean(),
-            "components" | "lines" => v.is_array(),
+            "components" | "lines" | "variants" | "images" | "tier_prices" => v.is_array(),
+            "super_attributes" => v.as_array().is_some_and(|items| items.len() <= 10),
+            "category_ids" => v.as_array().is_some_and(|items| items.len() <= 200),
+            "attributes" | "translations" | "options" | "alt" | "labels" => v.is_object(),
+            "active" | "visible_individually" => v.is_boolean(),
+            "tax_category_id" => v.is_null() || (1..=i64::from(i32::MAX)).contains(&n),
+            "group_id" => v.is_null() || (1..=i64::from(i32::MAX)).contains(&n),
+            "position" => (1..=10_000).contains(&n),
+            "discount_percent" => v
+                .as_f64()
+                .is_some_and(|p| p > 0.0 && p <= 100.0 && (p * 100.0 - (p * 100.0).round()).abs() < 1e-6),
+            "type" => matches!(s, "simple" | "virtual" | "configurable"),
+            "sku" => !s.is_empty() && s.chars().count() < 128,
+            "sha256" => s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')),
+            "content_base64" => !s.is_empty(),
             "shipping" | "billing" | "buyer" => v.is_object(),
             "quote_version" => s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()),
             "currency" | "country" => {
@@ -186,6 +261,8 @@ fn fields(value: &Value, required: &[&str], optional: &[&str]) -> Result<()> {
             | "company_name"
             | "vat_id"
             | "house_number"
+            | "file_name"
+            | "swatch"
             | "apartment_number" => {
                 !s.trim().is_empty()
                     && !s.contains(char::is_control)
@@ -204,7 +281,7 @@ fn fields(value: &Value, required: &[&str], optional: &[&str]) -> Result<()> {
             return Err(Problem {
                 status: 422,
                 code: "invalid_input",
-                extra: json!({"errors":[{"pointer":format!("/{k}"),"code":"invalid"}]}),
+                extra: json!({"errors":[{"pointer":format!("{at}/{k}"),"code":"invalid"}]}),
             }
             .into());
         }

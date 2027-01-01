@@ -71,6 +71,7 @@ impl Grid for CatalogRuleDataGrid {
                     "type": "datetime",
                     "filterable": true,
                     "filterable_type": "datetime_range",
+                    "local_time": true,
                     "sortable": true,
                 }))
                 .closure(move |row| match row.get(index) {

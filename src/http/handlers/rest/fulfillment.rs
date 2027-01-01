@@ -181,6 +181,9 @@ pub(super) async fn advance(ctx: &Context, order: &Order, snapshot: &Value) -> R
         {
             return Err(problem(409, "payment_required"));
         }
+        if matches!(stage, "picking" | "packed" | "ready") && orders::overpaid(id).await? {
+            return Err(problem(409, "overpayment_unsettled"));
+        }
     }
     let step = db::query!(
         "INSERT INTO rr_fulfillment_steps(order_id,stage,reference,shipment_id,occurred_at)

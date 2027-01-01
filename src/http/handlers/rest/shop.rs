@@ -328,7 +328,7 @@ async fn product(ctx: &Context) -> Result<Reply> {
         );
         let stock = inventory::availability(ctx, variant.id).await?;
         rev = rev.max(stock["revision"].as_i64().unwrap_or(1));
-        let availability = if stock["managed"] == false {
+        let availability = if stock["managed"] == false && stock["salable"].is_null() {
             "unlimited"
         } else if stock["salable"] == 0 {
             if stock["backorders"] == true {

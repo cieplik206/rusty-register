@@ -548,12 +548,3 @@ impl ImageDisk for DefaultDisk {
         })
     }
 }
-
-/// Where the image cache controller fetches the Bagisto logo from (`fetchFromUrl`). The
-/// application binds the HTTP fetch; a test swaps in another with `app.swap_as`, as PHP's partial
-/// mock of the controller does.
-pub trait RemoteImages: Send + Sync {
-    /// `ImageCacheController::fetchFromUrl($url)`: the bytes at the url, failing when it cannot be
-    /// fetched.
-    fn fetch_from_url<'a>(&'a self, url: &'a str) -> BoxFuture<'a, laravel::Result<Vec<u8>>>;
-}

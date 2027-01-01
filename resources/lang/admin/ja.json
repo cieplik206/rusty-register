@@ -442,6 +442,7 @@
                     "notify-customer": "顧客に通知",
                     "order-date": "注文日",
                     "order-information": "注文情報",
+                    "order-items": "注文商品",
                     "order-status": "注文ステータス",
                     "payment-and-shipping": "支払いと配送",
                     "payment-method": "支払い方法",

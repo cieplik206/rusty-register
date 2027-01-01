@@ -466,20 +466,20 @@ pub async fn prioritize_available(qb: Builder) -> laravel::Result<Builder> {
                 SELECT 1 FROM product_bundle_option_products l
                 JOIN product_flat f ON f.product_id=l.product_id AND f.channel={channel.code} AND f.locale={locale}
                 LEFT JOIN product_inventory_indices i ON i.product_id=l.product_id AND i.channel_id={channel.id}
-                WHERE l.product_bundle_option_id=o.id AND (f.manage_stock IS NOT TRUE OR
+                WHERE l.product_bundle_option_id=o.id AND NOT EXISTS (SELECT 1 FROM product_sale_holds h WHERE h.product_id=l.product_id) AND (f.manage_stock IS NOT TRUE OR
                     (f.type='simple' AND {backorders}) OR COALESCE(i.qty,0)>=l.qty)))
         WHEN 'grouped' THEN EXISTS (
             SELECT 1 FROM product_grouped_products g
             JOIN product_flat f ON f.product_id=g.associated_product_id AND f.channel={channel.code} AND f.locale={locale}
             LEFT JOIN product_inventory_indices i ON i.product_id=f.product_id AND i.channel_id={channel.id}
-            WHERE g.product_id=products.id AND f.status AND
+            WHERE g.product_id=products.id AND f.status AND NOT EXISTS (SELECT 1 FROM product_sale_holds h WHERE h.product_id=f.product_id) AND
                 (f.manage_stock IS NOT TRUE OR (f.type='simple' AND {backorders}) OR i.qty>0))
         ELSE EXISTS (
             SELECT 1 FROM products unit
             JOIN product_flat f ON f.product_id=unit.id AND f.channel={channel.code} AND f.locale={locale}
             LEFT JOIN product_inventory_indices i ON i.product_id=unit.id AND i.channel_id={channel.id}
             WHERE (unit.id=products.id OR unit.parent_id=products.id) AND unit.type IN ('simple','virtual')
-            AND f.status AND (f.manage_stock IS NOT TRUE OR (unit.type='simple' AND {backorders}) OR i.qty>0))
+            AND f.status AND NOT EXISTS (SELECT 1 FROM product_sale_holds h WHERE h.product_id=unit.id) AND (f.manage_stock IS NOT TRUE OR (unit.type='simple' AND {backorders}) OR i.qty>0))
         END"
     );
     Ok(qb.order_by(available.desc()))

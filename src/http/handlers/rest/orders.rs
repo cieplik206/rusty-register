@@ -32,6 +32,17 @@ pub(super) async fn revision(ch: u32, id: u32) -> Result<i64> {
     )
 }
 
+/// Whether the shop holds more than the order is worth. Somebody has to send the rest back, or find out
+/// what it was for, before the goods leave.
+pub(super) async fn overpaid(id: u32) -> Result<bool> {
+    Ok(db::query!(
+        "SELECT coalesce(b.paid,0)-coalesce(b.refunded,0)>coalesce(o.grand_total,0) FROM rr_order_balances b JOIN orders o ON o.id=b.order_id WHERE o.id={id}"
+    )
+    .scalar::<bool>()
+    .await?
+        == Some(true))
+}
+
 fn instant(ctx: &Context, key: &str) -> Result<Option<Timestamp>> {
     ctx.q(key)
         .map(|x| x.parse::<Timestamp>().map_err(|_| invalid()))
@@ -68,7 +79,8 @@ async fn summaries(ctx: &Context, id: Option<u32>) -> Result<Value> {
  coalesce(v.changed_at,o.updated_at,o.created_at) AS modified,
  (SELECT occurred_at FROM order_events WHERE order_id=o.id AND kind IN ('created','status_changed') ORDER BY id DESC LIMIT 1) AS status_at,coalesce(o.created_at,'epoch') AS placed,coalesce(o.status,'pending') AS state,
  coalesce(v.revision,1) AS revision,coalesce(o.order_currency_code,o.base_currency_code) AS currency,o.grand_total,
- CASE WHEN p.refunded>0 AND p.refunded>=o.grand_total THEN 'refunded'
+ CASE WHEN p.refunded>0 AND p.paid-p.refunded>=o.grand_total THEN 'paid'
+ WHEN p.refunded>0 AND p.refunded>=o.grand_total THEN 'refunded'
  WHEN p.refunded>0 THEN 'partially_refunded'
  WHEN p.paid>0 AND p.paid>=o.grand_total THEN 'paid' WHEN p.paid>0 THEN 'partially_paid'
  WHEN a.state='unknown' THEN 'review' WHEN a.state IN ('pending','action_required') THEN 'pending'
@@ -414,6 +426,7 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         if ctx.can("shipments:write")
             && !matches!(v["operational_state"].as_str(), Some("on_hold" | "waiting_for_stock"))
             && (v["payment_state"] == "paid" || payment::is_offline(&method))
+            && !overpaid(id).await?
             && order.can_ship().await?
         {
             allowed.push("ship")
@@ -475,6 +488,9 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
             .is_some_and(|s| matches!(s.as_str(), "on_hold" | "waiting_for_stock"))
     {
         return Err(problem(409, "shipment_on_hold"));
+    }
+    if ctx.op == Op::ShipLines && overpaid(id).await? {
+        return Err(problem(409, "overpayment_unsettled"));
     }
     if ctx.op == Op::PrepareShipment {
         return fulfillment::prepare(ctx, &order).await;
