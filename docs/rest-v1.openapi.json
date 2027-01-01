@@ -6681,7 +6681,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. historical_order i unknown_origin oznaczają zamówienie zaimportowane lub bez potwierdzonego pochodzenia, którego integracja nie może realizować. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność. sku_exists, variant_exists i option_exists podają istniejący zasób w existing. sku_unavailable oznacza SKU zajęte w innym kanale. product_incomplete wymienia w errors brakujące dane. shared_product oznacza produkt kilku kanałów."
+            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. historical_order i unknown_origin oznaczają zamówienie zaimportowane lub bez potwierdzonego pochodzenia, którego integracja nie może realizować. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. overpayment_unsettled oznacza niezwróconą nadpłatę. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność. sku_exists, variant_exists i option_exists podają istniejący zasób w existing. sku_unavailable oznacza SKU zajęte w innym kanale. product_incomplete wymienia w errors brakujące dane. shared_product oznacza produkt kilku kanałów."
           },
           "detail": {
             "type": "string",

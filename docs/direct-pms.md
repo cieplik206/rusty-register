@@ -140,6 +140,10 @@ Dla pojedynczej paczki kolejno przygotuj etykietę i zarejestruj faktyczne wydan
 
 Pole `status` opisuje zamówienie, `payment_state` płatność, `fulfillment_state` wydane ilości. Pole `operational_state` opisuje faktyczny postęp. Kolejność pracy to `accepted → picking → packed → ready`. Po `on_hold` i `waiting_for_stock` wróć przez `accepted`. Kompletację dopuszcza opłacenie lub pobranie. Dla każdej wydanej paczki prześlij `dispatched`, następnie `delivered`. Nadanie wymaga numeru. Stan całego zamówienia osiąga te etapy po wszystkich wymaganych wydaniach i potwierdzeniach. Nie wysyłaj dowolnego statusu silnika.
 
+`payment_state` porównuje wpłaty pomniejszone o zwroty z kwotą zamówienia. Zwrot nadpłaty zostawia więc stan `paid`. Dopóki nadpłata nie jest zwrócona, przejście dalej i przygotowanie wydania kończą się kodem 409 `overpayment_unsettled`. Zwróć nadwyżkę u operatora płatności i ponów z tą samą referencją.
+
+Produkt może być wstrzymany ze sprzedaży (`product_sale_holds`), np. przez import z niejednoznacznym kodem. Jego dostępność wynosi wtedy 0 we wszystkich kanałach, a zgłaszane stany nadal się zapisują.
+
 ```json
 {"reference":"handover-42-A","expected_revision":18,"stage":"dispatched","shipment_id":"ship_12","occurred_at":"2026-12-15T10:15:00Z"}
 ```
