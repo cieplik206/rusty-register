@@ -47,6 +47,7 @@ impl InventoryIndexer {
         let mut restocked = Vec::new();
 
         let ids: Vec<u32> = products.iter().map(|product| product.id).collect();
+        let held = crate::inventory::holds::held(&ids).await?;
         let mut inventories = by_product(
             ProductInventory::query()
                 .filter(ProductInventory::product_id.is_in(ids.clone()))
@@ -94,6 +95,9 @@ impl InventoryIndexer {
                     .find(|ordered| ordered.channel_id == channel.id)
                 {
                     qty -= ordered.qty;
+                }
+                if held.contains(&product.id) {
+                    qty = qty.min(0);
                 }
 
                 let previous = indices.iter().find(|index| index.channel_id == channel.id);
