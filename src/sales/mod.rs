@@ -10,6 +10,7 @@ pub mod order_items;
 pub mod orders;
 pub mod outbox;
 pub mod refunds;
+pub mod reservations;
 pub mod shipments;
 pub mod transformers;
 

@@ -288,6 +288,20 @@ pub(super) async fn release(item: &OrderItem, qty: i32) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Gives back everything a line still holds, whatever its documents say.
+pub(super) async fn release_all(item: &OrderItem, held: i32) -> laravel::Result<()> {
+    let (id, product_id) = (item.id, item.product_id);
+    let channel_id = order_channel_id(item).await?.unwrap_or_default();
+    db::query!(
+        "UPDATE product_ordered_inventories SET qty = GREATEST(qty - {held}, 0)
+        WHERE product_id = {product_id} AND channel_id = {channel_id}"
+    )
+    .statement()
+    .await?;
+    update!(OrderItem::query().filter(OrderItem::id.eq(id)) { qty_reserved: 0 }).await?;
+    Ok(())
+}
+
 pub(super) async fn has_reservation(item: &OrderItem, product_id: u32) -> laravel::Result<bool> {
     match item.qty_reserved {
         Some(qty) => Ok(qty > 0),

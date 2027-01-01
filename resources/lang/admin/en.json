@@ -521,6 +521,7 @@
                     "qty-available": "Qty. Available",
                     "qty-to-ship": "Qty. To Ship",
                     "quantity-invalid": "Qty. Invalid",
+                    "reservation-unconfirmed": "The stock for this order has not been confirmed, so it cannot be shipped.",
                     "sku": "SKU - :sku",
                     "source": "Source",
                     "success": "Shipment created successfully",

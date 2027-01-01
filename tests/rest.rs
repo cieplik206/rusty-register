@@ -4,6 +4,8 @@ extern crate rusty_register as app;
 mod catalog;
 #[path = "rest/contract.rs"]
 mod contract;
+#[path = "rest/reservations.rs"]
+mod reservations;
 mod support;
 use app::{
     models::{

@@ -521,6 +521,7 @@
                     "qty-available": "Ilość dostępna",
                     "qty-to-ship": "Ilość do wysłania",
                     "quantity-invalid": "Ilość jest nieprawidłowa",
+                    "reservation-unconfirmed": "Zapas dla tego zamówienia nie został potwierdzony, dlatego nie można go wysłać.",
                     "sku": "SKU - :sku",
                     "source": "Źródło",
                     "success": "Przesyłka utworzona pomyślnie",

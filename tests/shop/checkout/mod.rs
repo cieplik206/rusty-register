@@ -31,6 +31,7 @@ mod customizable_option_file;
 mod downloadable_link_scope;
 mod json_method_spoofing;
 mod negative_quantity;
+mod reserved_purchase;
 mod selected_option_ownership;
 mod stale_shipping_rate;
 mod wishlist_move_atomicity;

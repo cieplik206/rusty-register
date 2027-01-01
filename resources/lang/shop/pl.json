@@ -980,6 +980,13 @@
             "title": "Porównanie produktów"
         },
         "checkout": {
+            "reservation": {
+                "mismatch": "Sklep i magazyn różnią się co do jednego z produktów. Nic nie zostało pobrane. Skontaktuj się z nami.",
+                "unavailable": "Nie możemy teraz zarezerwować produktów, dlatego zamówienie nie zostało złożone i nic nie zostało pobrane. Spróbuj ponownie za chwilę.",
+                "settling": "Poprzednia próba zakupu jest jeszcze rozliczana. Nic nie zostało pobrane. Spróbuj ponownie za minutę.",
+                "payment-method": "Tej metody płatności nie można tu użyć, bo rozlicza się później, niż możemy trzymać produkty.",
+                "unsupported": "Jednego z produktów nie można zarezerwować w zamówieniu internetowym. Skontaktuj się z nami."
+            },
             "success": {
                 "info": "Wyślemy Ci e-mail z danymi Twojego zamówienia oraz informacjami o śledzeniu przesyłki",
                 "order-id-info": "Twój numer zamówienia to #:order_id",

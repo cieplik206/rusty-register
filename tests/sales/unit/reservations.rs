@@ -327,7 +327,7 @@ async fn concurrent_sales_keep_the_other_orders_reservation(app: Application) ->
 
     let last = set_product_stock(&create_simple_product(json!({})).await?, 1).await?;
     let mut first = connection.begin().await?;
-    first.scope(async |_| buy(&last, 1).await).await?;
+    let d = first.scope(async |_| buy(&last, 1).await).await?;
     while_locked(first, async || {
         assert!(buy(&last, 1).await.unwrap_err().is::<InsufficientInventory>());
         assert_eq!(quantities(&last).await?, (1, 1));
@@ -380,11 +380,11 @@ async fn concurrent_sales_keep_the_other_orders_reservation(app: Application) ->
     connection
         .transaction(async |_| {
             Order::query()
-                .filter(Order::id.is_in([a.id, b.id, c.id]))
+                .filter(Order::id.is_in([a.id, b.id, c.id, d.id]))
                 .delete()
                 .await?;
             Product::query()
-                .filter(Product::id.is_in([product.id, digital.id]))
+                .filter(Product::id.is_in([product.id, digital.id, last.id]))
                 .delete()
                 .await?;
             Ok(())

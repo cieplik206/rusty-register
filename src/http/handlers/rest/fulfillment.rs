@@ -1,5 +1,8 @@
 use super::*;
-use crate::{models::sales::Order, sales::outbox};
+use crate::{
+    models::sales::Order,
+    sales::{outbox, reservations},
+};
 
 pub(super) async fn packages(ctx: &Context, id: u32, revision: i64, document: Option<&str>) -> Result<Value> {
     let shipment = document.map(|s| parse_id(s, "ship_")).transpose()?;
@@ -38,6 +41,14 @@ pub(super) async fn details(id: u32, v: &mut Value) -> Result<()> {
     v["fulfillment_history"] = row.try_get("history")?;
     v["preparations"] = row.try_get("preparations")?;
     Ok(())
+}
+
+/// A purchase whose stock its owner has not confirmed may not be picked, packed or sent.
+pub(super) async fn ensure_reserved(id: u32) -> Result<()> {
+    match reservations::blocks_fulfillment(id).await? {
+        Some(code) => Err(problem(409, code)),
+        None => Ok(()),
+    }
 }
 
 pub(super) async fn prepare(ctx: &Context, order: &Order) -> Result<Reply> {
@@ -135,6 +146,9 @@ pub(super) async fn advance(ctx: &Context, order: &Order, snapshot: &Value) -> R
         .unwrap_or_else(|| laravel::now().timestamp());
     if at > laravel::now().timestamp() {
         return Err(invalid());
+    }
+    if !matches!(stage, "waiting_for_stock" | "on_hold" | "delivered") {
+        ensure_reserved(id).await?;
     }
     if matches!(stage, "dispatched" | "delivered") {
         let sid = package.ok_or_else(invalid)?;

@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     models::sales::{Order, OrderAddress, OrderItem},
     payment,
-    sales::{invoices, order_items, orders, shipments},
+    sales::{invoices, order_items, orders, reservations, shipments},
     shipping::registry,
 };
 use laravel::{numeric::Decimal, time::Timestamp};
@@ -370,6 +370,7 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
         v["currency"] = json!(order.order_currency_code);
         v["base_currency"] = json!(order.base_currency_code);
         v["delivery"] = delivery(order, &additional);
+        v["pms_hold"] = reservations::of_order(id).await?;
         v["invoice_requested"] = order
             .billing_address()
             .first()
@@ -427,6 +428,7 @@ async fn details(ctx: &Context, order: &Order, v: &mut Value) -> Result<()> {
             && !matches!(v["operational_state"].as_str(), Some("on_hold" | "waiting_for_stock"))
             && (v["payment_state"] == "paid" || payment::is_offline(&method))
             && !overpaid(id).await?
+            && reservations::blocks_fulfillment(id).await?.is_none()
             && order.can_ship().await?
         {
             allowed.push("ship")
@@ -492,6 +494,9 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
     if ctx.op == Op::ShipLines && overpaid(id).await? {
         return Err(problem(409, "overpayment_unsettled"));
     }
+    if matches!(ctx.op, Op::ShipLines | Op::PrepareShipment) {
+        fulfillment::ensure_reserved(id).await?;
+    }
     if ctx.op == Op::PrepareShipment {
         return fulfillment::prepare(ctx, &order).await;
     }
@@ -520,6 +525,19 @@ pub(super) async fn write(ctx: &Context) -> Result<Reply> {
             return Err(problem(409, "invalid_quantity"));
         }
         items.push((item, qty))
+    }
+    if ctx.op == Op::CancelLines && reservations::is_open(id).await? {
+        let whole = order.items().get().await?.iter().all(|line| {
+            let asked: i32 = items
+                .iter()
+                .filter(|(item, _)| *item == line.id)
+                .map(|(_, qty)| qty)
+                .sum();
+            asked == line.qty_to_cancel()
+        });
+        if !whole {
+            return Err(problem(409, "reservation_indivisible"));
+        }
     }
     let (name, doc) = match ctx.op {
         Op::CancelLines => {

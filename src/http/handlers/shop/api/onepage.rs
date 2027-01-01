@@ -10,7 +10,7 @@ use crate::http::auth::customer as auth;
 use crate::http::cart::cart;
 use crate::http::validation::validate;
 use crate::payment::{self, gateways};
-use crate::sales::{order_creation, transformers};
+use crate::sales::{order_creation, reservations, transformers};
 use crate::shipping;
 use crate::shop::resources::cart::quote_resource;
 use crate::support::core::{self, config::is_truthy};
@@ -316,14 +316,16 @@ async fn place_order_for_gateway(
         .and_then(|a| a.additional)
         .unwrap_or_default();
     let pending = shipping::registry::selection(model.shipping_method.as_deref(), &additional);
-    let verified = match &pending {
+    let mut verified = match &pending {
         Some((carrier, choice)) => match choice.id.as_deref() {
             Some(id) => carrier.verify_selection(id).await,
             None => Ok(None),
         },
         _ => Ok(None),
     };
-    let placed = laravel::db::transaction(async |_| {
+    let mut admission = reservations::Admission::default();
+    let placed = loop {
+        let placed = laravel::db::transaction(async |_| {
         let Some(locked) = crate::models::checkout::Cart::query()
             .filter(crate::models::checkout::Cart::id.eq(model.id))
             .lock_for_update()
@@ -377,9 +379,12 @@ async fn place_order_for_gateway(
                     ))));
                 }
                 let mut delivery = fresh["shipping_address"]["additional"].clone();
-                if let Some((_, choice)) = pending {
-                    let Some(point) = verified? else {
-                        laravel::validation::invalid!(choice.field => choice.message);
+                if let Some((_, choice)) = &pending {
+                    if verified.is_err() {
+                        return std::mem::replace(&mut verified, Ok(None)).map(|_| None);
+                    }
+                    let Some(point) = verified.as_ref().ok().cloned().flatten() else {
+                        laravel::validation::invalid!(choice.field => choice.message.clone());
                     };
                     delivery[choice.key] = point;
                 }
@@ -428,6 +433,12 @@ async fn place_order_for_gateway(
         Ok(Some(Ok((order.id, redirect_url))))
     })
     .await;
+        match admission.again(&placed).await {
+            Ok(true) => continue,
+            Ok(false) => break placed,
+            Err(error) => break Err(error),
+        }
+    };
 
     let (order_id, redirect_url) = match placed {
         Ok(Some(Ok(placed))) => placed,
@@ -444,7 +455,15 @@ async fn place_order_for_gateway(
                 "message": trans("shop::app.checkout.coupon.usage-limit-exceeded", &[]),
             })));
         }
-        Err(error) => return Err(error),
+        Err(error) => match error.downcast_ref::<reservations::Refused>() {
+            Some(refused) => {
+                return Ok(json(
+                    StatusCode::CONFLICT,
+                    json!({ "reason": refused.reason.code(), "message": refused.reason.message() }),
+                ));
+            }
+            None => return Err(error),
+        },
     };
 
     cart.deactivate_cart().await?;

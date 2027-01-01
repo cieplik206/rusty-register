@@ -22,6 +22,7 @@ use crate::models::product::Product;
 use crate::models::sales::{Order, OrderComment, OrderItem};
 use crate::sales::order_creation;
 use crate::sales::orders;
+use crate::sales::reservations;
 use crate::sales::transformers::order_resource_with_payment_data;
 use crate::support::core::config::display;
 use crate::support::translator::trans;
@@ -222,9 +223,15 @@ pub async fn store(session: Session, Params(cart_id): Params<u32>) -> laravel::R
 
         Ok(order)
     })
-    .await?;
+    .await;
 
-    placed(&session, &order)
+    match order {
+        Ok(order) => placed(&session, &order),
+        Err(error) => match error.downcast_ref::<reservations::Refused>() {
+            Some(refused) => Ok(refusal(StatusCode::BAD_REQUEST, refused.reason.message())),
+            None => Err(error),
+        },
+    }
 }
 
 /// `admin.sales.orders.index`.
