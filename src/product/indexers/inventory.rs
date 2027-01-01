@@ -1,7 +1,10 @@
 //! Port of `Webkul\Product\Helpers\Indexers\Inventory`: the `product_inventory_indices` rows.
 
+use std::collections::HashMap;
+
 use laravel::db::{self, Values, col};
 use laravel::stream::TryStreamExt;
+use serde_json::{Value, json};
 
 use super::BATCH_SIZE;
 use crate::models::product::{Product, ProductInventory, ProductInventoryIndex, ProductOrderedInventory};
@@ -40,23 +43,38 @@ impl InventoryIndexer {
         let core = core::load().await?;
         let channel_sources = channel_inventory_source_ids().await?;
         let mut new_indices = Vec::new();
+        let mut changed = Vec::new();
         let mut restocked = Vec::new();
 
-        for product in products {
-            let inventories = ProductInventory::query()
-                .filter(ProductInventory::product_id.eq(product.id))
+        let ids: Vec<u32> = products.iter().map(|product| product.id).collect();
+        let mut inventories = by_product(
+            ProductInventory::query()
+                .filter(ProductInventory::product_id.is_in(ids.clone()))
                 .get()
-                .await?;
-            let ordered_inventories = ProductOrderedInventory::query()
-                .filter(ProductOrderedInventory::product_id.eq(product.id))
+                .await?,
+            |inventory| inventory.product_id,
+        );
+        let mut ordered_inventories = by_product(
+            ProductOrderedInventory::query()
+                .filter(ProductOrderedInventory::product_id.is_in(ids.clone()))
                 .order_by(ProductOrderedInventory::id)
                 .get()
-                .await?;
-            let indices = ProductInventoryIndex::query()
-                .filter(ProductInventoryIndex::product_id.eq(product.id))
+                .await?,
+            |ordered| ordered.product_id,
+        );
+        let mut indices = by_product(
+            ProductInventoryIndex::query()
+                .filter(ProductInventoryIndex::product_id.is_in(ids))
                 .order_by(ProductInventoryIndex::id)
                 .get()
-                .await?;
+                .await?,
+            |index| index.product_id,
+        );
+
+        for product in products {
+            let inventories = inventories.remove(&product.id).unwrap_or_default();
+            let ordered_inventories = ordered_inventories.remove(&product.id).unwrap_or_default();
+            let indices = indices.remove(&product.id).unwrap_or_default();
 
             for channel in core.all_channels() {
                 let source_ids: Vec<u32> = channel_sources
@@ -83,12 +101,7 @@ impl InventoryIndexer {
                     restocked.push(product.id);
                 }
                 match previous {
-                    Some(index) if index.qty != qty => {
-                        db::table("product_inventory_indices")
-                            .filter(col("id").eq(index.id))
-                            .update(Values::new().set("qty", qty).set("updated_at", laravel::now()))
-                            .await?;
-                    }
+                    Some(index) if index.qty != qty => changed.push(json!({"id":index.id,"qty":qty})),
                     Some(_) => {}
                     None => new_indices.push(
                         Values::new()
@@ -100,12 +113,29 @@ impl InventoryIndexer {
             }
         }
 
+        if !changed.is_empty() {
+            let changed = Value::Array(changed);
+            db::query!(
+                "UPDATE product_inventory_indices i SET qty=c.qty,updated_at=now()
+                FROM jsonb_to_recordset({changed}) AS c(id bigint,qty integer) WHERE i.id=c.id"
+            )
+            .statement()
+            .await?;
+        }
         if !new_indices.is_empty() {
             db::table("product_inventory_indices").insert(new_indices).await?;
         }
 
         crate::shop::stock_alerts::enqueue(restocked).await
     }
+}
+
+fn by_product<T>(rows: Vec<T>, product_id: impl Fn(&T) -> u32) -> HashMap<u32, Vec<T>> {
+    let mut groups: HashMap<u32, Vec<T>> = HashMap::new();
+    for row in rows {
+        groups.entry(product_id(&row)).or_default().push(row);
+    }
+    groups
 }
 
 /// `$channel->inventory_sources->where('status', 1)`: each channel's active inventory sources.

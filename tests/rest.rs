@@ -826,6 +826,72 @@ async fn confirmed_transactions_are_distinct_from_attempts_and_reports(app: Appl
 }
 
 #[laravel::test(app=enabled)]
+async fn goods_leave_only_when_exactly_the_amount_due_was_kept(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let token = admin(&app, "inventory:read orders:read shipments:write").await?;
+    let p = set_product_stock(&create_simple_product(json!({})).await?, 10).await?;
+    let source = request(app.get(format!("/api/v1/admin/inventory/items?sku={}", p.sku)), &token)
+        .await
+        .assert_ok()
+        .json()["items"][0]["source_id"]
+        .clone();
+    // What the customer paid and got back, the payment state, and what stops the goods.
+    for (n, (paid, returned, state, refusal)) in [
+        (vec![9], 0, "partially_paid", Some("shipment_unavailable")),
+        (vec![10], 0, "paid", None),
+        (vec![10, 10], 0, "paid", Some("overpayment_unsettled")),
+        (vec![10, 10], 10, "paid", None),
+        (vec![10], 1, "partially_refunded", Some("shipment_unavailable")),
+        (vec![10], 10, "refunded", Some("shipment_unavailable")),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let order = order_creation::create(&json!({"origin":"storefront","channel_id":default_channel().await?.id,
+            "payment":{"method":"online"},"order_currency_code":"PLN","base_currency_code":"PLN","grand_total":"10","base_grand_total":"10",
+            "billing_address":{},"shipping_address":{"address_type":"cart_shipping","first_name":"Sam"},
+            "items":[{"product_id":p.id,"type":"simple","qty_ordered":1,"price":"10","total":"10","base_total":"10","sku":p.sku,"name":"Product"}]}))
+        .await?;
+        let id = order.id;
+        let invoice =
+            db::query!("INSERT INTO invoices(order_id,increment_id,state) VALUES({id},{id}::text,'paid') RETURNING id")
+                .scalar::<u32>()
+                .await?
+                .unwrap();
+        let entries = paid
+            .iter()
+            .map(|a| ("payment", *a))
+            .chain((returned > 0).then_some(("refund", returned)));
+        for (i, (kind, amount)) in entries.enumerate() {
+            let reference = format!("op-{n}-{i}");
+            db::query!("INSERT INTO order_transactions(transaction_id,status,type,payment_method,amount,invoice_id,order_id,created_at,updated_at) VALUES({reference},'paid',{kind},'online',{amount},{invoice},{id},now(),now())")
+                .statement()
+                .await?;
+        }
+        let url = format!("/api/v1/admin/orders/ord_{id}");
+        let view = request(app.get(format!("{url}?expand=direct")), &token)
+            .await
+            .assert_ok()
+            .json();
+        assert_eq!(view["payment_state"], state, "case {n}");
+        let offered = view["allowed_actions"].as_array().unwrap().contains(&json!("ship"));
+        assert_eq!(offered, refusal.is_none(), "case {n}");
+        let reference = format!("net-{n}");
+        let sent = command(app.post(format!("{url}/shipments")), &token, &reference)
+            .json(
+                json!({"expected_revision":view["revision"],"lines":[{"order_line_id":view["lines"][0]["id"],"qty":1}],
+                "reference":reference,"source_id":source,"vendor_id":"vendor_0","carrier":"DPD","tracking_number":"T"}),
+            )
+            .await;
+        match refusal {
+            Some(code) => sent.assert_status(409).assert_json_path("code", code),
+            None => sent.assert_created(),
+        };
+    }
+    Ok(())
+}
+
+#[laravel::test(app=enabled)]
 async fn promotional_price_is_indexed_and_applied_to_cart(app: Application) -> laravel::Result<()> {
     let _mail = mail::fake();
     let token = admin(&app, "products:read prices:write changes:read orders:read").await?;
