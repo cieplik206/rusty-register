@@ -101,6 +101,7 @@ impl Grid for CartRuleDataGrid {
                     "type": "datetime",
                     "filterable": true,
                     "filterable_type": "datetime_range",
+                    "local_time": true,
                     "sortable": true,
                 }))
                 .closure(or_dash(index)),

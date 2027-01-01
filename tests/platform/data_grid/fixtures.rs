@@ -121,6 +121,7 @@ impl Grid for CartRuleFixtureDataGrid {
             "index": "starts_from",
             "label": "Starts From",
             "type": "date",
+            "local_time": true,
             "filterable": true,
             "sortable": true,
         })))?;

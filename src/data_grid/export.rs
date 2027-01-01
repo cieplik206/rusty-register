@@ -33,7 +33,10 @@ impl DataGridExport {
         self.columns
             .iter()
             .filter(|column| column.exportable())
-            .map(|column| sanitize_spreadsheet_value(record.get(column.index()).cloned().unwrap_or(Value::Null)))
+            .map(|column| {
+                let value = record.get(column.index()).cloned().unwrap_or(Value::Null);
+                sanitize_spreadsheet_value(column.shown(value))
+            })
             .collect()
     }
 

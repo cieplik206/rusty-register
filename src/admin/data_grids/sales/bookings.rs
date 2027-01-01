@@ -52,8 +52,8 @@ impl Grid for BookingDataGrid {
         grid.add_filter("id", "bookings.id");
         grid.add_filter("order_id", "orders.increment_id");
         grid.add_filter("qty", "bookings.qty");
-        grid.add_filter("from", "FROM_UNIXTIME(bookings.from)");
-        grid.add_filter("to", "FROM_UNIXTIME(bookings.to)");
+        grid.add_filter("from", "(to_timestamp(bookings.\"from\") AT TIME ZONE 'UTC')");
+        grid.add_filter("to", "(to_timestamp(bookings.\"to\") AT TIME ZONE 'UTC')");
         grid.add_filter("created_at", "orders.created_at");
 
         query
