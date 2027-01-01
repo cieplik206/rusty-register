@@ -47,8 +47,39 @@ Kontakt, transakcje, przesyłki i zwroty odczytuj z rewizją pobranego zamówien
 |`lines[].size`, `color`, `variant_description`|Cechy wariantu zapisane w chwili zakupu. Późniejsza zmiana katalogu ich nie zmienia|
 |`lines[].ean`|EAN z chwili zakupu, `null`, gdy produkt go nie miał|
 |`payment_attempt_ids`|Próby zapłaty z API i z wtyczek płatniczych. Sama próba nie oznacza wpłaty|
+|`pms_hold`|Rezerwacja tego zakupu u właściciela zapasu, `null` przy starszych zamówieniach i w kanale bez wspólnych rezerwacji. Opis niżej|
 
 Numer handlowy nadaje sklep. Ustawienie `sales.order_settings.order_number.order_number_start` wyznacza pierwszy numer, a numery pochodzą z sekwencji i mogą mieć luki. Numer importowany z innego systemu może się powtórzyć w innym kanale, dlatego kluczem pozostaje kanał i `id`.
+
+### Rezerwacja u właściciela zapasu
+
+Aplikacja, której zapas należy do innego systemu, rejestruje `sales::reservations::Authority` przez `reservations::register`. Silnik nie zna jego adresu ani protokołu. Bez rejestracji albo w kanale, którego `covers` nie obejmuje, zakup działa jak dotąd.
+
+W objętym kanale zamówienie powstaje wyłącznie z przyznanej rezerwacji:
+
+1. Kasa uruchamia składanie zamówienia w pętli `Admission`. Pierwszy przebieg kończy się przed utworzeniem zamówienia i wycofuje transakcję.
+2. Silnik zapisuje próbę w `purchase_reservations` ze stałą referencją, składem i terminem, a potem poza transakcją pyta właściciela. Jeden koszyk ma najwyżej jedną otwartą próbę. Ponowienie po utracie odpowiedzi wysyła tę samą treść. Odmowa zamyka próbę dopiero wtedy, gdy na żadne jej żądanie nie brakuje odpowiedzi albo minął termin. Inna oferta czeka, aż poprzednia próba zostanie rozstrzygnięta.
+3. Drugi przebieg tworzy zamówienie i rezerwacje linii z tej próby. Przyznana, a niewykorzystana rezerwacja zostaje oddana.
+4. Przed każdym krokiem, który pozwala pobrać pieniądze, aplikacja wywołuje `reservations::authorize_payment`. `Allowed` oznacza zgodną rezerwację lokalną i świeże potwierdzenie `held`. Każda inna odpowiedź zatrzymuje płatność.
+5. `reservations:reconcile` co minutę potwierdza wpłacone zakupy, oddaje porzucone i ponawia niepewne zdarzenia z tą samą referencją. Termin nie wystarcza do oddania zapasu. Operator musi wykluczać wpłatę, co wtyczka zgłasza przez `payment::gateways::register_exposure`. Brak takiego odczytu oznacza stan nieznany. `expire` wychodzi 30 sekund po terminie, bo zegary obu systemów mogą się różnić.
+6. `reservations:overdue` wypisuje zaległe próby i te, które wymagają decyzji człowieka. Po rozstrzygnięciu u właściciela zapasu `reservations:reconcile --order 42` odczytuje jego wynik od razu i może ponowić odrzucone wcześniej zdarzenie z nową referencją. Próbę bez zamówienia wskazuje `--cart` z wartością z raportu.
+
+`product_sale_holds` to osobny mechanizm. Wyłącza produkt ze sprzedaży i nie ma związku z rezerwacją konkretnego zakupu.
+
+|Pole `pms_hold`|Znaczenie|
+|---|---|
+|`id`, `cart`|Identyfikator nadany przez właściciela i stała referencja zakupu|
+|`status`, `version`, `expires_at`|Ostatni potwierdzony stan. Zmiana podnosi `revision` zamówienia i trafia do `/changes`|
+|`lines[]`|Linia zakupu, linia zamówienia, linia, która trzyma zapas, jej wariant i ilość. Zestaw ma wpis na każdy składnik|
+
+Realizację dopuszcza dopiero `confirmed`. Wcześniej `allowed_actions` nie zawiera `ship`, a kompletacja, przygotowanie i wydanie kończą się kodem 409.
+
+|Kod 409|Znaczenie|
+|---|---|
+|`reservation_unconfirmed`|Właściciel zapasu nie potwierdził jeszcze rezerwacji|
+|`reservation_review`|Różnica wymaga decyzji człowieka, np. wpłata po terminie|
+|`reservation_indivisible`|Otwartą rezerwację można oddać tylko w całości|
+|`out_of_stock`, `reservation_mismatch`, `reservation_unavailable`, `reservation_settling`, `reservation_payment_method`, `reservation_unsupported`|`POST /shop/carts/{cart_id}/checkout` nie utworzył zamówienia. Ten sam klucz można ponowić|
 
 ### Rozliczenie
 

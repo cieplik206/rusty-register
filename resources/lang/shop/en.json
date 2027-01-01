@@ -980,6 +980,13 @@
             "title": "Product Compare"
         },
         "checkout": {
+            "reservation": {
+                "mismatch": "The shop and the warehouse disagree about one of the products. Nothing was charged. Please contact us.",
+                "unavailable": "We could not reserve your products right now, so the order was not placed and nothing was charged. Please try again in a moment.",
+                "settling": "Your previous attempt is still being settled. Nothing was charged. Please try again in a minute.",
+                "payment-method": "This payment method cannot be used here, because it is settled later than we can hold the products.",
+                "unsupported": "One of the products cannot be reserved for an online order. Please contact us."
+            },
             "success": {
                 "info": "We will email you your order details and tracking information",
                 "order-id-info": "Your order id is #:order_id",

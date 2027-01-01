@@ -5,7 +5,7 @@ use laravel::db;
 use laravel::model::{create, update};
 
 use super::exceptions::InsufficientInventory;
-use super::{children_of, divide, is_composite, manages_stock, order_items, orders, product_of, whole};
+use super::{children_of, divide, is_composite, manages_stock, order_items, orders, product_of, reservations, whole};
 use crate::checkout::{decimal, float, float_or_zero};
 use crate::events::{ProductUpdated, ShipmentSaved, ShipmentSaving};
 use crate::models::inventory::InventorySource;
@@ -52,6 +52,12 @@ async fn create_shipment(data: &NewShipment, order_state: Option<&str>) -> larav
 
     let order = orders::lock(data.order_id).await?;
     orders::ensure_writable(&order).await?;
+    if reservations::blocks_fulfillment(order.id).await?.is_some() {
+        return Err(laravel::abort_with(
+            409,
+            trans("admin::app.sales.shipments.create.reservation-unconfirmed", &[]),
+        ));
+    }
     let vendor_id = data.vendor_id.unwrap_or(0);
 
     let shipping_address = OrderAddress::query()

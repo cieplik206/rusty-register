@@ -7,7 +7,7 @@ use laravel::numeric::Decimal;
 use serde_json::Value;
 
 use super::exceptions::InsufficientInventory;
-use super::{downloadable_link_purchased, generators, order_items};
+use super::{downloadable_link_purchased, generators, order_items, reservations};
 use crate::cart_rule::CouponUsageLimitExceeded;
 use crate::checkout::decimal;
 use crate::events::{OrderItemSaved, OrderItemSaving, OrderSaved, OrderSaving};
@@ -17,7 +17,7 @@ use crate::product::data::to_number;
 use crate::support::core::{self, config::display};
 
 /// `OrderRepository::create($data)`: retried up to the configured attempts, except when a coupon
-/// is used up or the stock cannot cover an item.
+/// is used up, the stock cannot cover an item or the purchase is not reserved.
 pub async fn create(data: &Value) -> laravel::Result<Order> {
     let core = core::load().await?;
     let max_attempts = to_number(&core.config_data("sales.order_settings.order_creation.max_retry_attempts"))
@@ -29,7 +29,8 @@ pub async fn create(data: &Value) -> laravel::Result<Order> {
             Ok(order) => return Ok(order),
             Err(error)
                 if error.downcast_ref::<CouponUsageLimitExceeded>().is_some()
-                    || error.downcast_ref::<InsufficientInventory>().is_some() =>
+                    || error.downcast_ref::<InsufficientInventory>().is_some()
+                    || reservations::is_verdict(&error) =>
             {
                 return Err(error);
             }
@@ -71,6 +72,8 @@ async fn create_order(data: &Value) -> laravel::Result<Order> {
         }
         return Ok(order);
     }
+    let reservation = reservations::claim(data).await?;
+    let data = reservation.as_ref().map_or(data, |claim| &claim.data);
     OrderSaving { data: data.clone() }.dispatch().await?;
 
     let increment_id = generators::order_sequencer().await?;
@@ -170,11 +173,13 @@ async fn create_order(data: &Value) -> laravel::Result<Order> {
         .filter_map(|item| id(&item["product_id"]))
         .collect();
     super::lock_stock(products).await?;
+    let mut created = Vec::new();
 
     for item in items {
         OrderItemSaving { data: item.clone() }.dispatch().await?;
 
         let order_item = create_order_item(item, order.id, None).await?;
+        created.push(order_item.id);
 
         for child in item["children"].as_array().into_iter().flatten() {
             create_order_item(child, order.id, Some(order_item.id)).await?;
@@ -187,6 +192,10 @@ async fn create_order(data: &Value) -> laravel::Result<Order> {
         downloadable_link_purchased::save_links(&order_item).await?;
 
         OrderItemSaved { order_item }.dispatch().await?;
+    }
+
+    if let Some(reservation) = &reservation {
+        reservation.fulfil(order.id, &created).await?;
     }
 
     OrderSaved { order: order.clone() }.dispatch().await?;

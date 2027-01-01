@@ -28,6 +28,7 @@ fn level(sku: &str, qty: i32, version: Option<i64>) -> Level {
         qty,
         version,
         item_revision: None,
+        availability_revision: None,
     }
 }
 
@@ -37,6 +38,7 @@ async fn send(after: i64, levels: &[Level]) -> laravel::Result<Vec<Outcome>> {
         system: "pms",
         reference: "test",
         inventory_source: source().await?,
+        channel: None,
         sent_at: laravel::now().timestamp() + SignedDuration::from_secs(after),
     };
     report(&from, levels).await
@@ -183,5 +185,56 @@ async fn the_number_of_queries_does_not_grow_with_the_batch(_app: Application) -
     let outcomes = send(0, &levels[3..]).await?;
     assert!(outcomes.iter().all(|o| o.changed));
     assert_eq!(queries.load(Ordering::Relaxed), two);
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_reservation_outdates_a_level_computed_before_it_although_no_unit_moved(
+    _app: Application,
+) -> laravel::Result<()> {
+    let p = product("A").await?;
+    let channel = default_channel().await?.id;
+    let from = Report {
+        system: "pms",
+        reference: "test",
+        inventory_source: source().await?,
+        channel: Some(channel),
+        sent_at: laravel::now().timestamp(),
+    };
+    let computed = |qty, version, item_revision, availability_revision| Level {
+        item_revision,
+        availability_revision,
+        ..level("A", qty, Some(version))
+    };
+    let first = report(&from, &[computed(5, 1, None, None)]).await?;
+    let known = first[0].item.unwrap();
+    let pool = known.availability_revision.unwrap();
+
+    let id = p.id;
+    db::query!("INSERT INTO product_ordered_inventories(product_id,channel_id,qty) VALUES({id},{channel},2)")
+        .statement()
+        .await?;
+    let late = report(&from, &[computed(4, 2, Some(known.revision), Some(pool))]).await?;
+    assert_eq!(late[0].refusal, Some(Refusal::AvailabilityChanged));
+    assert_eq!(late[0].refusal.unwrap().code(), "availability_changed");
+    let now = late[0].item.unwrap();
+    assert_eq!((now.qty, now.revision), (5, known.revision));
+    assert!(now.availability_revision.unwrap() > pool);
+    assert_eq!(stock(&p).await?.0, 5);
+
+    // A refused version was not taken, so it goes through with the revisions of now.
+    let again = report(&from, &[computed(4, 2, Some(now.revision), now.availability_revision)]).await?;
+    assert!(again[0].refusal.is_none() && again[0].changed);
+    assert_eq!(stock(&p).await?.0, 4);
+
+    // A moved unit is the item's own change, as for a client that knows nothing else.
+    let item = again[0].item.unwrap();
+    ship(&p, 1).await?;
+    let moved = report(
+        &from,
+        &[computed(4, 3, Some(item.revision), item.availability_revision)],
+    )
+    .await?;
+    assert_eq!(moved[0].refusal, Some(Refusal::ItemChanged));
     Ok(())
 }

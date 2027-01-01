@@ -76,6 +76,26 @@ pub struct Attempt {
     pub created_at: Timestamp,
 }
 
+/// Whether money for an order can still arrive, as the package that talks to the operator knows it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Exposure {
+    /// The operator was never asked to take the money.
+    Untouched,
+    /// The customer can still pay.
+    Open,
+    /// The operator finished every attempt without taking the money.
+    Closed,
+    /// The operator finally refused the purchase as a whole.
+    Rejected,
+    /// The operator took the money, whether the order shows it yet or not.
+    Paid,
+    /// The operator's last answer was lost or is not final.
+    Unknown,
+}
+
+/// Reads the exposure of the order of the id, `None` when the package does not take its payment.
+pub type ExposureReader = fn(u32) -> GatewayFuture<'static, Option<Exposure>>;
+
 /// Reads the attempts at paying the order of the id, oldest first.
 pub type AttemptReader = fn(u32) -> GatewayFuture<'static, Vec<Attempt>>;
 
@@ -84,6 +104,7 @@ pub type AttemptReader = fn(u32) -> GatewayFuture<'static, Vec<Attempt>>;
 pub struct Gateways {
     methods: RwLock<Vec<Arc<dyn Gateway>>>,
     attempts: RwLock<Vec<(&'static str, AttemptReader)>>,
+    exposures: RwLock<Vec<(&'static str, ExposureReader)>>,
 }
 
 impl Gateways {
@@ -108,6 +129,14 @@ impl Gateways {
     /// Adds the reader of a provider's attempts, replacing its earlier one.
     pub fn add_attempts(&self, provider: &'static str, reader: AttemptReader) {
         let mut readers = self.attempts.write().unwrap_or_else(PoisonError::into_inner);
+
+        readers.retain(|(registered, _)| *registered != provider);
+        readers.push((provider, reader));
+    }
+
+    /// Adds the reader of a provider's exposure, replacing its earlier one.
+    pub fn add_exposure(&self, provider: &'static str, reader: ExposureReader) {
+        let mut readers = self.exposures.write().unwrap_or_else(PoisonError::into_inner);
 
         readers.retain(|(registered, _)| *registered != provider);
         readers.push((provider, reader));
@@ -142,6 +171,48 @@ pub fn register_attempts(app: &Registrar, provider: &'static str, reader: Attemp
         .get::<Gateways>()
         .expect("RustyRegisterServiceProvider sets up the payment gateways")
         .add_attempts(provider, reader);
+}
+
+/// Registers how to find out whether a payment package may still receive money for an order.
+///
+/// # Panics
+///
+/// Panics when the application does not install [`crate::RustyRegisterServiceProvider`].
+pub fn register_exposure(app: &Registrar, provider: &'static str, reader: ExposureReader) {
+    app.config()
+        .get::<Gateways>()
+        .expect("RustyRegisterServiceProvider sets up the payment gateways")
+        .add_exposure(provider, reader);
+}
+
+/// Whether money for the order can still arrive. An order no package answers for stays unknown.
+pub async fn exposure(order_id: u32) -> laravel::Result<Exposure> {
+    let readers = laravel::config()
+        .get::<Gateways>()
+        .map(|gateways| {
+            gateways
+                .exposures
+                .read()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        })
+        .unwrap_or_default();
+    let mut found = Vec::new();
+    for (_, reader) in readers {
+        found.extend(reader(order_id).await?);
+    }
+    // The least settled answer counts, because one open way to pay is enough.
+    Ok([
+        Exposure::Unknown,
+        Exposure::Open,
+        Exposure::Paid,
+        Exposure::Rejected,
+        Exposure::Closed,
+        Exposure::Untouched,
+    ]
+    .into_iter()
+    .find(|exposure| found.contains(exposure))
+    .unwrap_or(Exposure::Unknown))
 }
 
 /// Every attempt at paying the order that packages recorded, with its provider, oldest first.

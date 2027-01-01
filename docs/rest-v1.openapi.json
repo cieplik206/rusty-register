@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Rusty Register • API sprzedaży, stanów i katalogu",
-    "version": "1.2.0-rc.1",
+    "version": "1.3.0-rc.1",
     "description": "REST API v1 dla jednego kanału w żądaniu. Wymaga RR_API_ENABLED. RR_API_SHOP uruchamia zakupy gości, RR_API_WRITES zezwala na zapisy administracyjne. Operacje administracyjne wymagają klienta przypisanego do kanału. Klucz Idempotency-Key obowiązuje co najmniej 48 godzin. Ponowienie wymaga tych samych parametrów, treści i wersji. Referencje dokumentów i ruchów są trwałe w obrębie klienta i kanału. Kwoty w jednostkach najmniejszych z podaną skalą. Kursor wygasa po 30 dniach. Przy wdrożeniu uruchom migracje. Zarejestruj klienta poleceniem rest:client --name IDENTYFIKATOR --channel KANAŁ --sha256 SKRÓT --scopes orders:read,changes:read --days 30. Przekaż szesnastkowy SHA-256 losowego sekretu wygenerowanego z co najmniej 32 bajtów. Użyj --revoke zamiast --sha256 do cofnięcia dostępu i unieważnienia tokenów. Utrzymuj harmonogram zadań dla rest:prune i rest:deliver. Jeden opcjonalny odbiorca HTTPS na instalację wymaga RR_API_WEBHOOK_URL, RR_API_WEBHOOK_CHANNEL, RR_API_WEBHOOK_SECRET oraz RR_API_WEBHOOK_FROM w formacie RFC 3339. Ponów wyczerpaną dostawę przez rest:deliver --retry NUMER_ZDARZENIA bez prefiksu evt_. Rozszerzenia odpowiedzi wymagają expand=direct. Po utracie odpowiedzi pobierz operations po referencji i odczytaj zasób. 409 i 412 wymagają odświeżenia, 5xx lub brak odpowiedzi oznaczają nieznany wynik. Czasy RFC 3339."
   },
   "servers": [
@@ -6681,7 +6681,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. historical_order i unknown_origin oznaczają zamówienie zaimportowane lub bez potwierdzonego pochodzenia, którego integracja nie może realizować. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. overpayment_unsettled oznacza niezwróconą nadpłatę. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność. sku_exists, variant_exists i option_exists podają istniejący zasób w existing. sku_unavailable oznacza SKU zajęte w innym kanale. product_incomplete wymienia w errors brakujące dane. shared_product oznacza produkt kilku kanałów."
+            "description": "order_revision_changed i product_revision_changed wymagają ponownego odczytu. historical_order i unknown_origin oznaczają zamówienie zaimportowane lub bez potwierdzonego pochodzenia, którego integracja nie może realizować. stock_version_mismatch i availability_revision_changed oznaczają nieaktualny stan lub rezerwację. key_reused i reference_reused wskazują zmianę treści. overpayment_unsettled oznacza niezwróconą nadpłatę. historical_order, shipment_on_hold, already_dispatched, invalid_transition, payment_required i invalid_quantity blokują czynność. reservation_unconfirmed oznacza, że PMS nie potwierdził jeszcze rezerwacji i czynność trzeba ponowić później. reservation_review wymaga decyzji człowieka. reservation_indivisible oznacza, że zamówienie z rezerwacją PMS można anulować tylko w całości. sku_exists, variant_exists i option_exists podają istniejący zasób w existing. sku_unavailable oznacza SKU zajęte w innym kanale. product_incomplete wymienia w errors brakujące dane. shared_product oznacza produkt kilku kanałów."
           },
           "detail": {
             "type": "string",
@@ -10570,6 +10570,17 @@
                 "type": "null"
               }
             ]
+          },
+          "pms_hold": {
+            "description": "Brak albo null oznacza zamówienie sprzed wspólnych rezerwacji lub kanał bez nich.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PmsHold"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -14012,6 +14023,91 @@
           "items",
           "next_cursor"
         ]
+      },
+      "PmsHold": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Rezerwacja tego zakupu w systemie, który jest właścicielem zapasu. status i version to ostatni stan potwierdzony przez ten system. Realizuj wyłącznie confirmed zgodne z rezerwacją po stronie systemu magazynowego.",
+        "required": [
+          "id",
+          "cart",
+          "version",
+          "status",
+          "expires_at",
+          "lines"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cart": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "held",
+              "confirmed",
+              "released",
+              "expired",
+              "issued"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "order_line_id",
+                "stock_line_id",
+                "variant_id",
+                "qty"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "order_line_id": {
+                  "type": "string",
+                  "pattern": "^line_[1-9][0-9]*$"
+                },
+                "stock_line_id": {
+                  "type": "string",
+                  "pattern": "^line_[1-9][0-9]*$"
+                },
+                "variant_id": {
+                  "type": "string",
+                  "pattern": "^var_[1-9][0-9]*$"
+                },
+                "qty": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000
+                }
+              }
+            }
+          }
+        }
       }
     },
     "responses": {

@@ -44,6 +44,7 @@ impl ServiceProvider for RustyRegisterServiceProvider {
         config.set(crate::support::maintenance::Maintenance::default());
         config.set(crate::payment::gateways::Gateways::default());
         config.set(crate::sales::outbox::Receivers::default());
+        config.set(crate::sales::reservations::Authorities::default());
         config.set(crate::admin_ui::sections::Sections::default());
         config.set(crate::admin_ui::pages::Pages::default());
         config.set(crate::admin_ui::frontend::Frontends::default());

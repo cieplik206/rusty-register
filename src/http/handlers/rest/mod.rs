@@ -1,4 +1,4 @@
-use crate::support::core;
+use crate::{sales::reservations, support::core};
 use laravel::Result;
 use laravel::{db, prelude::*};
 use serde_json::{Value, json};
@@ -337,6 +337,8 @@ pub(crate) async fn handle(mut request: Request, op: Op) -> Result<Response> {
                 (409, "out_of_stock", Value::Null)
             } else if error.is::<crate::cart_rule::CouponUsageLimitExceeded>() {
                 (409, "coupon_limit", Value::Null)
+            } else if let Some(refused) = error.downcast_ref::<reservations::Refused>() {
+                (409, refused.reason.code(), Value::Null)
             } else if error.is::<crate::product::type_instance::CartRequestRefused>() {
                 (409, "item_unavailable", Value::Null)
             } else if error.is::<laravel::validation::InvalidInput>() {
@@ -518,14 +520,20 @@ async fn execute(req: &mut Request, op: Op) -> Result<Reply> {
     if matches!(op, Op::SelectDelivery | Op::PlaceOrder) {
         ctx.point = shop::verify_pickup(&ctx).await?;
     }
-    let reply = db::transaction(async |_| {
-        if op.write() {
-            commands::perform(&ctx).await
-        } else {
-            dispatch(&ctx).await
+    let mut admission = reservations::Admission::default();
+    let reply = loop {
+        let reply = db::transaction(async |_| {
+            if op.write() {
+                commands::perform(&ctx).await
+            } else {
+                dispatch(&ctx).await
+            }
+        })
+        .await;
+        if op != Op::PlaceOrder || !admission.again(&reply).await? {
+            break reply?;
         }
-    })
-    .await?;
+    };
     if op.publishes() || matches!(op, Op::Restock | Op::CountSourceItem | Op::AdjustSourceItem) {
         crate::fpc::clear().await?;
     }

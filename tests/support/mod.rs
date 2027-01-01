@@ -3,6 +3,7 @@
 
 #![allow(dead_code)]
 
+pub mod authority;
 pub mod datasets;
 pub mod fpc;
 pub mod order;

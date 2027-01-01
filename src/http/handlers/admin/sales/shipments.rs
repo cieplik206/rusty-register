@@ -11,6 +11,7 @@ use crate::http::handlers::admin::settings::datagrid;
 use crate::http::input::Submitted;
 use crate::models::product::ProductInventory;
 use crate::models::sales::{Order, OrderItem, Shipment};
+use crate::sales::reservations;
 use crate::sales::shipments::{self, NewShipment, NewShipmentItems};
 use crate::support::core::config::display;
 use crate::support::routes;
@@ -85,6 +86,15 @@ pub async fn store(session: Session, Params(order_id): Params<u32>, request: Req
 
     if !order.can_ship().await? {
         session.flash("error", trans("admin::app.sales.shipments.create.order-error", &[]));
+
+        return Ok(Redirect::back());
+    }
+
+    if reservations::blocks_fulfillment(order.id).await?.is_some() {
+        session.flash(
+            "error",
+            trans("admin::app.sales.shipments.create.reservation-unconfirmed", &[]),
+        );
 
         return Ok(Redirect::back());
     }

@@ -36,6 +36,7 @@ async fn a_held_product_is_not_for_sale_until_every_source_releases_it(_app: App
         system: "pms",
         reference: "test",
         inventory_source: source,
+        channel: None,
         sent_at: laravel::now().timestamp(),
     };
     report(
@@ -45,6 +46,7 @@ async fn a_held_product_is_not_for_sale_until_every_source_releases_it(_app: App
             qty: 7,
             version: Some(1),
             item_revision: None,
+            availability_revision: None,
         }],
     )
     .await?;
