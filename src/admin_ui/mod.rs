@@ -208,8 +208,6 @@ fn panel_props(csrf: String, dark: bool, collapsed: bool, old: Value) -> Value {
         "sidebar_collapsed": collapsed,
         "theme": theme(),
         "bootstrap_url": bootstrap_url(&locale),
-        // Bagisto's logo beside the version in the account menu, through the image cache.
-        "bagisto_logo_url": bagisto_logo_url(),
         "shop_assets": shop_assets(),
     });
 
@@ -370,7 +368,6 @@ fn theme() -> Option<String> {
         .filter(|theme| !theme.is_empty() && theme.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
 }
 
-/// `image_url('bagisto.png', 'logo')`: the logo through the image cache route, when it serves it.
 /// The shop theme's images that screens show (`bagisto_asset($path, 'shop')`), by path.
 const SHOP_ASSETS: [&str; 1] = ["images/medium-product-placeholder.webp"];
 
@@ -384,10 +381,6 @@ fn shop_assets() -> Value {
         })
         .collect::<serde_json::Map<_, _>>()
         .into()
-}
-
-fn bagisto_logo_url() -> Option<String> {
-    crate::image_cache::url("bagisto.png", "logo").filter(|url| !url.is_empty())
 }
 
 fn root_view(page: &RootPage<'_>) -> laravel::Result<Html> {
@@ -436,10 +429,6 @@ fn root_view(page: &RootPage<'_>) -> laravel::Result<Html> {
     })
     .unwrap_or_default();
 
-    let preload = bagisto_logo_url()
-        .map(|url| format!("<link rel=\"preload\" as=\"image\" href=\"{}\">\n", assets::attr(&url)))
-        .unwrap_or_default();
-
     let html = format!(
         "<!DOCTYPE html>\n<html lang=\"{lang}\" dir=\"{dir}\" class=\"{dark}\"{theme}>\n<head>\n\
          <meta charset=\"UTF-8\">\n\
@@ -450,7 +439,6 @@ fn root_view(page: &RootPage<'_>) -> laravel::Result<Html> {
          <meta name=\"currency\" content=\"{currency}\">\n\
          <meta name=\"generator\" content=\"Rusty Register\">\n\
          {broadcasting}\
-         {preload}\
          <link rel=\"shortcut icon\" type=\"image/x-icon\" href=\"{favicon}\" sizes=\"16x16\">\n\
          {assets}{custom_css}{head}\n</head>\n<body class=\"h-full dark:bg-gray-950\">\n{body}\n</body>\n</html>\n",
         lang = assets::attr(&locale),

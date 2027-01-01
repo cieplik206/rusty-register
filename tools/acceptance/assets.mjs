@@ -7,9 +7,6 @@
  * on any response that isn't 200.
  *
  *     node tools/acceptance/assets.mjs <app root> <base url> <panel prefix>
- *
- * `/cache/logo/bagisto.png` is left out: Bagisto fetches that logo from updates.bagisto.com, so
- * it answers 404 on a machine without that host, before and after the port alike.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +17,6 @@ if (!appRoot || !base) {
     process.exit(2);
 }
 
-const IGNORED = new Set(["/cache/logo/bagisto.png"]);
 const urls = new Set();
 
 function fromManifest(build) {
@@ -69,7 +65,6 @@ for (const [, ref] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
 
 const failed = [];
 for (const url of [...urls].sort()) {
-    if (IGNORED.has(url)) continue;
     const response = await fetch(`${base}${url}`);
     if (response.status !== 200) failed.push(`${response.status} ${url}`);
     await response.arrayBuffer();

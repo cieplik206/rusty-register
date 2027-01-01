@@ -307,47 +307,26 @@ async fn should_return_the_top_customers_stats(app: Application) -> laravel::Res
     Ok(())
 }
 
-// Bagisto Logo
+// Outside hosts
 
 #[laravel::test]
-async fn should_preload_and_show_the_bagisto_logo_through_the_image_cache_route_the_store_configures(
-    app: Application,
-) -> laravel::Result<()> {
-    app::image_cache::configure("imagecache.route", json!("img/cache"));
-
+async fn should_render_the_panel_without_a_file_of_another_host(app: Application) -> laravel::Result<()> {
     let admin = login_as_admin().await?;
-
-    let logo_url = laravel::url::to("img/cache/logo/bagisto.png");
 
     let response = app
         .get(route("admin.dashboard.index"))
         .with_session(admin_session(&admin))
         .await;
+    response.assert_ok();
 
-    response
-        .assert_ok()
-        .assert_see_html(&format!("href=\"{logo_url}\""))
-        .assert_dont_see_html(&laravel::url::to("cache/logo/bagisto.png"));
-    // The account menu shows it from the URL the panel shares.
-    assert_eq!(
-        crate::support::page_props(&response)["panel"]["ui"]["bagisto_logo_url"],
-        json!(logo_url)
-    );
-    Ok(())
-}
-
-#[laravel::test]
-async fn should_leave_the_bagisto_logo_out_of_the_admin_panel_when_the_image_cache_route_is_off(
-    app: Application,
-) -> laravel::Result<()> {
-    app::image_cache::configure("imagecache.route", json!(null));
-
-    let admin = login_as_admin().await?;
-
-    app.get(route("admin.dashboard.index"))
-        .with_session(admin_session(&admin))
-        .await
-        .assert_ok()
-        .assert_dont_see_html("logo/bagisto.png");
+    let html = response.text();
+    let own = laravel::url::to("");
+    let outside: Vec<&str> = regex::Regex::new(r#"<(?:link|script|img)\b[^>]*?(?:href|src)="((?:https?:)?//[^"]+)"#)
+        .unwrap()
+        .captures_iter(&html)
+        .map(|found| found.get(1).unwrap().as_str())
+        .filter(|url| !url.starts_with(&own))
+        .collect();
+    assert!(outside.is_empty(), "{outside:?}");
     Ok(())
 }
