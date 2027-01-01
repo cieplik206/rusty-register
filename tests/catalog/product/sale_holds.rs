@@ -56,3 +56,16 @@ async fn a_held_product_is_not_for_sale_until_every_source_releases_it(_app: App
     assert_eq!(saleable(product.id).await?, 7);
     Ok(())
 }
+
+#[laravel::test]
+async fn a_hold_also_stops_unmanaged_stock(_app: Application) -> laravel::Result<()> {
+    use app::product::type_instance::type_instance;
+    let product = create_simple_product(json!({"manage_stock": false})).await?;
+    assert!(type_instance(&product).have_sufficient_quantity(1).await?);
+    holds::set(product.id, "import", &["missing_sku".to_owned()]).await?;
+    assert!(!type_instance(&product).have_sufficient_quantity(1).await?);
+    assert!(!type_instance(&product).is_saleable().await?);
+    holds::set(product.id, "import", &[]).await?;
+    assert!(type_instance(&product).have_sufficient_quantity(1).await?);
+    Ok(())
+}

@@ -1319,3 +1319,35 @@ async fn attempts_a_payment_package_kept_are_reported_without_counting_as_paid(
         );
     Ok(())
 }
+
+#[laravel::test(app=enabled)]
+async fn sale_holds_change_availability_without_changing_physical_stock(app: Application) -> laravel::Result<()> {
+    use app::inventory::holds;
+    let token = admin(&app, "inventory:read").await?;
+    let p = set_product_stock(&create_simple_product(json!({})).await?, 7).await?;
+    let path = format!("/api/v1/admin/inventory/availability/var_{}", p.id);
+    let read = async || request(app.get(&path), &token).await.assert_ok().json().clone();
+    let before = read().await;
+    assert_eq!(before["salable"], 7);
+
+    let reason = ["missing_sku".to_owned()];
+    assert!(holds::set(p.id, "import", &reason).await?);
+    let held = read().await;
+    assert_eq!(held["salable"], 0);
+    assert_eq!(held["backorders"], false);
+    assert_eq!(held["on_hand"], 7);
+    assert!(held["revision"].as_i64() > before["revision"].as_i64());
+    assert!(!holds::set(p.id, "import", &reason).await?);
+    assert_eq!(read().await["revision"], held["revision"]);
+
+    holds::set(p.id, "other", &reason).await?;
+    holds::set(p.id, "import", &[]).await?;
+    let remaining = read().await;
+    assert_eq!(remaining["salable"], 0);
+    holds::set(p.id, "other", &[]).await?;
+    let released = read().await;
+    assert_eq!(released["salable"], 7);
+    assert_eq!(released["on_hand"], 7);
+    assert!(released["revision"].as_i64() > remaining["revision"].as_i64());
+    Ok(())
+}

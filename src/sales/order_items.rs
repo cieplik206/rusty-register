@@ -131,6 +131,12 @@ async fn reserve_line(item: &OrderItem) -> laravel::Result<()> {
     let Some(product) = product_of(item).await? else {
         return Ok(());
     };
+    if crate::inventory::holds::held(&[product.id])
+        .await?
+        .contains(&product.id)
+    {
+        return Err(InsufficientInventory(trans("shop::app.checkout.cart.inventory-warning", &[])).into());
+    }
     let qty = if manages_stock(&product).await? && crate::product::types::is_inventory_manageable(&product.r#type) {
         reserve_stock(item, &product).await?
     } else {
